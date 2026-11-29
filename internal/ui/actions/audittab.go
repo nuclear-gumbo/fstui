@@ -140,7 +140,17 @@ func cells(r audit.Record) []string {
 	if tt, err := time.Parse(time.RFC3339, r.Time); err == nil {
 		t = tt.UTC().Format("2006-01-02 15:04:05")
 	}
-	return []string{t, r.Mode, r.Phase, r.Op, result(r), termtext.New(strings.Join(r.Argv, " ")).Display()}
+	return []string{t, r.Mode, r.Phase, r.Op, result(r), command(r)}
+}
+
+// command is the record's argv, after the host it ran on when that was
+// not this machine.
+func command(r audit.Record) string {
+	c := termtext.New(strings.Join(r.Argv, " ")).Display()
+	if r.Host != "" {
+		c = termtext.New(r.Host).Display() + ": " + c
+	}
+	return c
 }
 
 // result is how a step ended: success, failed, or n/a for the record
@@ -213,8 +223,11 @@ func (a *Audit) detail(d ui.Display, r audit.Record, width int) []string {
 	if r.SudoUser != "" {
 		who += " (sudo from " + termtext.New(r.SudoUser).Display() + ")"
 	}
+	if r.Host != "" {
+		who += ", run on " + termtext.New(r.Host).Display() + " over ssh"
+	}
 	out := []string{
-		lipgloss.NewStyle().Bold(true).Render(fitW(termtext.New(strings.Join(r.Argv, " ")).Display(), width)),
+		lipgloss.NewStyle().Bold(true).Render(fitW(command(r), width)),
 		muted.Render(fitW(fmt.Sprintf("%s, plan %s step %d, %s", r.Time, r.PlanID, r.Step, who), width)),
 	}
 	if r.PlanSHA256 != "" {

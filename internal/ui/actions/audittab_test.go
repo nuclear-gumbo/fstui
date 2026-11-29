@@ -44,3 +44,22 @@ func TestAuditTable(t *testing.T) {
 		}
 	}
 }
+
+// A change on another host names it in the row, the detail and the
+// filter.
+func TestAuditHost(t *testing.T) {
+	a := NewAudit(&Session{paths: Paths{AuditDir: "/var/log/fstui"}})
+	a.Update(auditMsg{recs: []audit.Record{
+		{Time: "2026-11-29T05:02:28Z", Host: "root@pve1", Mode: "write", Phase: "attempt", Op: "snapshot-create", Argv: []string{"zfs", "snapshot", "--", "rpool/data@a"}},
+		{Time: "2026-11-29T05:02:27Z", Mode: "write", Phase: "attempt", Op: "snapshot-create", Argv: []string{"zfs", "snapshot", "--", "tank@a"}},
+	}})
+	d := ui.Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil)}
+	out := ansi.Strip(a.Render(d, 140, 24))
+	if !strings.Contains(out, "root@pve1: zfs snapshot -- rpool/data@a") || !strings.Contains(out, "run on root@pve1 over ssh") {
+		t.Errorf("host not shown:\n%s", out)
+	}
+	a.filter = "pve1"
+	if got := a.shown(); len(got) != 1 || got[0].Host != "root@pve1" {
+		t.Errorf("filter on the host: %+v", got)
+	}
+}
