@@ -4,6 +4,15 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- A key file per host (`identity_file` under `hosts:`, and in the Hosts tab's form) and a default for every host (`remote.identity_file`): fstui logs in with that key alone. `docs/remote.md` also says how keys that need a touch behave under fstui.
+
+### Fixed
+
+- Two hosts at the same address, port and user shared one SSH connection even when they named different keys, so the second host's key was never tried. Connections made with different keys are kept apart now.
+- A host that could not be reached showed ssh's line breaks as `\r\n`. The message is one line now, and for an unknown host key or a login that needs a password it says what to do.
+
 ## [0.9.1] - 2026-11-22
 
 A fix for a crash when saving in the Config view. Changes on other hosts, announced for 0.9.1, come in 0.9.2. Tested with OpenZFS 2.3.9 on Debian 13.

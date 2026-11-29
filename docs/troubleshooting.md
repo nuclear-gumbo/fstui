@@ -68,9 +68,9 @@ Only one `fstui watch` runs per user; the message names the process that holds `
 
 A schedule names the fstui that writes it and runs it as root, so fstui refuses while its own file, or a directory above it, belongs to someone other than root or can be written by others. Install fstui under `/usr` (for example `/usr/local/bin/fstui`, owned by root, mode 0755) and change the schedule from that copy.
 
-## `could not be reached: ssh: ...`
+## `could not be reached: ...`
 
-ssh itself failed before anything ran on the host: the message after `ssh:` is OpenSSH's. Run `ssh DESTINATION true` with the same destination. A password, passphrase or host-key question means fstui cannot log in: use a key or your agent, and accept the host key yourself once after checking it ([remote.md](remote.md#setting-up-a-host)).
+ssh itself failed before anything ran on the host; the rest of the message is OpenSSH's. Run `ssh DESTINATION true` with the same destination. A password, passphrase or host-key question means fstui cannot log in: use a key or your agent, and accept the host key yourself once after checking it ([remote.md](remote.md#setting-up-a-host)). `No ED25519 host key is known for ADDRESS` means your `known_hosts` has no key for the address the destination resolves to; `ssh-keygen -F ADDRESS` shows what it has. A key that waits for a touch says nothing under fstui ([remote.md](remote.md#security-keys)).
 
 ## `the login shell on the host does not quote as a POSIX shell`
 

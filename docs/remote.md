@@ -4,7 +4,7 @@ fstui can show the pools of other machines over SSH, read-only: every view works
 
 ## Setting up a host
 
-1. Make sure `ssh HOST` logs in without a password prompt, with a key or through your SSH agent, and that the host's key is in your `known_hosts`. fstui never asks for a password, a key passphrase or a new host key; it uses the OpenSSH client with your `~/.ssh/config`, so host aliases, `User`, `Port`, `IdentityFile` and `ProxyJump` all apply.
+1. Make sure `ssh HOST` logs in without a password prompt, with a key or through your SSH agent, and that the host's key is in your `known_hosts`: if `ssh HOST` asks "Are you sure you want to continue connecting?", check the fingerprint and answer yes once. fstui never asks for a password, a key passphrase or a new host key; it uses the OpenSSH client with your `~/.ssh/config`, so host aliases, `User`, `Port`, `IdentityFile` and `ProxyJump` all apply.
 2. Log in as root, or as a user with `zfs allow` permissions. fstui does not use `sudo`.
 3. Add it in the Config view's Hosts tab (`9`, then the last tab): `a`, a name, and the destination; `t` tests the connection. Or name it in `config.yaml`:
 
@@ -12,9 +12,16 @@ fstui can show the pools of other machines over SSH, read-only: every view works
    hosts:
      - name: pve1                 # what fstui shows and --host takes
        destination: root@pve1     # an alias from ~/.ssh/config, or user@host
+       identity_file: ~/.ssh/fstui_ed25519   # optional: log in with this key alone
    ```
 
+   Without `identity_file`, fstui uses `remote.identity_file` if it is set, else whatever key your ssh configuration and agent offer. A key file set either way is the only one ssh tries for that host (`IdentitiesOnly`).
+
 Then `fstui --host pve1` opens it, or `H` inside fstui lists the hosts and switches to one. The status bar names the host and says `root over SSH`, or the user ID fstui has there.
+
+### Security keys
+
+A FIDO key (`ed25519-sk`, `ecdsa-sk`) that needs a touch works, with one catch: ssh asks for the touch on the terminal or through `ssh-askpass`, and under fstui it has neither, so nothing says so. When a host's line stays at "reading…", touch the key. One touch per host is enough until the connection has been unused for `remote.persist`. `fstui watch` runs with no one to touch a key: give the machine it runs on a key of its own for the hosts it checks (`remote.identity_file`, or `identity_file` per host), limited on each host with `from=` in `authorized_keys` if you like.
 
 ## What fstui checks first
 
