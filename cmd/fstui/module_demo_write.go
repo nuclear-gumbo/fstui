@@ -32,3 +32,14 @@ func demoWrite(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules) writeH
 	}
 	return writeHooks{offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: simulate}
 }
+
+// demoHostWrite gives a node of the demo's cluster the changes a real
+// host over ssh has, carried out on its recordings: as there, its disks
+// are not listed, and its schedules are not changed.
+func demoHostWrite(cmds *demo.Commands, r *zfs.Reader, name, dest string) writeHooks {
+	b := plan.Builder{R: r, NoDevices: remoteNoDevices}
+	return writeHooks{
+		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
+		host: name + " via ssh", simulatedOn: dest,
+	}
+}

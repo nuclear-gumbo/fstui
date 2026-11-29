@@ -81,9 +81,11 @@ type Session struct {
 	now      func() time.Time
 	// auditEntries is limits.audit_entries, set as settings change.
 	auditEntries atomic.Int64
-	// remote and remoteLock: see Config.
+	// remote and remoteLock: see Config. on is the host changes are
+	// made on, or empty for this machine.
 	remote     *execute.Remote
 	remoteLock string
+	on         string
 	// events carries what Watch reports: write mode ended on its own.
 	events chan tea.Cmd
 
@@ -119,6 +121,9 @@ type Config struct {
 	// each audit record goes to the host's syslog too.
 	Remote     *execute.Remote
 	RemoteLock string
+	// SimulatedOn is the demo's node that simulated changes stand for
+	// (with Simulate): they are shown and recorded as made there.
+	SimulatedOn string
 }
 
 // NewSession returns a read-only session.
@@ -131,9 +136,11 @@ func NewSession(c Config) *Session {
 	mut := execute.NewMutator(c.Tools, s.mode, recorder{s})
 	switch {
 	case c.Simulate != nil:
-		mut = execute.NewSimulatedMutator(s.mode, recorder{s}, c.Simulate)
+		mut = execute.NewSimulatedMutator(s.mode, recorder{s}, c.Simulate).OnHost(c.SimulatedOn)
+		s.on = c.SimulatedOn
 	case c.Remote != nil:
 		mut = execute.NewRemoteMutator(c.Remote, s.mode, recorder{s})
+		s.on = c.Remote.Destination()
 	}
 	s.pipeline = &mutate.Pipeline{Mode: s.mode, Mutator: mut}
 	s.auditEntries.Store(int64(c.AuditEntries))
@@ -249,8 +256,8 @@ func (s *Session) ToggleWrite() tea.Cmd {
 	affects := []termtext.Text{termtext.New("fstui can make changes. Each change applies following confirmation.")}
 	audited := "Every change is written to " + filepath.Join(s.paths.AuditDir, audit.DefaultFile) + "."
 	others := "Any other fstui stays read-only until you switch back with W."
-	if s.remote != nil {
-		affects = append(affects, termtext.New("Changes are made on "+termtext.New(s.remote.Destination()).Display()+" over ssh."))
+	if s.on != "" {
+		affects = append(affects, termtext.New("Changes are made on "+termtext.New(s.on).Display()+" over ssh."))
 		audited = strings.TrimSuffix(audited, ".") + " and to that host's syslog."
 		others = "Any other fstui on that host stays read-only until you switch back with W."
 	}

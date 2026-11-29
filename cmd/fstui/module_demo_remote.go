@@ -35,8 +35,8 @@ type remoteHost struct {
 	privilege string
 }
 
-// openHost opens a node of the demo cluster, read-only as a real remote
-// host is until changes on remote hosts arrive.
+// openHost opens a node of the demo cluster. Its changes are carried
+// out on its recordings, as the demo's own are.
 func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	cmds, err := demo.NewHost(choice.Name)
 	if err != nil {
@@ -53,6 +53,7 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	cmds.UseARC(arc)
 	reader := demoReader(cmds)
 	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, remote: true, arc: arc.Read, hosts: hostLister(choice.Name)})
+	o.write = demoHostWrite(cmds, reader, choice.Name, nodeDestination(choice))
 	return remoteHost{opened: o, name: choice.Name, privilege: remotePrivilege(0)}, nil
 }
 
@@ -116,4 +117,20 @@ func hostsNotice(config.Config) string { return "" }
 // a host added there is listed and tested like the cluster's nodes.
 func configView(c *ui.Config, user string, cfg config.Config) *ui.Config {
 	return c.WithHosts(ui.NewHosts(user, cfg, hostLister(config.LocalHost)))
+}
+
+// nodeDestination is how the host list reaches a node: root at its
+// address in the recorded cluster.
+func nodeDestination(choice ui.HostEntry) string {
+	if choice.Destination != "" {
+		return choice.Destination
+	}
+	if m, err := demo.Members(); err == nil {
+		for _, n := range m.Nodes {
+			if n.Name == choice.Name {
+				return "root@" + n.IP.String()
+			}
+		}
+	}
+	return "root@" + choice.Name
 }

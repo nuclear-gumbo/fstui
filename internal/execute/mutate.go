@@ -119,13 +119,23 @@ type Mutator struct {
 	simulate func(Argv, []byte) (Result, error)
 	// remote, if set, runs each step on that host through ssh.
 	remote *Remote
+	// host is the destination records name: remote's, or the demo's
+	// node for a simulated change there.
+	host string
+}
+
+// OnHost records simulated steps as run on dest: the demo's nodes, which
+// stand for hosts reached over ssh.
+func (m *Mutator) OnHost(dest string) *Mutator {
+	m.host = dest
+	return m
 }
 
 // NewRemoteMutator returns a Mutator that runs every step on r's host,
 // after the same mode checks and audit records as a local one. r must
 // have been probed: only the tools the probe checked there are run.
 func NewRemoteMutator(r *Remote, mode *Switch, audit Recorder) *Mutator {
-	return &Mutator{tools: r.run.tools, mode: mode, audit: audit, remote: r}
+	return &Mutator{tools: r.run.tools, mode: mode, audit: audit, remote: r, host: r.host.Destination}
 }
 
 // ErrOutcomeUnknown is returned for a step on another host whose ssh
@@ -181,10 +191,7 @@ func (m *Mutator) Mutate(plan PlanRef, steps []Argv, stdin []byte) Report {
 	}
 	rep := Report{DryRun: mode == DryRun, Simulated: m.simulate != nil}
 	for i, a := range steps {
-		ev := StepEvent{Mode: mode, Plan: plan, Step: i + 1, Phase: Attempt, Argv: a}
-		if m.remote != nil {
-			ev.Host = m.remote.host.Destination
-		}
+		ev := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: i + 1, Phase: Attempt, Argv: a}
 		if err := m.audit.Record(ev); err != nil {
 			rep.NotRun, rep.Err = steps[i:], fmt.Errorf("audit log: %w; nothing more was run", err)
 			return rep

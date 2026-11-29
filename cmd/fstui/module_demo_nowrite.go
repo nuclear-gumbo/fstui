@@ -11,3 +11,6 @@ import (
 
 // demoWrite has nothing to give in a demo built without the write module.
 func demoWrite(*demo.Commands, *zfs.Reader, *demo.Schedules) writeHooks { return writeHooks{} }
+
+// demoHostWrite has nothing to give either.
+func demoHostWrite(*demo.Commands, *zfs.Reader, string, string) writeHooks { return writeHooks{} }

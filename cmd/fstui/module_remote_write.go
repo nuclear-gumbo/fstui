@@ -19,7 +19,7 @@ import (
 // are not listed, so changes that pick disks are disabled.
 func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string) writeHooks {
 	as := func() (string, []string, error) { return p.User, p.Groups, nil }
-	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: "needs the host's list of disks, which fstui does not read over ssh"}
+	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices}
 	if b.Unprivileged {
 		b.Permits = permits(r, as)
 	}

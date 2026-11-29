@@ -66,15 +66,19 @@ type writeHooks struct {
 	// demo: changes are simulated by simulate, and write mode keeps its
 	// files apart from a real installation's.
 	simulate func(execute.Argv, []byte) (execute.Result, error)
-	// remote, if set, is the host shown over ssh: changes run there,
-	// under its lock at remoteLock, and saved plans name host.
-	remote     *execute.Remote
-	remoteLock string
-	host       string
+	// host, if set, is another host shown over ssh: saved plans name
+	// it, and its changes run there through remote, under its lock at
+	// remoteLock, or in the demo are simulated as made on simulatedOn.
+	host        string
+	remote      *execute.Remote
+	remoteLock  string
+	simulatedOn string
 }
 
-// startWrite sets up write support in the mode the flags ask for. When
-// that mode cannot be had, fstui starts read-only and says why.
+// remoteNoDevices is why changes that pick disks are disabled on a host
+// shown over ssh.
+const remoteNoDevices = "needs the host's list of disks, which fstui does not read over ssh"
+
 // withSchedules adds the Schedules tab's changes to the backend's, when
 // the backend runs the system's tools, or says why it did not.
 func withSchedules(h writeHooks, r schedule.Reader) (writeHooks, string) {
@@ -83,7 +87,7 @@ func withSchedules(h writeHooks, r schedule.Reader) (writeHooks, string) {
 		Has: func(t execute.Tool) bool { _, ok := h.tools.Path(t); return ok },
 	}
 	switch {
-	case h.remote != nil:
+	case h.host != "":
 		return h, "fstui changes schedules only on this machine, not on a host it shows over ssh"
 	case h.simulate != nil: // the demo: its steps are carried out in its own system
 		b.Binary = func() (string, error) { return "/usr/bin/fstui", nil }
@@ -112,6 +116,8 @@ func fstuiBinary() (string, error) {
 	return execute.Trusted(p) // names the file and the problem
 }
 
+// startWrite sets up write support in the mode the flags ask for. When
+// that mode cannot be had, fstui starts read-only and says why.
 func startWrite(wf *writeFlags, h writeHooks, auditEntries int) (ui.Actions, []ui.Screen, string, func(), []string) {
 	if h.offers == nil {
 		return nil, nil, "", func() {}, nil
@@ -130,7 +136,7 @@ func startWrite(wf *writeFlags, h writeHooks, auditEntries int) (ui.Actions, []u
 	s := actions.NewSession(actions.Config{
 		Tools: h.tools, Paths: paths, Offers: h.offers, Rebuild: h.rebuild, Permissions: h.perms, Simulate: h.simulate,
 		Host: host, Version: buildVersion(), Now: time.Now, AuditEntries: auditEntries,
-		Remote: h.remote, RemoteLock: h.remoteLock,
+		Remote: h.remote, RemoteLock: h.remoteLock, SimulatedOn: h.simulatedOn,
 	})
 	var notices []string
 	switch {
