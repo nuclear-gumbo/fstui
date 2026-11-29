@@ -79,3 +79,26 @@ func TestSSHNotStarted(t *testing.T) {
 		}
 	}
 }
+
+// flipper ends write mode once a step's outcome is recorded, as losing
+// the host's lock does.
+type flipper struct{ mode *Switch }
+
+func (f flipper) Record(ev StepEvent) error {
+	if ev.Phase == Outcome {
+		f.mode.Set(ReadOnly)
+	}
+	return nil
+}
+
+// Write mode ending mid-plan stops it before the next step.
+func TestMutateStopsWhenModeEnds(t *testing.T) {
+	r := fakeRemote(t, "pve1")
+	r.host.Paths[ZFS] = "/usr/bin/printf"
+	mode := writeMode()
+	steps := []Argv{{Tool: ZFS, Options: []string{"a"}}, {Tool: ZFS, Options: []string{"b"}}}
+	rep := NewRemoteMutator(r, mode, flipper{mode}).Mutate(PlanRef{ID: 1}, steps, nil)
+	if !errors.Is(rep.Err, ErrModeEnded) || len(rep.Ran) != 1 || len(rep.NotRun) != 1 {
+		t.Errorf("report %+v", rep)
+	}
+}

@@ -138,6 +138,11 @@ func NewRemoteMutator(r *Remote, mode *Switch, audit Recorder) *Mutator {
 	return &Mutator{tools: r.run.tools, mode: mode, audit: audit, remote: r, host: r.host.Destination}
 }
 
+// ErrModeEnded is returned when the mode changed while a plan ran: on
+// another host, write mode ends when the connection holding its lock
+// does, and from then on another fstui may change that host.
+var ErrModeEnded = errors.New("write mode ended while the plan ran, so nothing more was run")
+
 // ErrOutcomeUnknown is returned for a step on another host whose ssh
 // connection ended while it ran: the change may or may not have been
 // made. Like every failure it stops the plan and is never retried.
@@ -191,6 +196,10 @@ func (m *Mutator) Mutate(plan PlanRef, steps []Argv, stdin []byte) Report {
 	}
 	rep := Report{DryRun: mode == DryRun, Simulated: m.simulate != nil}
 	for i, a := range steps {
+		if m.mode.Get() != mode {
+			rep.NotRun, rep.Err = steps[i:], ErrModeEnded
+			return rep
+		}
 		ev := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: i + 1, Phase: Attempt, Argv: a}
 		if err := m.audit.Record(ev); err != nil {
 			rep.NotRun, rep.Err = steps[i:], fmt.Errorf("audit log: %w; nothing more was run", err)

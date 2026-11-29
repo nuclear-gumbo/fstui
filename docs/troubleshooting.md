@@ -46,7 +46,7 @@ The host's lock is held by an fstui running there, or by another one reaching it
 
 ## `write mode ended`: the SSH connection that held the lock ended
 
-The network dropped or the host restarted while fstui held its lock, so another fstui could now take it and fstui went back to read-only. `W` switches back once the host can be reached.
+The network dropped or the host restarted while fstui held its lock, so another fstui could now take it and fstui went back to read-only. A change that was running stopped before its next step ("write mode ended while the plan ran"). `W` switches back once the host can be reached.
 
 ## `the connection ended while the change ran`
 
