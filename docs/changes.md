@@ -10,6 +10,8 @@ The status bar shows the mode.
 - `WRITE`: `W` switches to write mode after a confirmation, or start with `fstui --write`. Only one fstui at a time can be in write mode; it holds the lock `/run/fstui.lock` (for other users, `$XDG_RUNTIME_DIR/fstui.lock`). `W` again returns to read-only.
 - `DRY RUN`: `fstui --dry-run` goes through every step and records the commands in the audit log without running them.
 
+On another host shown over SSH, write mode holds that host's lock and changes run there; see [remote.md](remote.md#changes-on-another-host).
+
 ## Choosing a change
 
 Select something and press `a`. The menu lists the changes possible now, and below "Unavailable" the others with the reason, such as a scrub to pause when none is running. `n` goes straight to a new snapshot.

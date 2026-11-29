@@ -4,6 +4,20 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+Changes on other hosts: write mode over SSH, with the host's own lock and a record in its syslog. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
+
+### Added
+
+- Write mode on a host shown over SSH (`W`, after the usual confirmation). fstui holds the host's own write-mode lock for as long as write mode lasts, so an fstui on that host or another one reaching it stays read-only; if the connection holding it ends, fstui goes back to read-only and says so. The ZFS changes are offered, checked against what `zfs allow` grants the login there when it is not root. Changes that pick disks are disabled on another host for now, and the Schedules tab never changes one. See `docs/remote.md`.
+- Each change on another host is recorded with the host (`host` in the audit log, shown in the Audit tab) and also in that host's syslog through `logger`.
+- A step whose SSH connection ended while it ran is reported as having an unknown outcome, never retried; one SSH never started is reported as not run.
+- Saved plans are applied only on the host they were saved for: on another host the same names may be other datasets.
+- The demo's cluster nodes can be changed too, on their recordings.
+
+### Changed
+
+- Write mode on another host needs `flock` and `logger` there, from the system directories, owned by root.
+
 ## [0.9.2] - 2026-11-29
 
 Key files for other hosts, and clearer messages when a host cannot be reached. Changes on other hosts come in 0.9.3. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.

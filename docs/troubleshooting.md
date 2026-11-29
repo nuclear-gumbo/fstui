@@ -40,6 +40,22 @@ The reason is next to it: a scrub to pause when none runs, a checkpoint that blo
 
 Only one fstui can be in write mode at a time. The other one holds `/run/fstui.lock` (`$XDG_RUNTIME_DIR/fstui.lock` for other users). Leave write mode there with `W`, or quit it.
 
+## `another fstui is in write mode on that host`
+
+The host's lock is held by an fstui running there, or by another one reaching it over SSH. As above: leave write mode in that one, or quit it ([remote.md](remote.md#changes-on-another-host)).
+
+## `write mode ended`: the SSH connection that held the lock ended
+
+The network dropped or the host restarted while fstui held its lock, so another fstui could now take it and fstui went back to read-only. `W` switches back once the host can be reached.
+
+## `the connection ended while the change ran`
+
+The step had started on the host when the SSH connection ended, so fstui cannot tell whether it was done. Nothing more of the plan ran and nothing was retried. Look at the host (fstui reads it again) and run the change again only if it is still needed. The record in the audit log, and in the host's syslog when it got there, shows the step.
+
+## `write mode on HOST needs flock, logger`
+
+Write mode on another host uses `flock` for its lock and `logger` for its syslog record, from the same system directories as `zfs`, owned by root. Install util-linux there.
+
 ## `Something changed since you looked, so nothing was done`
 
 Just before running, fstui reads the system again. Something the change depends on differed from what the confirmation showed: a snapshot taken or destroyed, a property set by someone else, a device that changed state, a scrub that finished. The message lists what. Nothing ran; `r` in the window plans the change again against the system as it is.

@@ -39,7 +39,7 @@ They are sent by `fstui watch`, a service that fstui sets up for you on systemd 
 
 ## Other hosts
 
-fstui shows the pools of other machines over SSH, read-only, with your own keys and `~/.ssh/config`: `fstui --host pve1`, or `H` to switch. On a Proxmox VE node it finds the cluster's other nodes, and `fstui watch` can check every host for one set of notifications. Setting it up: [docs/remote.md](docs/remote.md).
+fstui shows and changes the pools of other machines over SSH, with your own keys and `~/.ssh/config`: `fstui --host pve1`, or `H` to switch; write mode there holds that host's lock and records each change in its syslog too. On a Proxmox VE node it finds the cluster's other nodes, and `fstui watch` can check every host for one set of notifications. Setting it up: [docs/remote.md](docs/remote.md).
 
 ## Requirements
 

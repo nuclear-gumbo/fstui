@@ -1,6 +1,6 @@
 # Other hosts
 
-fstui can show the pools of other machines over SSH, read-only: every view works as on the machine it runs on. A Proxmox VE cluster's nodes are found on their own. Changes on other hosts come in a later release.
+fstui can show the pools of other machines over SSH and change them: every view works as on the machine it runs on, and `W` switches to write mode there. A Proxmox VE cluster's nodes are found on their own.
 
 ## Setting up a host
 
@@ -31,9 +31,23 @@ Before it reads a host, fstui checks that:
 - `zfs`, `zpool` and `env` are in `/usr/sbin`, `/usr/bin`, `/sbin` or `/bin`, owned by root and writable by no one else, as fstui requires locally;
 - the OpenZFS release is 2.3 or newer.
 
+Write mode there also needs `flock`, `logger` and `cat` in those directories, owned the same way: every Linux distribution has them (util-linux and coreutils).
+
 Every command then runs by that absolute path with a fixed environment, and names are quoted so the host's shell cannot read them as anything else. A host whose key is unknown or has changed is refused, not added.
 
 One SSH connection per host is shared by every read, and by every fstui you run as the same user, such as the `fstui watch` service and fstui on the screen as root. It closes once nothing has used it for `remote.persist` (a minute); fstui never closes it itself, since that would cut off the others' reads. `remote.connect_timeout` and `remote.alive_interval` bound connecting and a quiet connection ([reference](configuration.md#reference)).
+
+## Changes on another host
+
+`W` on another host switches to write mode there, after the same confirmation as locally. Then:
+
+- **One fstui at a time.** fstui holds the host's own write-mode lock (`/run/fstui.lock` for root, `/run/user/UID/fstui.lock` otherwise) through an SSH session for as long as write mode lasts, so an fstui running on that host, or another one reaching it over SSH, stays read-only. If that session ends (the network drops, the host reboots), fstui goes back to read-only at once and says so; `W` takes the lock again.
+- **Every change is recorded twice**: in this machine's audit log, with the host named (`host` in the record; the Audit tab shows it before the command), and in the host's own syslog through `logger`, tagged `fstui` like a local record.
+- **Saved plans belong to their host.** A plan saved while showing pve1 is applied only while showing pve1: on another host the same dataset names may be different datasets.
+- **A dropped connection is not a failure.** If the connection ends while a step runs, fstui cannot know whether the change was made. It says so, stops the plan, reads the pools again and never repeats the step; check what the step did before running it again. A step SSH never started (the host was unreachable or refused the login) is reported as not run.
+- **What is offered**: the ZFS changes, checked against what `zfs allow` grants the login on the host when it is not root. Changes that pick disks (create a pool, add, attach, replace) are disabled for now, since fstui does not list another host's disks; ARC and module settings need tools fstui does not check on a host and are refused. The Schedules tab always shows this machine and never changes another.
+
+Changes run as the login on the host; fstui does not use `sudo` there either.
 
 ## Proxmox VE
 
