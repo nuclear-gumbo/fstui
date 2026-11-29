@@ -251,14 +251,16 @@ func (m *Mutator) command(a Argv) (Argv, error) {
 
 // remoteError names the host in a failed step on it, and tells a step
 // ssh never started (nothing was done) from one whose connection ended
-// while it ran (unknown).
+// while it ran (unknown). ssh exits 255 for its own failures; zfs and
+// zpool never do, so 255 without ssh saying it never started is taken
+// as unknown, whatever else ssh printed.
 func (m *Mutator) remoteError(a Argv, res Result, err error) error {
 	var ce *CommandError
 	if !errors.As(err, &ce) {
 		return err
 	}
 	ce.Argv, ce.Host = a, m.remote.host.Destination
-	if errors.Is(ce, ErrUnreachable) && !sshNotStarted(res.Stderr.Raw()) {
+	if ce.ExitCode == sshFailure && !sshNotStarted(res.Stderr.Raw()) {
 		return fmt.Errorf("%s on %s: %w (%s)", a, ce.Host, ErrOutcomeUnknown, oneLine(res.Stderr.Raw()))
 	}
 	return ce
@@ -300,25 +302,6 @@ func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
 	}
 }
 
-// sshNotStartedMessages are ssh's failures before it ran anything on the
-// host: it could not connect, find the name, trust the host's key or
-// log in. Any other failure of ssh may have come after the command
-// started.
-var sshNotStartedMessages = []string{
-	"ssh: connect to host ",
-	": Could not resolve hostname ",
-	": Could not resolve host \"",
-	"Host key verification failed.",
-	": Permission denied (",
-	"kex_exchange_identification: ",
-}
-
-// sshNotStarted reports whether stderr says ssh never ran the command.
-func sshNotStarted(stderr string) bool {
-	for _, m := range sshNotStartedMessages {
-		if strings.Contains(stderr, m) {
-			return true
-		}
-	}
-	return false
-}
+// sshNotStarted reports whether stderr says ssh never ran the command:
+// it could not connect, find the name, trust the host's key or log in.
+func sshNotStarted(stderr string) bool { return sshSaid(stderr, sshBeforeRun) }

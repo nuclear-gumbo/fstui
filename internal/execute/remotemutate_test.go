@@ -59,3 +59,23 @@ func TestRemoteMutateFailures(t *testing.T) {
 		}
 	}
 }
+
+// Which of ssh's failures at exit 255 mean nothing ran: only those
+// before the command started; anything else is unknown.
+func TestSSHNotStarted(t *testing.T) {
+	for stderr, want := range map[string]bool{
+		"ssh: connect to host pve1 port 22: Connection refused\r\n":                                                              true,
+		"No ED25519 host key is known for 10.0.0.1 and you have requested strict checking.\r\nHost key verification failed.\r\n": true,
+		"@@@\r\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\r\n":                                                 true,
+		"root@pve1: Permission denied (publickey).\r\n":                                                                          true,
+		"Connection to pve1 port 22 timed out\r\n":                                                                               true,
+		"Connection to pve1 closed by remote host.\r\n":                                                                          false,
+		"Timeout, server pve1 not responding.\r\n":                                                                               false,
+		"mux_client_read_packet: read header failed: Broken pipe\r\n":                                                            false,
+		"cannot create snapshot 'tank@a': permission denied\n":                                                                   false,
+	} {
+		if got := sshNotStarted(stderr); got != want {
+			t.Errorf("%q: %v, want %v", stderr, got, want)
+		}
+	}
+}
