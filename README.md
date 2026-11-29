@@ -50,7 +50,7 @@ fstui shows and changes the pools of other machines over SSH, with your own keys
 ## Install
 
 ```sh
-v=0.9.2
+v=0.9.3
 curl -LO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v-linux-amd64
 curl -LO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS

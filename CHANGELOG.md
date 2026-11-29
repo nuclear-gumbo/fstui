@@ -4,6 +4,8 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-11-29
+
 Changes on other hosts: write mode over SSH, with the host's own lock and a record in its syslog. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
 
 ### Added
@@ -296,7 +298,17 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.2...v0.9.3
+[0.9.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.6...v0.9.0
+[0.8.6]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.5...v0.8.6
+[0.8.5]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.4...v0.8.5
+[0.8.4]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.3...v0.8.4
+[0.8.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.6.1...v0.7.0
