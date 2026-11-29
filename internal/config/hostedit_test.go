@@ -10,7 +10,7 @@ import (
 // The edit keeps the rest of the file and reads back as written.
 func TestEditHosts(t *testing.T) {
 	cur := []byte("# my settings\ntheme: nord\nhosts:\n  - {name: old, destination: old}\nnotifications:\n  repeat: 12h\n")
-	next, err := EditHosts(cur, []Host{{"pve1", "root@pve1"}, {"nas", "nas"}}, []string{LocalHost, "pve1"})
+	next, err := EditHosts(cur, []Host{{"pve1", "root@pve1", ""}, {"nas", "nas", "~/.ssh/fstui"}}, []string{LocalHost, "pve1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestEditHosts(t *testing.T) {
 	if len(problems) > 0 {
 		t.Fatalf("%v\n%s", problems, s)
 	}
-	if len(c.Hosts) != 2 || c.Hosts[0] != (Host{"pve1", "root@pve1"}) || strings.Join(c.Notifications.Hosts, ",") != "local,pve1" {
+	if len(c.Hosts) != 2 || c.Hosts[0] != (Host{"pve1", "root@pve1", ""}) || c.Hosts[1].IdentityFile != "~/.ssh/fstui" || strings.Join(c.Notifications.Hosts, ",") != "local,pve1" {
 		t.Errorf("read back %+v %v\n%s", c.Hosts, c.Notifications.Hosts, s)
 	}
 	// nil leaves notifications.hosts as it was; no hosts writes an empty list.

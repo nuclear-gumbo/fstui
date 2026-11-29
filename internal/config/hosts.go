@@ -19,6 +19,9 @@ import (
 type Host struct {
 	Name        string
 	Destination string
+	// IdentityFile is the key to log in with; empty uses
+	// remote.identity_file, else the user's ssh configuration.
+	IdentityFile string
 }
 
 // Remote is how fstui connects to hosts: the timeouts and the shared
@@ -27,6 +30,7 @@ type Remote struct {
 	ConnectTimeout time.Duration // connecting and the key exchange
 	AliveInterval  time.Duration // how often an idle connection is checked
 	Persist        time.Duration // how long a shared connection stays open unused
+	IdentityFile   string        // the key for hosts that name none; empty: ssh's own choice
 }
 
 func defaultRemote() Remote {
@@ -68,8 +72,10 @@ func hostOf(n *yaml.Node) (Host, error) {
 			h.Name = s
 		case "destination":
 			h.Destination = s
+		case "identity_file":
+			h.IdentityFile = s
 		default:
-			return h, fmt.Errorf("%s: not a host setting; a host has name and destination", k.Value)
+			return h, fmt.Errorf("%s: not a host setting; a host has name, destination and identity_file", k.Value)
 		}
 	}
 	switch {
@@ -81,8 +87,26 @@ func hostOf(n *yaml.Node) (Host, error) {
 	if err := execute.CheckDestination(h.Destination); err != nil {
 		return h, fmt.Errorf("destination: %w; give an alias from ~/.ssh/config or user@host", err)
 	}
+	if h.IdentityFile != "" {
+		if err := execute.CheckKeyPath(h.IdentityFile); err != nil {
+			return h, fmt.Errorf("identity_file: %w; give an absolute path, or one under ~/", err)
+		}
+	}
 	return h, nil
 }
+
+// KeyFor is the key file to log in to h with: its own, else
+// remote.identity_file, else none (ssh's own choice).
+func (c Config) KeyFor(h Host) string {
+	if h.IdentityFile != "" {
+		return h.IdentityFile
+	}
+	return c.Remote.IdentityFile
+}
+
+// keyPath is what remote.identity_file takes: nothing, an absolute path
+// or ~/..., without characters ssh would read as something else.
+var keyPath = regexp.MustCompile(`^((/|~/)[^%~"'\s]+)?$`)
 
 // HostNamed returns the host with this name.
 func (c Config) HostNamed(name string) (Host, bool) {

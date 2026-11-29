@@ -74,6 +74,7 @@ var labels = map[string]string{
 	"remote.connect_timeout": "Connect timeout",
 	"remote.alive_interval":  "Check a quiet connection every",
 	"remote.persist":         "Keep an unused connection for",
+	"remote.identity_file":   "Key file",
 
 	"thresholds.capacity_warn":      "Capacity warning at (%)",
 	"thresholds.capacity_error":     "Capacity full at (%)",

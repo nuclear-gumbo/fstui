@@ -153,6 +153,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `remote.connect_timeout` | `10s` | 1s to 5m | Longest ssh may take to connect to a host and agree on keys |
 | `remote.alive_interval` | `15s` | 5s to 10m | How often ssh checks a quiet connection; it gives up after three checks go unanswered |
 | `remote.persist` | `1m` | 1s to 1h | How long a connection to a host stays open after nothing uses it |
+| `remote.identity_file` | empty | an absolute path or ~/... | The key fstui logs in to other hosts with when a host names none, used alone; empty leaves it to your ssh configuration and agent |
 
 #### `limits:`
 

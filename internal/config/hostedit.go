@@ -15,7 +15,11 @@ func EditHosts(current []byte, hosts []Host, checked []string) ([]byte, error) {
 	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
 	for _, h := range hosts {
 		m := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Style: yaml.FlowStyle}
-		for _, kv := range [][2]string{{"name", h.Name}, {"destination", h.Destination}} {
+		kvs := [][2]string{{"name", h.Name}, {"destination", h.Destination}}
+		if h.IdentityFile != "" {
+			kvs = append(kvs, [2]string{"identity_file", h.IdentityFile})
+		}
+		for _, kv := range kvs {
 			m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: kv[0]}, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: kv[1]})
 		}
 		seq.Content = append(seq.Content, m)

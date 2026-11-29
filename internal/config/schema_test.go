@@ -114,8 +114,9 @@ func schema() obj {
 		"items": obj{
 			"type": "object", "additionalProperties": false, "required": []string{"name", "destination"},
 			"properties": obj{
-				"name":        obj{"type": "string", "pattern": hostLabel.String(), "not": obj{"const": LocalHost}},
-				"destination": obj{"type": "string", "pattern": "^[A-Za-z0-9._:][A-Za-z0-9._:-]*(@[A-Za-z0-9._:-]+)?$"},
+				"name":          obj{"type": "string", "pattern": hostLabel.String(), "not": obj{"const": LocalHost}},
+				"destination":   obj{"type": "string", "pattern": "^[A-Za-z0-9._:][A-Za-z0-9._:-]*(@[A-Za-z0-9._:-]+)?$"},
+				"identity_file": obj{"type": "string", "pattern": keyPath.String()},
 			},
 		},
 	}
@@ -260,7 +261,7 @@ schedules: {check_every: 15m, cron_time: "03:00"}
 tune: {ghost_share: 0.25}
 remote: {connect_timeout: 5s}
 hosts:
-  - {name: pve1, destination: root@pve1.example.org}
+  - {name: pve1, destination: root@pve1.example.org, identity_file: ~/.ssh/fstui_ed25519}
   - {name: nas, destination: nas}
 `
 	if _, problems := Parse("good.yaml", []byte(good)); len(problems) > 0 {
@@ -285,6 +286,7 @@ hosts:
 		"hosts: [{name: x, destination: \"-oProxyCommand=sh\"}]\n",
 		"hosts: [{name: X, destination: x}]\n",
 		"hosts: [{name: x, destination: x, port: 22}]\n",
+		"hosts: [{name: x, destination: x, identity_file: \"id key\"}]\n",
 		"notifications: {hosts: [PVE1]}\n",
 	} {
 		_, problems := Parse("bad.yaml", []byte(bad))
