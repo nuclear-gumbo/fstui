@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-11-29
+
+Key files for other hosts, and clearer messages when a host cannot be reached. Changes on other hosts come in 0.9.3. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
+
 ### Added
 
 - A key file per host (`identity_file` under `hosts:`, and in the Hosts tab's form) and a default for every host (`remote.identity_file`): fstui logs in with that key alone. `docs/remote.md` also says how keys that need a touch behave under fstui.
