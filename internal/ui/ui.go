@@ -291,6 +291,9 @@ func (m Model) Init() tea.Cmd {
 			cmds = append(cmds, a.Activate())
 		}
 	}
+	if w, ok := m.opts.Actions.(Watcher); ok {
+		cmds = append(cmds, w.Watch())
+	}
 	return tea.Batch(cmds...)
 }
 
@@ -351,6 +354,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ModeMsg:
 		m.session.Mode = msg.Mode
 		return m, nil
+	case WatchMsg:
+		w, _ := m.opts.Actions.(Watcher) // only a Watcher's command sends it
+		return m, tea.Batch(msg.Then, w.Watch())
 	case ThemeMsg:
 		m.opts.Theme = msg.Theme
 		return m.repaint(), nil

@@ -32,26 +32,46 @@ func zfsWrite(r *zfs.Reader, tools *execute.Tools) writeHooks {
 		b.Devices = src.Devices
 	}
 	if b.Unprivileged {
-		b.Permits = permits(r)
+		b.Permits = permits(r, currentUser)
 	}
 	h := writeHooks{tools: tools, offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build}
 	if b.Unprivileged {
-		h.perms = delegated(r)
+		h.perms = delegated(r, currentUser)
 	}
 	return h
 }
 
+// currentUser is who runs fstui here, and their groups: without groups,
+// only user and everyone grants count.
+func currentUser() (string, []string, error) {
+	u, err := user.Current()
+	if err != nil {
+		return "", nil, fmt.Errorf("who is running fstui: %w", err)
+	}
+	var groups []string
+	ids, _ := u.GroupIds() // see above
+	for _, id := range ids {
+		if g, err := user.LookupGroupId(id); err == nil {
+			groups = append(groups, g.Name)
+		}
+	}
+	return u.Username, groups, nil
+}
+
+// who names the user changes run as, and their groups.
+type who func() (user string, groups []string, err error)
+
 // permits reads what zfs allow grants the user on one dataset, for the
 // planners' checks of a change's target parent.
-func permits(r *zfs.Reader) func(context.Context, string) (map[string]bool, error) {
+func permits(r *zfs.Reader, as who) func(context.Context, string) (map[string]bool, error) {
 	return func(ctx context.Context, ds string) (map[string]bool, error) {
-		return delegated(r)(ui.Target{Names: []string{ds}})(ctx)
+		return delegated(r, as)(ui.Target{Names: []string{ds}})(ctx)
 	}
 }
 
-// delegated reads, for a selection, what zfs allow grants the user who
-// runs fstui, directly, through a group, or to everyone.
-func delegated(r *zfs.Reader) func(ui.Target) actions.Permissions {
+// delegated reads, for a selection, what zfs allow grants the user as,
+// directly, through a group, or to everyone.
+func delegated(r *zfs.Reader, as who) func(ui.Target) actions.Permissions {
 	return func(t ui.Target) actions.Permissions {
 		return func(ctx context.Context) (map[string]bool, error) {
 			dsName, _, _ := strings.Cut(t.Names[0], "@")
@@ -63,18 +83,11 @@ func delegated(r *zfs.Reader) func(ui.Target) actions.Permissions {
 			if err != nil {
 				return nil, err
 			}
-			u, err := user.Current()
+			name, groups, err := as()
 			if err != nil {
-				return nil, fmt.Errorf("who is running fstui: %w", err)
+				return nil, err
 			}
-			var groups []string
-			ids, _ := u.GroupIds() // without groups, only user and everyone grants count
-			for _, id := range ids {
-				if g, err := user.LookupGroupId(id); err == nil {
-					groups = append(groups, g.Name)
-				}
-			}
-			return zfs.Effective(dels, ds.String(), u.Username, groups), nil
+			return zfs.Effective(dels, ds.String(), name, groups), nil
 		}
 	}
 }

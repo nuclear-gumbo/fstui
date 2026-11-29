@@ -66,6 +66,11 @@ type writeHooks struct {
 	// demo: changes are simulated by simulate, and write mode keeps its
 	// files apart from a real installation's.
 	simulate func(execute.Argv, []byte) (execute.Result, error)
+	// remote, if set, is the host shown over ssh: changes run there,
+	// under its lock at remoteLock, and saved plans name host.
+	remote     *execute.Remote
+	remoteLock string
+	host       string
 }
 
 // startWrite sets up write support in the mode the flags ask for. When
@@ -78,6 +83,8 @@ func withSchedules(h writeHooks, r schedule.Reader) (writeHooks, string) {
 		Has: func(t execute.Tool) bool { _, ok := h.tools.Path(t); return ok },
 	}
 	switch {
+	case h.remote != nil:
+		return h, "fstui changes schedules only on this machine, not on a host it shows over ssh"
 	case h.simulate != nil: // the demo: its steps are carried out in its own system
 		b.Binary = func() (string, error) { return "/usr/bin/fstui", nil }
 		b.Unprivileged, b.Has = false, func(execute.Tool) bool { return true }
@@ -116,10 +123,14 @@ func startWrite(wf *writeFlags, h writeHooks, auditEntries int) (ui.Actions, []u
 	if err != nil {
 		return nil, nil, "", func() {}, []string{"No changes are possible: " + err.Error()}
 	}
-	host, _ := os.Hostname() // recorded in saved plans; empty if unknown
+	host := h.host
+	if host == "" {
+		host, _ = os.Hostname() // recorded in saved plans; empty if unknown
+	}
 	s := actions.NewSession(actions.Config{
 		Tools: h.tools, Paths: paths, Offers: h.offers, Rebuild: h.rebuild, Permissions: h.perms, Simulate: h.simulate,
 		Host: host, Version: buildVersion(), Now: time.Now, AuditEntries: auditEntries,
+		Remote: h.remote, RemoteLock: h.remoteLock,
 	})
 	var notices []string
 	switch {

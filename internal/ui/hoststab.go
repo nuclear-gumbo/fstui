@@ -353,7 +353,7 @@ func (h *Hosts) render(d Display, width, height int) string {
 	}
 	pal := d.Palette
 	muted := pal.Style(theme.Muted)
-	intro := "Other machines fstui reads over SSH, read-only; " + keyMark("H") + " switches to one. " +
+	intro := "Other machines fstui reaches over SSH; " + keyMark("H") + " switches to one. " +
 		keyMark(hostCheckKey.Help().Key) + " chooses the machines fstui watch sends notifications about; " +
 		keyName(keys.TestChannel) + " tests a connection."
 	lines := []string{ansi.Wrap(intro, width, ""), ""}

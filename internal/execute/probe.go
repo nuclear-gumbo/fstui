@@ -17,8 +17,12 @@ import (
 // host: who fstui is there, and where the tools are that pass the same
 // ownership rule as locally.
 type Probe struct {
-	UID   int
-	Paths map[Tool]string
+	UID int
+	// User and Groups are the login's name and group names, for what
+	// zfs allow grants it.
+	User   string
+	Groups []string
+	Paths  map[Tool]string
 }
 
 var (
@@ -47,6 +51,7 @@ const quoteTest = "a b'c\"$x\\\n;y`z`&*~"
 const (
 	markQuote, markQuoteEnd  = "fstui-probe-quote", "fstui-probe-quote-end"
 	markUID, markLs, markEnd = "fstui-probe-uid", "fstui-probe-ls", "fstui-probe-end"
+	markUser                 = "fstui-probe-user"
 )
 
 // probeScript runs in the remote login shell. It uses only printf, id
@@ -71,6 +76,7 @@ var probeScript = func() string {
 	return strings.Join([]string{
 		"printf '" + markQuote + `\n%s\n` + markQuoteEnd + `\n' ` + shellQuote(quoteTest),
 		"printf '" + markUID + `\n'`, "id -u",
+		"printf '" + markUser + `\n'`, "id -un", "id -Gn",
 		"printf '" + markLs + `\n'`, "LC_ALL=C ls -ldn " + strings.Join(names, " ") + " 2>/dev/null",
 		"printf '" + markEnd + `\n'`,
 	}, "; ")
@@ -105,6 +111,10 @@ func ParseProbe(out []byte) (Probe, error) {
 	if len(uids) != 1 || err != nil || uid < 0 {
 		return Probe{}, fmt.Errorf("%w: user id %q", ErrProbeOutput, uids)
 	}
+	who := sections[markUser]
+	if len(who) != 2 || who[0] == "" {
+		return Probe{}, fmt.Errorf("%w: user %q", ErrProbeOutput, who)
+	}
 	entries := map[string]lsEntry{}
 	for _, l := range sections[markLs] {
 		e, name, ok := parseLs(l)
@@ -113,7 +123,7 @@ func ParseProbe(out []byte) (Probe, error) {
 		}
 		entries[name] = e
 	}
-	return Probe{UID: uid, Paths: toolPaths(entries)}, nil
+	return Probe{UID: uid, User: who[0], Groups: strings.Fields(who[1]), Paths: toolPaths(entries)}, nil
 }
 
 // probeSections splits the output at the markers; lines before the
@@ -124,7 +134,7 @@ func probeSections(out []byte) (map[string][]string, error) {
 	sc := bufio.NewScanner(bytes.NewReader(out))
 	for sc.Scan() {
 		switch line := sc.Text(); line {
-		case markQuote, markQuoteEnd, markUID, markLs, markEnd:
+		case markQuote, markQuoteEnd, markUID, markUser, markLs, markEnd:
 			cur = line
 			sections[cur] = []string{}
 		default:

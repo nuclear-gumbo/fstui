@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !fstui_noremote && !fstui_nozfs && !fstui_demo && !fstui_nowrite
+
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
+	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
+)
+
+// remoteWrite gives the write module the ZFS changes on a host shown
+// over ssh, run as the login the probe found there. The host's disks
+// are not listed, so changes that pick disks are disabled.
+func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string) writeHooks {
+	as := func() (string, []string, error) { return p.User, p.Groups, nil }
+	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: "needs the host's list of disks, which fstui does not read over ssh"}
+	if b.Unprivileged {
+		b.Permits = permits(r, as)
+	}
+	h := writeHooks{
+		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build,
+		remote: rem, remoteLock: remoteLock(p.UID), host: name + " via ssh",
+	}
+	if b.Unprivileged {
+		h.perms = delegated(r, as)
+	}
+	return h
+}
+
+// remoteLock is where a local fstui of the same user on the host keeps
+// write mode's lock: /run/fstui.lock for root, the runtime directory
+// (XDG_RUNTIME_DIR) otherwise.
+func remoteLock(uid int) string {
+	if uid == 0 {
+		return "/run/fstui.lock"
+	}
+	return fmt.Sprintf("/run/user/%d/fstui.lock", uid)
+}

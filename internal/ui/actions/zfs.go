@@ -305,6 +305,8 @@ func inventoryMissing(b plan.Builder) string {
 	switch {
 	case b.Unprivileged:
 		return "needs root"
+	case b.Devices == nil && b.NoDevices != "":
+		return b.NoDevices
 	case b.Devices == nil:
 		return "needs lsblk to list the disks, and fstui did not find it"
 	}

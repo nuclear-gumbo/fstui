@@ -58,7 +58,7 @@ var pveLs = []string{
 // output is what the script prints, around ls lines and a uid.
 func output(uid string, ls []string, extra ...string) []byte {
 	parts := append([]string{}, extra...)
-	parts = append(parts, markQuote, quoteTest, markQuoteEnd, markUID, uid, markLs)
+	parts = append(parts, markQuote, quoteTest, markQuoteEnd, markUID, uid, markUser, "root", "root disk", markLs)
 	parts = append(parts, ls...)
 	return []byte(strings.Join(append(parts, markEnd), "\n") + "\n")
 }
@@ -69,6 +69,9 @@ func TestProbeProxmox(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[Tool]string{RemoteEnv: "/usr/bin/env", ZFS: "/usr/sbin/zfs", Zpool: "/usr/sbin/zpool"}
+	if p.User != "root" || fmt.Sprint(p.Groups) != "[root disk]" {
+		t.Errorf("user %q groups %q", p.User, p.Groups)
+	}
 	if p.UID != 0 || fmt.Sprint(p.Paths) != fmt.Sprint(want) {
 		t.Errorf("uid %d paths %v, want 0 %v", p.UID, p.Paths, want)
 	}

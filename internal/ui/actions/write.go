@@ -81,11 +81,19 @@ type Session struct {
 	now      func() time.Time
 	// auditEntries is limits.audit_entries, set as settings change.
 	auditEntries atomic.Int64
+	// remote and remoteLock: see Config.
+	remote     *execute.Remote
+	remoteLock string
+	// events carries what Watch reports: write mode ended on its own.
+	events chan tea.Cmd
 
 	mu    sync.Mutex
-	lock  *Lock
+	lock  releaser // nil outside write mode
 	audit *audit.Log
 }
+
+// releaser is write mode's lock: this machine's, or another host's.
+type releaser interface{ Release() }
 
 // Config is what a Session is made from.
 type Config struct {
@@ -106,17 +114,26 @@ type Config struct {
 	// Simulate, if set, carries out changes instead of running zfs (the
 	// demo build).
 	Simulate func(execute.Argv, []byte) (execute.Result, error)
+	// Remote, if set, is the host changes are made on: steps run there
+	// over ssh, write mode holds that host's lock at RemoteLock, and
+	// each audit record goes to the host's syslog too.
+	Remote     *execute.Remote
+	RemoteLock string
 }
 
 // NewSession returns a read-only session.
 func NewSession(c Config) *Session {
 	s := &Session{
 		mode: new(execute.Switch), paths: c.Paths, offers: c.Offers, perms: c.Permissions, rebuild: c.Rebuild, now: c.Now,
-		store: mutate.Store{Dir: c.Paths.Plans, Host: c.Host, Version: c.Version, Now: c.Now},
+		store:  mutate.Store{Dir: c.Paths.Plans, Host: c.Host, Version: c.Version, Now: c.Now},
+		remote: c.Remote, remoteLock: c.RemoteLock, events: make(chan tea.Cmd, 1),
 	}
 	mut := execute.NewMutator(c.Tools, s.mode, recorder{s})
-	if c.Simulate != nil {
+	switch {
+	case c.Simulate != nil:
 		mut = execute.NewSimulatedMutator(s.mode, recorder{s}, c.Simulate)
+	case c.Remote != nil:
+		mut = execute.NewRemoteMutator(c.Remote, s.mode, recorder{s})
 	}
 	s.pipeline = &mutate.Pipeline{Mode: s.mode, Mutator: mut}
 	s.auditEntries.Store(int64(c.AuditEntries))
@@ -170,6 +187,9 @@ func (s *Session) EnableWrite() error {
 	if err := s.openAudit(); err != nil {
 		return err
 	}
+	if s.remote != nil {
+		return s.enableRemote()
+	}
 	l, err := TakeLock(s.paths.Lock)
 	if err != nil {
 		return err
@@ -195,9 +215,14 @@ func (s *Session) EnableDryRun() error {
 func (s *Session) DisableWrite() {
 	s.mode.Set(execute.ReadOnly)
 	s.mu.Lock()
-	s.lock.Release()
+	defer s.mu.Unlock()
+	if s.lock != nil {
+		s.lock.Release()
+	}
 	s.lock = nil
-	s.mu.Unlock()
+	if s.audit != nil {
+		s.audit.CopyTo(nil)
+	}
 }
 
 // Close releases the lock and closes the audit log.
@@ -221,13 +246,18 @@ func (s *Session) ToggleWrite() tea.Cmd {
 		return open(NewMessage("dry run", "fstui was started with --dry-run, which lasts for the whole session. Restart without it for write mode."))
 	case execute.ReadOnly:
 	}
+	affects := []termtext.Text{termtext.New("fstui can make changes. Each change applies following confirmation.")}
+	audited := "Every change is written to " + filepath.Join(s.paths.AuditDir, audit.DefaultFile) + "."
+	others := "Any other fstui stays read-only until you switch back with W."
+	if s.remote != nil {
+		affects = append(affects, termtext.New("Changes are made on "+termtext.New(s.remote.Destination()).Display()+" over ssh."))
+		audited = strings.TrimSuffix(audited, ".") + " and to that host's syslog."
+		others = "Any other fstui on that host stays read-only until you switch back with W."
+	}
+	affects = append(affects, termtext.New(audited), termtext.New(others))
 	p := &mutate.Plan{
 		ID: mutate.NewID(), Op: mutate.EnableWrite, Summary: "Switch to write mode",
-		Preview: mutate.Preview{Affects: []termtext.Text{
-			termtext.New("fstui can make changes. Each change applies following confirmation."),
-			termtext.New("Every change is written to " + filepath.Join(s.paths.AuditDir, audit.DefaultFile) + "."),
-			termtext.New("Any other fstui stays read-only until you switch back with W."),
-		}},
+		Preview: mutate.Preview{Affects: affects},
 	}
 	return open(NewConfirm(p, enabler{s}, nil, s.now))
 }

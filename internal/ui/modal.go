@@ -37,6 +37,15 @@ type OpenModalMsg struct{ Modal Modal }
 // ModeMsg changes the mode word in the status bar, e.g. "WRITE".
 type ModeMsg struct{ Mode string }
 
+// Watcher is implemented by Actions whose mode can change without a
+// key: write mode on another host ends when the connection holding its
+// lock does. Watch returns a command that waits for the next change.
+type Watcher interface{ Watch() tea.Cmd }
+
+// WatchMsg is what a Watcher saw: Then runs, and the model watches
+// again.
+type WatchMsg struct{ Then tea.Cmd }
+
 // ChangedMsg tells every screen that a change ran: screens reload what
 // they show now instead of at their next refresh.
 type ChangedMsg struct{}

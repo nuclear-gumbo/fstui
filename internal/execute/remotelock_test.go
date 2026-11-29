@@ -19,7 +19,7 @@ import (
 func lockRemote(t *testing.T) *Remote {
 	t.Helper()
 	r := fakeRemote(t, "pve1")
-	for tool, p := range map[Tool]string{Flock: "/usr/bin/flock", Cat: "/usr/bin/cat"} {
+	for tool, p := range map[Tool]string{Flock: "/usr/bin/flock", Cat: "/usr/bin/cat", Logger: "/usr/bin/logger"} {
 		if _, err := os.Stat(p); err != nil {
 			t.Skipf("needs %s", p)
 		}

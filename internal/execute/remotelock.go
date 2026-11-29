@@ -41,10 +41,11 @@ type RemoteLock struct {
 // it exits). Release closes the input, cat ends, and flock lets go. A
 // connection that ends releases the lock on the host too: Lost says so.
 func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
-	cat, ok := r.host.Paths[Cat]
-	if !ok {
-		return nil, fmt.Errorf("%s on %s: %w", Cat, r.host.Destination, ErrRemoteTool)
+	// logger too: write mode there copies every record to its syslog.
+	if err := (Probe{Paths: r.host.Paths}).Require(Flock, Logger, Cat); err != nil {
+		return nil, fmt.Errorf("write mode on %s needs %w", r.host.Destination, err)
 	}
+	cat := r.host.Paths[Cat]
 	w, err := r.host.Wrap(Argv{Tool: Flock, Options: []string{"-n", "-E", strconv.Itoa(lockConflict), path, cat}})
 	if err != nil {
 		return nil, err

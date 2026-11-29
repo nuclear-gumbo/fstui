@@ -60,8 +60,10 @@ type Builder struct {
 	// as root. Changes that create something check its parent with it.
 	Permits func(ctx context.Context, ds string) (map[string]bool, error)
 	// Devices lists the block devices a new pool may be built on; nil
-	// where pool creation is not available (no lsblk).
+	// where pool creation is not available: no lsblk, or NoDevices.
 	Devices func(ctx context.Context) ([]disks.Device, error)
+	// NoDevices, if set, is why Devices is nil other than lsblk.
+	NoDevices string
 }
 
 // checkParent blocks p when the user lacks a delegated permission on
