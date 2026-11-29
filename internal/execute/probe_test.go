@@ -171,3 +171,18 @@ func TestUnreachable(t *testing.T) {
 		}
 	}
 }
+
+// ssh's two-line messages read as one line, CR LF and all, and say what
+// to do about a host key or a login that needs a password.
+func TestUnreachableMessage(t *testing.T) {
+	for msg, want := range map[string]string{
+		"No ED25519 host key is known for 100.64.0.2 and you have requested strict checking.\r\nHost key verification failed.\r\n": "pve2 could not be reached: No ED25519 host key is known for 100.64.0.2 and you have requested strict checking. Host key verification failed. fstui accepts no new or changed host key: check the key, then accept it once with ssh pve2.",
+		"root@100.64.0.2: Permission denied (publickey).\r\n":                                                                      "pve2 could not be reached: root@100.64.0.2: Permission denied (publickey). fstui logs in with keys or your SSH agent only: ssh pve2 has to log in without asking for a password.",
+		sshRecorded[0]: "pve2 could not be reached: ssh: connect to host 127.0.0.1 port 1: Connection refused",
+	} {
+		e := &CommandError{Argv: Argv{Tool: ZFS}, Host: "pve2", ExitCode: 255, Stderr: termtext.New(msg)}
+		if got := e.Error(); got != want {
+			t.Errorf("got  %q\nwant %q", got, want)
+		}
+	}
+}

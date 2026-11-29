@@ -170,17 +170,30 @@ func (e *CommandError) Is(target error) bool {
 }
 
 func (e *CommandError) Error() string {
-	msg := termtext.New(strings.TrimSpace(e.Stderr.Raw())).Display() // trimmed before escaping, so a CR LF ending is not shown
+	msg := oneLine(e.Stderr.Raw())
 	if msg == "" {
 		msg = "no error output"
 	}
 	if e.Host != "" {
 		if errors.Is(e, ErrUnreachable) {
-			return fmt.Sprintf("%s could not be reached: %s", e.Host, msg)
+			return fmt.Sprintf("%s could not be reached: %s%s", e.Host, msg, sshHint(e.Stderr.Raw(), e.Host))
 		}
 		return fmt.Sprintf("%s on %s exited with status %d: %s", e.Argv, e.Host, e.ExitCode, msg)
 	}
 	return fmt.Sprintf("%s exited with status %d: %s", e.Argv, e.ExitCode, msg)
+}
+
+// oneLine is error output as one line of safe text: its lines joined
+// with spaces, each trimmed first (ssh ends them with CR LF), so no line
+// break or carriage return is shown escaped.
+func oneLine(raw string) string {
+	var parts []string
+	for l := range strings.Lines(raw) {
+		if l = strings.TrimSpace(l); l != "" {
+			parts = append(parts, l)
+		}
+	}
+	return termtext.New(strings.Join(parts, " ")).Display()
 }
 
 // Runner runs resolved tools.

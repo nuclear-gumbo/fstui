@@ -3,6 +3,8 @@
 package execute
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -41,6 +43,10 @@ type Host struct {
 	// looked up under the node's name in the node's own file. Empty
 	// leaves both to the user's ssh configuration.
 	HostKeyAlias, KnownHostsFile string
+	// IdentityFile is the private key to log in with, alone: ssh tries
+	// no other key or agent identity for this host. Empty leaves the
+	// choice to the user's ssh configuration and agent.
+	IdentityFile string
 }
 
 // SSH is the OpenSSH client, resolved like every other tool.
@@ -94,9 +100,9 @@ func CheckDestination(d string) error {
 
 // maxControlDir is the longest directory whose sockets fit: a Unix
 // socket path holds 107 bytes and a NUL on Linux, and ssh first creates
-// DIR/%C.RANDOM, with 40 characters for %C and 16 random ones (mux.c,
-// muxserver_listen), so 107-58 remain.
-const maxControlDir = 49
+// DIR/%C-KEYS.RANDOM, with 40 characters for %C, 9 for -KEYS and 16
+// random ones (mux.c, muxserver_listen), so 107-67 remain.
+const maxControlDir = 40
 
 // checkControlDir refuses a directory that ssh would read as something
 // else in a ControlPath option: % starts a token, ~ a home directory,
@@ -171,9 +177,22 @@ func (h Host) options() ([]string, error) {
 		"-o", "ConnectTimeout=" + seconds(h.ConnectTimeout),
 		"-o", "ServerAliveInterval=" + seconds(h.AliveInterval),
 		"-o", "ControlMaster=auto",
-		"-o", "ControlPath=" + filepath.Join(h.ControlDir, "%C"),
+		"-o", "ControlPath=" + filepath.Join(h.ControlDir, "%C"+h.keysTag()),
 		"-o", "ControlPersist=" + seconds(h.Persist),
 	}, extra...), nil
+}
+
+// keysTag tells apart connections to the same host, port and user made
+// with a different key, known-hosts file or host key alias. ssh names a
+// shared connection by those three only (%C), so without it a host set
+// up with a key that cannot log in would ride on a connection another
+// key opened, and its key would never be tried.
+func (h Host) keysTag() string {
+	if h.IdentityFile == "" && h.KnownHostsFile == "" && h.HostKeyAlias == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(h.IdentityFile + "\x00" + h.KnownHostsFile + "\x00" + h.HostKeyAlias))
+	return "-" + hex.EncodeToString(sum[:4])
 }
 
 // keyOptions are HostKeyAlias and the known-hosts file, checked like the
@@ -192,7 +211,24 @@ func (h Host) keyOptions() ([]string, error) {
 		}
 		out = append(out, "-o", "UserKnownHostsFile="+h.KnownHostsFile, "-o", "GlobalKnownHostsFile=none")
 	}
+	if h.IdentityFile != "" {
+		if err := CheckKeyPath(h.IdentityFile); err != nil {
+			return nil, err
+		}
+		out = append(out, "-o", "IdentityFile="+h.IdentityFile, "-o", "IdentitiesOnly=yes")
+	}
 	return out, nil
+}
+
+// CheckKeyPath accepts a key file as ssh_config(5) reads IdentityFile:
+// an absolute path, or one under the home directory written ~/...; no
+// % token, quote or whitespace, which ssh would read as something else.
+func CheckKeyPath(p string) error {
+	rest, home := strings.CutPrefix(p, "~/")
+	if (!home && !filepath.IsAbs(p)) || rest == "" || strings.ContainsAny(rest, "%~\"' \t\n") {
+		return fmt.Errorf("key file %q %w", p, ErrOptionPath)
+	}
+	return nil
 }
 
 // seconds writes d as whole seconds, at least one: ssh reads 0 as "no
@@ -283,4 +319,17 @@ func sshFailed(stderr string) bool {
 		}
 	}
 	return false
+}
+
+// sshHint is a sentence on what to do about the failures a user can fix in a terminal:
+// fstui never accepts a host key and never asks for a password, so ssh
+// to the same destination, run by hand, has to work without either.
+func sshHint(stderr, dest string) string {
+	switch {
+	case strings.Contains(stderr, "Host key verification failed."):
+		return " fstui accepts no new or changed host key: check the key, then accept it once with ssh " + dest + "."
+	case strings.Contains(stderr, ": Permission denied ("):
+		return " fstui logs in with keys or your SSH agent only: ssh " + dest + " has to log in without asking for a password."
+	}
+	return ""
 }

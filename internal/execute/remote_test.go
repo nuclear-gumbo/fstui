@@ -260,3 +260,49 @@ func FuzzWrapRoundTrip(f *testing.F) {
 		}
 	})
 }
+
+// A key file makes ssh use that key alone; one ssh would misread is
+// refused.
+func TestIdentityFile(t *testing.T) {
+	h := testHost(map[Tool]string{ZFS: "/usr/sbin/zfs", RemoteEnv: "/usr/bin/env"})
+	for _, key := range []string{"~/.ssh/fstui_ed25519", "/etc/fstui/id_ed25519"} {
+		h.IdentityFile = key
+		w, err := h.Wrap(Argv{Tool: ZFS})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if args := strings.Join(w.Args(), " "); !strings.Contains(args, "-o IdentityFile="+key+" -o IdentitiesOnly=yes") {
+			t.Errorf("args %s", args)
+		}
+	}
+	for _, bad := range []string{"id_ed25519", "~", "~/", "~root/.ssh/id", "/a b", "/x/%d/id", `/x"`} {
+		if err := CheckKeyPath(bad); !errors.Is(err, ErrOptionPath) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+// Two keys for the same host, port and user never share a connection:
+// the second's key would not be tried.
+func TestKeysTag(t *testing.T) {
+	paths := map[Tool]string{ZFS: "/usr/sbin/zfs", RemoteEnv: "/usr/bin/env"}
+	path := func(key string) string {
+		h := testHost(paths)
+		h.IdentityFile = key
+		w, err := h.Wrap(Argv{Tool: ZFS})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range w.Args() {
+			if p, ok := strings.CutPrefix(a, "ControlPath="); ok {
+				return p
+			}
+		}
+		t.Fatal("no ControlPath")
+		return ""
+	}
+	plain, a, b := path(""), path("/root/.ssh/a"), path("/root/.ssh/b")
+	if plain != "/run/user/1000/fstui/ssh/%C" || a == b || a == plain || len(a) != len(plain)+9 {
+		t.Errorf("paths %q %q %q", plain, a, b)
+	}
+}
