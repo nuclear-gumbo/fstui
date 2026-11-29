@@ -40,7 +40,8 @@ const maxStderr = 4 << 10
 // Record is one line of the audit log. The field names are part of the
 // file format; add fields, never rename them.
 type Record struct {
-	Time       string   `json:"time"` // RFC 3339, UTC
+	Time       string   `json:"time"`           // RFC 3339, UTC
+	Host       string   `json:"host,omitempty"` // the ssh destination the step ran on; empty for this machine
 	UID        int      `json:"uid"`
 	SudoUser   string   `json:"sudo_user,omitempty"`
 	Mode       string   `json:"mode"` // write or dry-run
@@ -60,7 +61,8 @@ type Log struct {
 	mu       sync.Mutex
 	file     *os.File
 	syslog   *syslog.Writer // nil when syslog is unavailable
-	broken   error          // set by the first failed write
+	copyTo   func(line string) error
+	broken   error // set by the first failed write
 	uid      int
 	sudoUser string
 	now      func() time.Time
@@ -141,12 +143,23 @@ func (l *Log) Record(ev execute.StepEvent) error {
 	if l.syslog != nil {
 		_ = l.syslog.Notice(string(line)) // best effort; the file is the record
 	}
+	if l.copyTo != nil {
+		_ = l.copyTo(string(line)) // best effort, as syslog
+	}
 	return nil
+}
+
+// CopyTo sends every record also to send, as to syslog: a change on
+// another host is recorded in that host's syslog too. nil stops it.
+func (l *Log) CopyTo(send func(line string) error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.copyTo = send
 }
 
 func (l *Log) record(ev execute.StepEvent) Record {
 	r := Record{
-		Time: l.now().UTC().Format(time.RFC3339), UID: l.uid, SudoUser: l.sudoUser,
+		Time: l.now().UTC().Format(time.RFC3339), Host: ev.Host, UID: l.uid, SudoUser: l.sudoUser,
 		Mode: ev.Mode.String(), PlanID: strconv.FormatUint(ev.Plan.ID, 16), Op: ev.Plan.Op, PlanSHA256: ev.Plan.SHA256,
 		Step: ev.Step, Phase: string(ev.Phase), Argv: append([]string{string(ev.Argv.Tool)}, ev.Argv.Args()...),
 	}

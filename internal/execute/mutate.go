@@ -71,6 +71,9 @@ type PlanRef struct {
 
 // StepEvent is what the Recorder is told before and after each step.
 type StepEvent struct {
+	// Host is the ssh destination the step runs on; empty for this
+	// machine.
+	Host     string
 	Mode     Mode
 	Plan     PlanRef
 	Step     int // from 1
@@ -179,6 +182,9 @@ func (m *Mutator) Mutate(plan PlanRef, steps []Argv, stdin []byte) Report {
 	rep := Report{DryRun: mode == DryRun, Simulated: m.simulate != nil}
 	for i, a := range steps {
 		ev := StepEvent{Mode: mode, Plan: plan, Step: i + 1, Phase: Attempt, Argv: a}
+		if m.remote != nil {
+			ev.Host = m.remote.host.Destination
+		}
 		if err := m.audit.Record(ev); err != nil {
 			rep.NotRun, rep.Err = steps[i:], fmt.Errorf("audit log: %w; nothing more was run", err)
 			return rep

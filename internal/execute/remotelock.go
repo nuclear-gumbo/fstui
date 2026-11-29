@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 )
@@ -110,3 +111,15 @@ func (l *RemoteLock) Release() {
 // Lost is closed when the session ends, released or not: from then on
 // the host's lock is free for others.
 func (l *RemoteLock) Lost() <-chan struct{} { return l.done }
+
+// syslogTimeout bounds copying one audit record to the host's syslog.
+const syslogTimeout = 10 * time.Second
+
+// Syslog copies an audit record to the host's syslog, as a local fstui
+// copies its own: tag fstui, priority authpriv.notice.
+func (r *Remote) Syslog(line string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), syslogTimeout)
+	defer cancel()
+	_, err := r.Read(ctx, Argv{Tool: Logger, Options: []string{"-t", "fstui", "-p", "authpriv.notice"}, Operands: []string{line}})
+	return err
+}

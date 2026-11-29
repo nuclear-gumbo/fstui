@@ -117,3 +117,26 @@ func TestOpenRefusesUnsafePlaces(t *testing.T) {
 		t.Error("audit.log as a symlink was accepted")
 	}
 }
+
+// A step on another host is recorded with the host, and the same line
+// goes to the copy (that host's syslog); a failing copy loses nothing.
+func TestRecordsHostAndCopies(t *testing.T) {
+	l, path := open(t)
+	var copied []string
+	l.CopyTo(func(line string) error {
+		copied = append(copied, line)
+		return errors.New("the host's logger failed")
+	})
+	ev := execute.StepEvent{Host: "root@pve1", Mode: execute.Write, Plan: execute.PlanRef{ID: 1, Op: "snapshot-create"}, Step: 1, Phase: execute.Attempt, Argv: execute.Argv{Tool: execute.ZFS}}
+	if err := l.Record(ev); err != nil {
+		t.Fatal(err)
+	}
+	rs := lines(t, path)
+	if len(rs) != 1 || rs[0].Host != "root@pve1" {
+		t.Fatalf("records %+v", rs)
+	}
+	b, _ := os.ReadFile(path)
+	if len(copied) != 1 || copied[0]+"\n" != string(b) {
+		t.Errorf("copied %q, file %q", copied, b)
+	}
+}
