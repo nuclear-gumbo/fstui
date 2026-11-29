@@ -114,7 +114,21 @@ type Mutator struct {
 	// simulate, if set, carries out a step instead of starting a
 	// process: the demo build changes its recorded state with it.
 	simulate func(Argv, []byte) (Result, error)
+	// remote, if set, runs each step on that host through ssh.
+	remote *Remote
 }
+
+// NewRemoteMutator returns a Mutator that runs every step on r's host,
+// after the same mode checks and audit records as a local one. r must
+// have been probed: only the tools the probe checked there are run.
+func NewRemoteMutator(r *Remote, mode *Switch, audit Recorder) *Mutator {
+	return &Mutator{tools: r.run.tools, mode: mode, audit: audit, remote: r}
+}
+
+// ErrOutcomeUnknown is returned for a step on another host whose ssh
+// connection ended while it ran: the change may or may not have been
+// made. Like every failure it stops the plan and is never retried.
+var ErrOutcomeUnknown = errors.New("the connection ended while the change ran, so whether it was made is unknown; nothing was retried, and fstui reads the pools again")
 
 // NewSimulatedMutator returns a Mutator that never starts a process: each
 // step is handed to simulate, after the same mode checks and audit
@@ -139,7 +153,11 @@ func (m *Mutator) Unresolved(steps []Argv) []Tool {
 	}
 	var out []Tool
 	for _, a := range steps {
-		if _, ok := m.tools.Path(a.Tool); !ok && !slices.Contains(out, a.Tool) {
+		_, ok := m.tools.Path(a.Tool)
+		if m.remote != nil {
+			_, ok = m.remote.host.Paths[a.Tool]
+		}
+		if !ok && !slices.Contains(out, a.Tool) {
 			out = append(out, a.Tool)
 		}
 	}
@@ -198,14 +216,51 @@ func (m *Mutator) step(mode Mode, a Argv, stdin []byte) (Result, error) {
 	if m.simulate != nil {
 		return m.simulate(a, stdin)
 	}
-	path, ok := m.tools.Path(a.Tool)
+	run, err := m.command(a)
+	if err != nil {
+		return Result{ExitCode: -1}, err
+	}
+	res, err := m.start(a, run, stdin)
+	if m.remote != nil {
+		err = m.remoteError(a, res, err)
+	}
+	return res, err
+}
+
+// command is what runs a: the tool itself, or ssh running it on the
+// remote host.
+func (m *Mutator) command(a Argv) (Argv, error) {
+	if m.remote != nil {
+		return m.remote.host.Wrap(a)
+	}
+	return a, nil
+}
+
+// remoteError names the host in a failed step on it, and tells a step
+// ssh never started (nothing was done) from one whose connection ended
+// while it ran (unknown).
+func (m *Mutator) remoteError(a Argv, res Result, err error) error {
+	var ce *CommandError
+	if !errors.As(err, &ce) {
+		return err
+	}
+	ce.Argv, ce.Host = a, m.remote.host.Destination
+	if errors.Is(ce, ErrUnreachable) && !sshNotStarted(res.Stderr.Raw()) {
+		return fmt.Errorf("%s on %s: %w (%s)", a, ce.Host, ErrOutcomeUnknown, oneLine(res.Stderr.Raw()))
+	}
+	return ce
+}
+
+// start runs run, which carries out a: a's own tool, or ssh.
+func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
+	path, ok := m.tools.Path(run.Tool)
 	if !ok {
-		return Result{ExitCode: -1}, fmt.Errorf("%s: %w", a.Tool, ErrNotResolved)
+		return Result{ExitCode: -1}, fmt.Errorf("%s: %w", run.Tool, ErrNotResolved)
 	}
 	// As in Read: a verified absolute path and an argv vector, no shell.
 	// No context: see Mutate.
-	cmd := exec.Command(path, a.Args()...) //nolint:gosec,noctx // see above
-	cmd.Env = envFor(a.Tool)
+	cmd := exec.Command(path, run.Args()...) //nolint:gosec,noctx // see above
+	cmd.Env = envFor(run.Tool)
 	cmd.Dir = "/"
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
@@ -230,4 +285,27 @@ func (m *Mutator) step(mode Mode, a Argv, stdin []byte) (Result, error) {
 		res.ExitCode = -1
 		return res, fmt.Errorf("starting %s: %w", a, err)
 	}
+}
+
+// sshNotStartedMessages are ssh's failures before it ran anything on the
+// host: it could not connect, find the name, trust the host's key or
+// log in. Any other failure of ssh may have come after the command
+// started.
+var sshNotStartedMessages = []string{
+	"ssh: connect to host ",
+	": Could not resolve hostname ",
+	": Could not resolve host \"",
+	"Host key verification failed.",
+	": Permission denied (",
+	"kex_exchange_identification: ",
+}
+
+// sshNotStarted reports whether stderr says ssh never ran the command.
+func sshNotStarted(stderr string) bool {
+	for _, m := range sshNotStartedMessages {
+		if strings.Contains(stderr, m) {
+			return true
+		}
+	}
+	return false
 }

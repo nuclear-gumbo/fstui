@@ -25,7 +25,13 @@ if [ "$1" = down ]; then
 	printf 'ssh: connect to host down port 22: Connection refused\n' >&2
 	exit 255
 fi
+dest=$1
 shift
+if [ "$dest" = drop ]; then
+	/bin/sh -c "$1"
+	printf 'Connection to drop closed by remote host.\r\n' >&2
+	exit 255
+fi
 exec /bin/sh -c "$1"
 `
 
@@ -46,7 +52,7 @@ func fakeRemote(t *testing.T, dest string) *Remote {
 	r := NewRemote(NewRunner(&Tools{paths: map[Tool]string{SSH: path}}), Host{
 		Destination: dest, ControlDir: "/run/fstui-test", ConnectTimeout: time.Second, AliveInterval: time.Second, Persist: time.Second,
 	})
-	if dest != "down" {
+	if dest != "down" && dest != "drop" {
 		if _, err := r.Probe(context.Background()); err != nil {
 			t.Fatal(err)
 		}

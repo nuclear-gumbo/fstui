@@ -76,7 +76,9 @@ no_write_code fstui_nowrite
 no_write_code "fstui_demo fstui_nowrite"
 
 # Without the remote module the binary cannot reach another host: no
-# Proxmox VE code, and nothing that runs ssh.
+# Proxmox VE code, and no probe, which every host must pass before
+# anything runs there (the write module's code for remote steps stays,
+# but it runs only the tools a probe found).
 # no_remote_code <tags>
 no_remote_code() {
 	deps=$(go list -deps -tags "$1" ./cmd/fstui)
@@ -88,8 +90,8 @@ no_remote_code() {
 		;;
 	esac
 	go build -tags "$1" -o "$bin" ./cmd/fstui
-	if go tool nm "$bin" | grep -q 'execute\.(\*Remote)\|execute\.Host\.Wrap'; then
-		echo "FAIL: tags '$1': binary contains the ssh runner"
+	if go tool nm "$bin" | grep -q 'execute\.(\*Remote)\.Probe'; then
+		echo "FAIL: tags '$1': binary contains the host probe"
 		fail=1
 	fi
 }
