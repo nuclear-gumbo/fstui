@@ -100,10 +100,11 @@ func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 	}
 	l.Release() // a session that said something else may still hold it
 	<-l.done
-	if code := cmd.ProcessState.ExitCode(); code == lockConflict {
+	code := cmd.ProcessState.ExitCode()
+	if code == lockConflict {
 		return nil, fmt.Errorf("%s: %w", r.host.Destination, ErrRemoteLockHeld)
 	}
-	return nil, &CommandError{Argv: Argv{Tool: Flock}, Host: r.host.Destination, ExitCode: cmd.ProcessState.ExitCode(), Stderr: termtext.New(stderr.String())}
+	return nil, &CommandError{Argv: Argv{Tool: Flock}, Host: r.host.Destination, ExitCode: code, Stderr: termtext.New(stderr.String())}
 }
 
 // lockEcho is the line cat sends back once flock holds the lock.

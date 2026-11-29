@@ -230,7 +230,7 @@ func start(stderr io.Writer, superuserFlag, dashboard bool, choice ui.HostEntry,
 		notices = append(notices, p.String())
 	}
 
-	notices = append(notices, hostNotices(cfg, choice.Name, wf)...)
+	notices = append(notices, hostNotices(cfg)...)
 	backends, host, priv, err := openBackends(cfg, choice)
 	if err != nil {
 		return 0, nil, withNotices(err, notices)
@@ -304,15 +304,11 @@ func noticeLines(notices []string) string {
 }
 
 // hostNotices are what the status bar says about hosts at the start.
-func hostNotices(cfg config.Config, hostName string, wf *writeFlags) []string {
-	var out []string
+func hostNotices(cfg config.Config) []string {
 	if n := hostsNotice(cfg); n != "" {
-		out = append(out, n)
+		return []string{n}
 	}
-	if hostName != "" && wantsChanges(wf) {
-		out = append(out, "Started read-only: changes on other hosts come in a later release")
-	}
-	return out
+	return nil
 }
 
 // openBackends opens this machine's backends, or the chosen host, with

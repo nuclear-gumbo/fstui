@@ -8,7 +8,7 @@ Changes on other hosts: write mode over SSH, with the host's own lock and a reco
 
 ### Added
 
-- Write mode on a host shown over SSH (`W`, after the usual confirmation). fstui holds the host's own write-mode lock for as long as write mode lasts, so an fstui on that host or another one reaching it stays read-only; if the connection holding it ends, fstui goes back to read-only and says so. The ZFS changes are offered, checked against what `zfs allow` grants the login there when it is not root. Changes that pick disks are disabled on another host for now, and the Schedules tab never changes one. See `docs/remote.md`.
+- Write mode on a host shown over SSH (`W`, after the usual confirmation). fstui holds the host's own write-mode lock for as long as write mode lasts, so an fstui on that host or another one reaching it stays read-only; if the connection holding it ends, fstui goes back to read-only, says so, and stops a running change before its next step. The ZFS changes are offered, checked against what `zfs allow` grants the login there when it is not root. Changes that pick disks are disabled on another host for now, and the Schedules tab never changes one. See `docs/remote.md`.
 - Each change on another host is recorded with the host (`host` in the audit log, shown in the Audit tab) and also in that host's syslog through `logger`.
 - A step whose SSH connection ended while it ran is reported as having an unknown outcome, never retried; one SSH never started is reported as not run.
 - Saved plans are applied only on the host they were saved for: on another host the same names may be other datasets.
