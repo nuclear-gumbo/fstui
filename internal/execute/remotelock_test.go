@@ -16,9 +16,11 @@ import (
 
 // lockRemote is fakeRemote with flock and cat checked, as a probe of a
 // Linux host finds them.
-func lockRemote(t *testing.T) *Remote {
+func lockRemote(t *testing.T) *Remote { return lockRemoteTo(t, "pve1") }
+
+func lockRemoteTo(t *testing.T, dest string) *Remote {
 	t.Helper()
-	r := fakeRemote(t, "pve1")
+	r := fakeRemote(t, dest)
 	for tool, p := range map[Tool]string{Flock: "/usr/bin/flock", Cat: "/usr/bin/cat", Logger: "/usr/bin/logger"} {
 		if _, err := os.Stat(p); err != nil {
 			t.Skipf("needs %s", p)
@@ -81,4 +83,16 @@ func TestRemoteLockAgainstLocal(t *testing.T) {
 	if _, err := r.Lock(ctx, path); !errors.Is(err, ErrRemoteLockHeld) {
 		t.Errorf("lock against a local fstui: %v", err)
 	}
+}
+
+// Output of the login's start files before cat's echo is skipped.
+func TestRemoteLockNoisyLogin(t *testing.T) {
+	r := lockRemoteTo(t, "noisy")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	l, err := r.Lock(ctx, filepath.Join(t.TempDir(), "fstui.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Release()
 }

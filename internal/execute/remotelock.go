@@ -75,8 +75,13 @@ func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 	l := &RemoteLock{stdin: stdin, done: make(chan struct{})}
 	held := make(chan bool, 1)
 	go func() {
-		line, err := bufio.NewReader(stdout).ReadString('\n')
-		held <- err == nil && line == lockEcho
+		// Lines before the echo are the login's start files talking.
+		br := bufio.NewReader(&io.LimitedReader{R: stdout, N: maxReadStderr})
+		line, err := "", error(nil)
+		for err == nil && line != lockEcho {
+			line, err = br.ReadString('\n')
+		}
+		held <- line == lockEcho
 		_, _ = io.Copy(io.Discard, stdout) // until the session ends
 		_ = cmd.Wait()                     // its status is read below, from ProcessState
 		close(l.done)
@@ -93,6 +98,7 @@ func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 		l.Release()
 		return nil, fmt.Errorf("the lock on %s: %w", r.host.Destination, ctx.Err())
 	}
+	l.Release() // a session that said something else may still hold it
 	<-l.done
 	if code := cmd.ProcessState.ExitCode(); code == lockConflict {
 		return nil, fmt.Errorf("%s: %w", r.host.Destination, ErrRemoteLockHeld)

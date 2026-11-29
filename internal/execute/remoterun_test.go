@@ -27,6 +27,9 @@ if [ "$1" = down ]; then
 fi
 dest=$1
 shift
+if [ "$dest" = noisy ]; then
+	printf 'Welcome to a login whose start files talk\n'
+fi
 if [ "$dest" = drop ]; then
 	/bin/sh -c "$1"
 	printf 'Connection to drop closed by remote host.\r\n' >&2
