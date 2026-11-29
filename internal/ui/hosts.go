@@ -21,6 +21,7 @@ type HostEntry struct {
 	Name        string // what --host takes; the machine fstui runs on is "local"
 	Destination string // where ssh connects; empty for this machine
 	Cluster     string // the Proxmox VE cluster it was found in, or ""
+	KeyFile     string // the key to log in with, for a host not yet saved; else from the settings
 	Current     bool   // the host fstui shows now
 }
 

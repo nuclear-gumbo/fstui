@@ -5,6 +5,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -94,13 +95,13 @@ type target struct {
 // host list found. A node of this machine's own cluster is reached as
 // the cluster reaches it (PVE::SSHInfo).
 func targetOf(cfg config.Config, choice ui.HostEntry) (target, error) {
-	if h, ok := cfg.HostNamed(choice.Name); ok {
-		return target{Host: execute.Host{Destination: h.Destination}, name: h.Name}, nil
+	if h, ok := cfg.HostNamed(choice.Name); ok && (choice.Destination == "" || choice.Destination == h.Destination) && choice.KeyFile == "" {
+		return target{Host: execute.Host{Destination: h.Destination, IdentityFile: cfg.KeyFor(h)}, name: h.Name}, nil
 	}
 	if choice.Destination == "" {
 		return target{}, unknownHost(cfg, choice.Name)
 	}
-	t := target{Host: execute.Host{Destination: choice.Destination}, name: choice.Name}
+	t := target{Host: execute.Host{Destination: choice.Destination, IdentityFile: cmp.Or(choice.KeyFile, cfg.Remote.IdentityFile)}, name: choice.Name}
 	if m, ok := localMembers(); ok && choice.Cluster == m.Cluster {
 		t.HostKeyAlias = choice.Name
 		if f := filepath.Join("/etc/pve/nodes", choice.Name, "ssh_known_hosts"); fileExists(f) {
@@ -281,7 +282,7 @@ func remoteRuns(local check.Run, hosts []config.Host) ([]check.Run, []string) {
 	cfg := local.Config
 	var runs []check.Run
 	for _, h := range hosts {
-		rem, err := connect(cfg, execute.Host{Destination: h.Destination})
+		rem, err := connect(cfg, execute.Host{Destination: h.Destination, IdentityFile: cfg.KeyFor(h)})
 		if err != nil {
 			return nil, []string{"not checking other hosts: " + err.Error()}
 		}

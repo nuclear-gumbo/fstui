@@ -197,19 +197,21 @@ func (h *Hosts) openForm(x config.Host) {
 	if x.Name != "" {
 		title = "Host " + x.Name
 	}
-	h.form, h.message = &hostForm{fieldForm: fieldForm{title: title, values: map[string]string{"name": x.Name, "destination": x.Destination}, fieldsOf: hostFields}, editing: x.Name}, ""
+	values := map[string]string{"name": x.Name, "destination": x.Destination, "identity_file": x.IdentityFile}
+	h.form, h.message = &hostForm{fieldForm: fieldForm{title: title, values: values, fieldsOf: hostFields}, editing: x.Name}, ""
 }
 
 func hostFields(map[string]string) []formField {
 	return []formField{
 		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _, as --host and the host list show it: pve1"},
 		{key: "destination", label: "Destination", group: "Host", hint: "An alias from ~/.ssh/config, or user@host: root@pve1. ssh HOST must log in without a password prompt"},
+		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone: ~/.ssh/fstui_ed25519"},
 	}
 }
 
 // finishForm applies the form and reviews the file.
 func (h *Hosts) finishForm(f *hostForm) {
-	x := config.Host{Name: strings.TrimSpace(f.values["name"]), Destination: strings.TrimSpace(f.values["destination"])}
+	x := config.Host{Name: strings.TrimSpace(f.values["name"]), Destination: strings.TrimSpace(f.values["destination"]), IdentityFile: strings.TrimSpace(f.values["identity_file"])}
 	e := h.startEdit()
 	if i := slices.IndexFunc(e.hosts, func(c config.Host) bool { return c.Name == f.editing && f.editing != "" }); i >= 0 {
 		e.hosts[i] = x
@@ -332,7 +334,7 @@ func (h *Hosts) test(x config.Host) tea.Cmd {
 	h.testing = x.Name
 	l, cfg := h.lister, h.cfg
 	return func() tea.Msg {
-		text, _ := l.Status(context.Background(), cfg, HostEntry{Name: x.Name, Destination: x.Destination})
+		text, _ := l.Status(context.Background(), cfg, HostEntry{Name: x.Name, Destination: x.Destination, KeyFile: x.IdentityFile})
 		return hostTestMsg{name: x.Name, text: text}
 	}
 }

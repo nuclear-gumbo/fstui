@@ -77,12 +77,13 @@ func TestHostsTabAdd(t *testing.T) {
 	h.Update(k("a"))
 	typeHost(t, h, "Name", "pve1")
 	typeHost(t, h, "Destination", "root@pve1")
+	typeHost(t, h, "Key file", "~/.ssh/fstui_ed25519")
 	h.Update(k("ctrl+enter"))
 	if out := ansi.Strip(h.Render(asciiDisplay(false), 100, 30)); !strings.Contains(out, "+ hosts:") || !strings.Contains(out, "root@pve1") {
 		t.Fatalf("review:\n%s", out)
 	}
 	c := write(t, h, file)
-	if len(c.Hosts) != 1 || c.Hosts[0] != (config.Host{Name: "pve1", Destination: "root@pve1"}) || c.Theme != "nord" {
+	if len(c.Hosts) != 1 || c.Hosts[0] != (config.Host{Name: "pve1", Destination: "root@pve1", IdentityFile: "~/.ssh/fstui_ed25519"}) || c.Theme != "nord" {
 		t.Errorf("file: %+v", c.Hosts)
 	}
 }
