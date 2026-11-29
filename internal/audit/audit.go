@@ -124,29 +124,38 @@ func checkOwned(path string, uid int, dir bool) error {
 // Path returns the default audit log path.
 func Path() string { return filepath.Join(DefaultDir, DefaultFile) }
 
-// Record implements execute.Recorder.
+// Record implements execute.Recorder. The copy to another host's
+// syslog (CopyTo) goes out after the record is written, outside the
+// lock: a slow host holds up no other record.
 func (l *Log) Record(ev execute.StepEvent) error {
+	line, send, err := l.write(ev)
+	if err == nil && send != nil {
+		_ = send(string(line)) // best effort, as syslog
+	}
+	return err
+}
+
+// write appends the record to the file and syslog, and returns it with
+// where to copy it.
+func (l *Log) write(ev execute.StepEvent) ([]byte, func(string) error, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.broken != nil {
-		return fmt.Errorf("an earlier write failed: %w", l.broken)
+		return nil, nil, fmt.Errorf("an earlier write failed: %w", l.broken)
 	}
 	line, err := json.Marshal(l.record(ev))
 	if err != nil {
 		l.broken = fmt.Errorf("encoding a record: %w", err)
-		return l.broken
+		return nil, nil, l.broken
 	}
 	if _, err := l.file.Write(append(line, '\n')); err != nil {
 		l.broken = fmt.Errorf("writing %s: %w", l.file.Name(), err)
-		return l.broken
+		return nil, nil, l.broken
 	}
 	if l.syslog != nil {
 		_ = l.syslog.Notice(string(line)) // best effort; the file is the record
 	}
-	if l.copyTo != nil {
-		_ = l.copyTo(string(line)) // best effort, as syslog
-	}
-	return nil
+	return line, l.copyTo, nil
 }
 
 // CopyTo sends every record also to send, as to syslog: a change on
