@@ -52,6 +52,13 @@ type Host struct {
 // SSH is the OpenSSH client, resolved like every other tool.
 const SSH Tool = "ssh"
 
+// Flock and Logger are run on a host in write mode: flock holds the
+// host's write-mode lock, logger copies audit records to its syslog.
+const (
+	Flock  Tool = "flock"
+	Logger Tool = "logger"
+)
+
 // RemoteEnv is the program that gives a remote command fstui's fixed
 // environment; the probe checks it like zfs and zpool.
 const RemoteEnv Tool = "env"
