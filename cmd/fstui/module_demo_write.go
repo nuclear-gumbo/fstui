@@ -40,6 +40,6 @@ func demoHostWrite(cmds *demo.Commands, r *zfs.Reader, name, dest string) writeH
 	b := plan.Builder{R: r, NoDevices: remoteNoDevices}
 	return writeHooks{
 		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
-		host: name + " via ssh", simulatedOn: dest,
+		host: viaSSH(name, dest), simulatedOn: dest,
 	}
 }

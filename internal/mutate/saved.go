@@ -71,11 +71,11 @@ type Store struct {
 // ErrOtherHost is returned for a saved plan made on another host. Plans
 // are built again from their operation and parameters, so on another
 // host the same names would be other pools and datasets.
-var ErrOtherHost = errors.New("it was saved for another host")
+var ErrOtherHost = errors.New("the plan was saved for another host")
 
 // Check refuses a saved plan made for another host than the store's: a
-// local hostname, or a host fstui reaches over ssh ("pve1 via ssh",
-// which no hostname can be).
+// local hostname, or a host fstui reaches over ssh ("pve1 via ssh to
+// root@pve1", which no hostname can be).
 func (s Store) Check(sv Saved) error {
 	if sv.Host != s.Host {
 		return fmt.Errorf("%w (%s, not %s); show that host to apply it", ErrOtherHost, termtext.New(sv.Host).Display(), termtext.New(s.Host).Display())

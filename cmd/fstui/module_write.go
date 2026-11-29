@@ -75,6 +75,11 @@ type writeHooks struct {
 	simulatedOn string
 }
 
+// viaSSH is what saved plans name a host shown over ssh by: the name
+// and the destination, since two clusters may each have a pve1. No
+// hostname has a space, so it is never this machine's.
+func viaSSH(name, dest string) string { return name + " via ssh to " + dest }
+
 // remoteNoDevices is why changes that pick disks are disabled on a host
 // shown over ssh.
 const remoteNoDevices = "needs the host's list of disks, which fstui does not read over ssh"

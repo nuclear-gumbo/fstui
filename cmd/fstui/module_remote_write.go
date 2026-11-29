@@ -25,7 +25,7 @@ func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name strin
 	}
 	h := writeHooks{
 		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build,
-		remote: rem, remoteLock: remoteLock(p.UID), host: name + " via ssh",
+		remote: rem, remoteLock: remoteLock(p.UID), host: viaSSH(name, rem.Destination()),
 	}
 	if b.Unprivileged {
 		h.perms = delegated(r, as)
