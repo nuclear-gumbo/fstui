@@ -140,3 +140,16 @@ func TestStoreRefusesAnOpenDirectory(t *testing.T) {
 		t.Error("Private accepted a symlink")
 	}
 }
+
+// A plan is applied only on the host it was saved for: plans are built
+// again from their parameters, so elsewhere the same names would be
+// other pools.
+func TestCheckHost(t *testing.T) {
+	here := Store{Host: "nas"}
+	for host, ok := range map[string]bool{"nas": true, "pve1 via ssh": false, "nas via ssh": false, "": false} {
+		err := here.Check(Saved{Host: host})
+		if ok != (err == nil) || (!ok && !errors.Is(err, ErrOtherHost)) {
+			t.Errorf("saved on %q: %v", host, err)
+		}
+	}
+}

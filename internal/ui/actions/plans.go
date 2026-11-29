@@ -158,6 +158,10 @@ func (v *Plans) apply(e mutate.Entry) tea.Cmd {
 		v.message = "This was done at " + e.State.Time + ". A saved plan can be used once."
 		return nil
 	}
+	if err := v.s.store.Check(e.Saved); err != nil {
+		v.message = "Not applied: " + err.Error()
+		return nil
+	}
 	v.message = "Checking the system as it is now…"
 	rebuild := v.s.rebuild
 	return func() tea.Msg {
