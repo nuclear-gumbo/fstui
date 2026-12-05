@@ -136,6 +136,12 @@ func (p *IOStatParser) Line(line string) error {
 	if !ok {
 		return fmt.Errorf("zpool iostat: %d values expected in %q", iostatValues, termtext.New(line).Display())
 	}
+	return p.row(head, values)
+}
+
+// row takes a line with figures: a pool, which starts a block, a
+// section label, or a device of the current pool.
+func (p *IOStatParser) row(head string, values []string) error {
 	indent := len(head) - len(strings.TrimLeft(head, " "))
 	name := strings.TrimSpace(head)
 	switch {
@@ -144,6 +150,9 @@ func (p *IOStatParser) Line(line string) error {
 		row, err := ioRow(name, 0, "", values)
 		if err != nil {
 			return err
+		}
+		if len(p.cur) >= maxIOPools {
+			return fmt.Errorf("zpool iostat: more than %d pools in one sample", maxIOPools)
 		}
 		p.cur = append(p.cur, IOPool{IOStat: row})
 	case indent == 0:
@@ -154,6 +163,9 @@ func (p *IOStatParser) Line(line string) error {
 			return err
 		}
 		last := &p.cur[len(p.cur)-1]
+		if len(last.Devices) >= maxIODevices {
+			return fmt.Errorf("zpool iostat: more than %d devices in %s", maxIODevices, last.Name)
+		}
 		last.Devices = append(last.Devices, row)
 	}
 	return nil
@@ -223,3 +235,10 @@ func nanoseconds(s string) (time.Duration, bool, error) {
 	}
 	return time.Duration(n), true, nil
 }
+
+// maxIOPools and maxIODevices bound one sample, which another host may
+// stream without the separator line that ends it.
+const (
+	maxIOPools   = 1000
+	maxIODevices = 10000
+)

@@ -84,7 +84,10 @@ func (p *historyParser) line(line string) error {
 			}
 			return fmt.Errorf("zpool history: text before the first entry: %s", termtext.New(line))
 		}
-		p.more = append(p.more, line)
+		// Kept up to a bound: another host decides how many it sends.
+		if len(p.more) < maxContinuation {
+			p.more = append(p.more, line)
+		}
 		return nil
 	}
 	p.finish()
@@ -185,3 +188,7 @@ func (r *Reader) PoolHistory(ctx context.Context, pool name.Pool) (History, erro
 	}
 	return p.result()
 }
+
+// maxContinuation bounds the continuation lines kept for one entry; a
+// real one has a few.
+const maxContinuation = 64
