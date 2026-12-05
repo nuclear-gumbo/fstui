@@ -36,7 +36,7 @@ type PoolsOptions struct {
 	Interval        time.Duration
 	DatasetInterval time.Duration // the Space tab's dataset listing
 	Thresholds      config.Thresholds
-	Superuser       bool
+	Expert          bool
 	Version         zfs.Version // for the userland/kernel mismatch warning
 	Root            bool        // zpool history and events need root
 	// Remote is set for a pool on another host: its files cannot be
@@ -233,7 +233,7 @@ func (p *Pools) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 		if p.sched != nil {
 			p.sched.interval = c.Config.Refresh.Schedules
 		}
-		p.opts.Thresholds, p.opts.Superuser = c.Config.Thresholds, c.Config.Superuser
+		p.opts.Thresholds, p.opts.Expert = c.Config.Thresholds, c.Config.Expert
 		p.opts.Interval, p.opts.DatasetInterval = c.Config.Refresh.Pools, c.Config.Refresh.Datasets
 		p.poll.interval = c.Config.Refresh.Pools
 		return p, nil

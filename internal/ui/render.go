@@ -260,7 +260,7 @@ func (m Model) statusBar(st Status) string {
 		age = warn.Render(since + ", last error: " + line)
 	}
 	figure := st.Figure
-	if m.session.Superuser {
+	if m.session.Expert {
 		figure = strings.TrimSpace(figure + fieldGap + muted.Render("warnings off"))
 	}
 

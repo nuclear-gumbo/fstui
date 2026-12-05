@@ -301,6 +301,11 @@
       },
       "type": "object"
     },
+    "expert": {
+      "default": false,
+      "description": "Hide advisory warnings; confirmations are always shown.",
+      "type": "boolean"
+    },
     "hosts": {
       "description": "Other machines fstui reads over SSH, by name. A list in a later file replaces this one.",
       "items": {
@@ -922,11 +927,6 @@
         }
       },
       "type": "object"
-    },
-    "superuser": {
-      "default": false,
-      "description": "Hide advisory warnings; confirmations are always shown.",
-      "type": "boolean"
     },
     "theme": {
       "default": "default",

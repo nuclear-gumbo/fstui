@@ -99,7 +99,7 @@ type Config struct {
 	// NaturalScrolling reverses the wheel: content follows the fingers,
 	// as on touchpads set that way.
 	NaturalScrolling bool
-	Superuser        bool // hide advisory warnings; never confirmations
+	Expert           bool // hide advisory warnings; never confirmations
 	Thresholds       Thresholds
 	Refresh          Refresh
 	Events           Events

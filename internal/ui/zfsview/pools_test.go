@@ -176,11 +176,11 @@ func TestLayoutByWidth(t *testing.T) {
 
 func TestDegradedIsAlwaysShown(t *testing.T) {
 	o := defaults()
-	o.Superuser = true
+	o.Expert = true
 	p := loaded(t, o, golden(t, "degraded"))
 	got := texts(p.visibleWarnings())
 	if !strings.Contains(got, "fstuitest_g_degraded is DEGRADED: 1 device OFFLINE") {
-		t.Fatalf("superuser mode hid a health problem:\n%s", got)
+		t.Fatalf("expert mode hid a health problem:\n%s", got)
 	}
 	p.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
 	if !strings.Contains(texts(p.visibleWarnings()), "DEGRADED") {
@@ -206,9 +206,9 @@ func TestAdvisoryWarningsHideAndReturn(t *testing.T) {
 		t.Fatal("a hidden warning did not return when its state changed")
 	}
 
-	o.Superuser = true
+	o.Expert = true
 	if ws := loaded(t, o, golden(t, "healthy")).visibleWarnings(); len(ws) != 0 {
-		t.Fatalf("superuser mode shows advisory warnings:\n%s", texts(ws))
+		t.Fatalf("expert mode shows advisory warnings:\n%s", texts(ws))
 	}
 }
 

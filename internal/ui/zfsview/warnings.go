@@ -22,13 +22,13 @@ func (p *Pools) warnings() []problem.Problem {
 	})
 }
 
-// visibleWarnings drops advisory warnings in superuser mode and those the
+// visibleWarnings drops advisory warnings in expert mode and those the
 // user hid this session. A hidden warning returns when its state changes,
 // for example when a pool crosses from WARN to FULL.
 func (p *Pools) visibleWarnings() []problem.Problem {
 	var out []problem.Problem
 	for _, w := range p.warnings() {
-		if w.Advisory && (p.opts.Superuser || p.isHidden(w)) {
+		if w.Advisory && (p.opts.Expert || p.isHidden(w)) {
 			continue
 		}
 		out = append(out, w)
@@ -40,7 +40,7 @@ func (p *Pools) visibleWarnings() []problem.Problem {
 func (p *Pools) hiddenCount() int {
 	n := 0
 	for _, w := range p.warnings() {
-		if w.Advisory && !p.opts.Superuser && p.isHidden(w) {
+		if w.Advisory && !p.opts.Expert && p.isHidden(w) {
 			n++
 		}
 	}

@@ -61,7 +61,7 @@ colors:
 units: exact
 ascii: true
 mouse: false
-superuser: true
+expert: true
 thresholds:
   capacity_warn: 70
   capacity_error: 85
@@ -77,7 +77,7 @@ refresh:
 		t.Fatalf("problems: %v", ps)
 	}
 	want := Thresholds{CapacityWarn: 70, CapacityError: 85, FragmentationWarn: 40, ScrubOverdueDays: 14, CheckpointAge: 24 * time.Hour}
-	if c.Theme != "nord" || c.Units != Exact || c.ASCII != ASCIIOn || c.Mouse || !c.Superuser || c.Thresholds != want {
+	if c.Theme != "nord" || c.Units != Exact || c.ASCII != ASCIIOn || c.Mouse || !c.Expert || c.Thresholds != want {
 		t.Fatalf("config = %+v", c)
 	}
 	if r := c.Refresh; r.Pools != 10*time.Second || r.Datasets != 30*time.Second || r.ARC != 2*time.Second || r.DatasetDetail != Default().Refresh.DatasetDetail {
@@ -118,7 +118,7 @@ thresholds:
   bogus: 1
 refresh:
   pools: 1
-superuser: true
+expert: true
 colors:
   purple: "#800080"
   ok: "#12345"
@@ -127,7 +127,7 @@ colors:
 	if got, want := lines(ps), []int{1, 2, 4, 6, 8, 11, 12}; !slices.Equal(got, want) {
 		t.Fatalf("problem lines = %v, want %v\n%v", got, want, ps)
 	}
-	if !c.Superuser || c.Thresholds.CapacityError != 95 || c.Units != IEC || c.Thresholds.CapacityWarn != defaultCapacityWarn {
+	if !c.Expert || c.Thresholds.CapacityError != 95 || c.Units != IEC || c.Thresholds.CapacityWarn != defaultCapacityWarn {
 		t.Fatalf("config = %+v: valid keys must apply, invalid ones keep their defaults", c)
 	}
 	for _, p := range ps {
@@ -277,8 +277,22 @@ func TestDropIns(t *testing.T) {
 	if got := c.Target(user, "thresholds.capacity_warn"); got != user {
 		t.Errorf("an unset key goes to %s", got)
 	}
-	c.Sources["superuser"] = SystemFile
-	if got := c.Target(user, "superuser"); got != user {
+	c.Sources["expert"] = SystemFile
+	if got := c.Target(user, "expert"); got != user {
 		t.Errorf("a key from the system file goes to %s", got)
+	}
+}
+
+// The old name of expert mode still works until 0.10.0, with a notice;
+// writing expert removes it from the file.
+func TestSuperuserIsNowExpert(t *testing.T) {
+	c := Default()
+	ps := applyData(&c, "old", []byte("superuser: true\n"))
+	if !c.Expert || len(ps) != 1 || !strings.Contains(ps[0].Msg, "now called expert") || c.Sources["expert"] != "old" {
+		t.Fatalf("expert %v, problems %+v, source %q", c.Expert, ps, c.Sources["expert"])
+	}
+	out, err := Edit([]byte("theme: nord\nsuperuser: true\n"), map[string]string{"expert": "false"})
+	if err != nil || strings.Contains(string(out), "superuser") || !strings.Contains(string(out), "expert: false") {
+		t.Fatalf("%s, %v", out, err)
 	}
 }

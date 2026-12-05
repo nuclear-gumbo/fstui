@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // registry is every setting with a single value, in the order the Config
@@ -40,7 +42,7 @@ var registry = []Spec{
 	},
 	boolSpec("mouse", "Clickable tabs and rows, wheel scrolling", func(c *Config) *bool { return &c.Mouse }),
 	boolSpec("natural_scrolling", "The wheel moves the content, as on a touchpad set to natural scrolling", func(c *Config) *bool { return &c.NaturalScrolling }),
-	boolSpec("superuser", "Hide advisory warnings; confirmations are always shown", func(c *Config) *bool { return &c.Superuser }),
+	boolSpec("expert", "Hide advisory warnings; confirmations are always shown", func(c *Config) *bool { return &c.Expert }),
 
 	intSpec("thresholds.capacity_warn", "Capacity shown as WARN from this percentage", 1, percentMax, func(c *Config) *int { return &c.Thresholds.CapacityWarn }),
 	intSpec("thresholds.capacity_error", "Capacity shown as FULL from this percentage", 1, percentMax, func(c *Config) *int { return &c.Thresholds.CapacityError }),
@@ -163,6 +165,24 @@ var custom = map[string]setter{
 	"notifications.alerts":    setAlerts,
 	"hosts":                   setHosts,
 	"notifications.hosts":     setNotifyHosts,
+	"superuser":               renamedTo("superuser", "expert"),
+}
+
+// renamed are settings with a new name, old to new: the old one still
+// applies, with a notice, until it is removed. Writing the new one
+// removes the old from the file (Edit), so the two never disagree.
+var renamed = map[string]string{"superuser": "expert"} // until 0.10.0
+
+// renamedTo applies an old setting's value to its new name and says so.
+func renamedTo(old, now string) setter {
+	return func(a *applier, c *Config, n *yaml.Node) error {
+		if err := specByPath[now].apply(a, c, n); err != nil {
+			return err
+		}
+		c.Sources[now] = a.file
+		a.report(n, "%s is now called %s; %s stops working in 0.10.0", old, now, old)
+		return nil
+	}
 }
 
 var specByPath = func() map[string]Spec {

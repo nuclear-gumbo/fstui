@@ -33,7 +33,7 @@ type Problem struct {
 	Severity Severity
 	Text     string
 	// Advisory problems can be hidden in a view and are not shown in
-	// superuser mode. Health and data errors are state, not advice.
+	// expert mode. Health and data errors are state, not advice.
 	Advisory bool
 	// Subject is the pool, or "" for the system; Kind is what found it
 	// (an alert template's name), for filtering and messages.

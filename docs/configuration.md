@@ -10,7 +10,7 @@ fstui reads these files in order. Each overrides the ones before it, key by key:
 2. `/etc/fstui/config.d/*.yaml`, in name order.
 3. `$XDG_CONFIG_HOME/fstui/config.yaml`, by default `~/.config/fstui/config.yaml`. For root the home directory comes from the password database, so under `sudo` root's file applies, not the invoking user's.
 4. `$XDG_CONFIG_HOME/fstui/config.d/*.yaml`, in name order.
-5. Command-line flags (`--superuser`, `--dashboard`).
+5. Command-line flags (`--expert`, `--dashboard`).
 
 Drop-ins in `config.d` take priority over the `config.yaml` beside them. Use them to split settings by topic, for example:
 
@@ -104,7 +104,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `ascii` | `auto` | `auto`, `true`, `false` | Plain characters instead of box and block glyphs; auto on the Linux console |
 | `mouse` | `true` | `true`, `false` | Clickable tabs and rows, wheel scrolling |
 | `natural_scrolling` | `false` | `true`, `false` | The wheel moves the content, as on a touchpad set to natural scrolling |
-| `superuser` | `false` | `true`, `false` | Hide advisory warnings; confirmations are always shown |
+| `expert` | `false` | `true`, `false` | Hide advisory warnings; confirmations are always shown |
 
 #### `thresholds:`
 

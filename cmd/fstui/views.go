@@ -37,7 +37,7 @@ func zfsViews(cfg config.Config, src zfsSource) opened {
 	settings := &cfg // one copy the views share and update when the Config view saves
 	reader := src.reader
 	pools := zfsview.NewPools(reader, zfsview.PoolsOptions{
-		Interval: cfg.Refresh.Pools, DatasetInterval: cfg.Refresh.Datasets, Thresholds: cfg.Thresholds, Superuser: cfg.Superuser,
+		Interval: cfg.Refresh.Pools, DatasetInterval: cfg.Refresh.Datasets, Thresholds: cfg.Thresholds, Expert: cfg.Expert,
 		Version: src.version, Root: src.root, Remote: src.remote, Now: time.Now, Settings: settings,
 	})
 	datasets := zfsview.NewDatasets(reader, zfsview.DatasetsOptions{Interval: cfg.Refresh.Datasets, Now: time.Now, Settings: settings})

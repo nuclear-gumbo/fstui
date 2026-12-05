@@ -106,7 +106,7 @@ func TestSettingsChoicesAndNumbers(t *testing.T) {
 func TestSettingsReviewSaveRevert(t *testing.T) {
 	const original = "# mine\ntheme: gruvbox\n"
 	s, file := newSettings(t, original)
-	s.to("superuser")
+	s.to("expert")
 	s.Update(k("enter"))
 	s.Update(k("p"))
 	if s.review == nil {
@@ -117,7 +117,7 @@ func TestSettingsReviewSaveRevert(t *testing.T) {
 		t.Fatalf("staged file: %v", err)
 	}
 	out := ansi.Strip(s.Render(Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil)}, 100, 30))
-	if !strings.Contains(out, "+ superuser: true") || !strings.Contains(out, "  # mine") || !strings.Contains(out, "temporary copy: ") {
+	if !strings.Contains(out, "+ expert: true") || !strings.Contains(out, "  # mine") || !strings.Contains(out, "temporary copy: ") {
 		t.Fatalf("review:\n%s", out)
 	}
 	s.Update(k("n"))
@@ -137,14 +137,14 @@ func TestSettingsReviewSaveRevert(t *testing.T) {
 		t.Fatal("saving sent no settings to the views")
 	}
 	msg, ok := cmd().(ConfigMsg)
-	if !ok || !msg.Config.Superuser || msg.Theme.Name != "gruvbox" {
+	if !ok || !msg.Config.Expert || msg.Theme.Name != "gruvbox" {
 		t.Fatalf("ConfigMsg = %+v", msg)
 	}
 	if b, _ := os.ReadFile(config.Backup(file)); string(b) != original {
 		t.Fatalf("backup = %q", b)
 	}
-	if s.sourceOf("superuser") != file {
-		t.Fatalf("source of superuser = %q", s.sourceOf("superuser"))
+	if s.sourceOf("expert") != file {
+		t.Fatalf("source of expert = %q", s.sourceOf("expert"))
 	}
 
 	s.Update(k("u"))
@@ -185,8 +185,8 @@ func TestSettingsIsViewNine(t *testing.T) {
 
 func TestSettingsFlagNotEditable(t *testing.T) {
 	s, _ := newSettings(t, "")
-	s.cfg.Superuser, s.cfg.Sources["superuser"] = true, config.FlagSource
-	s.to("superuser")
+	s.cfg.Expert, s.cfg.Sources["expert"] = true, config.FlagSource
+	s.to("expert")
 	s.Update(k("enter"))
 	if len(s.pending) != 0 || !strings.Contains(s.message, "command line") {
 		t.Fatalf("pending %v, message %q", s.pending, s.message)

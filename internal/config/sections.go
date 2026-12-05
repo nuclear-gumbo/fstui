@@ -21,7 +21,7 @@ var Sections = []Section{
 	},
 	{
 		"Warnings", "Capacity, fragmentation, scrub and checkpoint warnings",
-		[]string{"thresholds.", "superuser"},
+		[]string{"thresholds.", "expert"},
 	},
 	{"Refresh", "How often each view reads ZFS again", []string{"refresh."}},
 	{"Charts", "How much time the ARC and I/O graphs show", []string{"charts."}},
@@ -81,7 +81,7 @@ var labels = map[string]string{
 	"thresholds.fragmentation_warn": "Fragmentation warning at (%)",
 	"thresholds.scrub_overdue_days": "Scrub overdue after (days)",
 	"thresholds.checkpoint_age":     "Checkpoint held too long after",
-	"superuser":                     "Hide advisory warnings",
+	"expert":                        "Hide advisory warnings",
 
 	"refresh.pools":          "Pools (seconds)",
 	"refresh.datasets":       "Datasets and volumes (seconds)",

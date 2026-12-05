@@ -192,14 +192,14 @@ func TestStaleDataShowsError(t *testing.T) {
 	}
 }
 
-func TestSuperuserMarker(t *testing.T) {
+func TestExpertMarker(t *testing.T) {
 	m := sized(newModel(colorprofile.ASCII, &fakeScreen{name: "Pools"}), 120, MinHeight)
 	if strings.Contains(m.statusBar(Status{}), "warnings off") {
-		t.Fatal("marker shown without superuser mode")
+		t.Fatal("marker shown without expert mode")
 	}
-	m.session.Superuser = true
+	m.session.Expert = true
 	if !strings.Contains(m.statusBar(Status{}), "warnings off") {
-		t.Fatal("superuser mode is not visible in the status bar")
+		t.Fatal("expert mode is not visible in the status bar")
 	}
 }
 

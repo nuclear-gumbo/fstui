@@ -204,7 +204,7 @@ type Session struct {
 	Privilege string // "root", or "unprivileged (alice)"
 	Label     string // shown before the mode, e.g. DEMO; empty for none
 	Mode      string // shown after the host; empty means READ-ONLY
-	Superuser bool   // advisory warnings hidden
+	Expert    bool   // advisory warnings hidden
 	// Notices are problems found before the UI started, such as config
 	// files that were ignored. They show above the hint bar until esc.
 	Notices []string
@@ -558,7 +558,7 @@ func (m *Model) applyConfig(msg ConfigMsg) {
 	m.display.Exact = c.Units == config.Exact
 	m.display.ASCII = msg.ASCII
 	m.display.Palette = theme.Resolve(msg.Theme, m.dark, m.opts.Profile, c.Colors)
-	m.session.Superuser = c.Superuser
+	m.session.Expert = c.Expert
 }
 
 // viewIndex maps "1".."9" to 0..8 and "0" to 9.

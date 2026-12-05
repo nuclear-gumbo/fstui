@@ -125,7 +125,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.SortFlags = false
 	showVersion := fs.BoolP("version", "V", false, "print the version, compiled-in modules and OpenZFS versions, then exit")
 	listThemes := fs.Bool("list-themes", false, "list the themes fstui can use, then exit")
-	superuser := fs.Bool("superuser", false, "hide advisory warnings, never confirmations (also superuser: true in config.yaml)")
+	expert := fs.Bool("expert", false, "hide advisory warnings, never confirmations (also expert: true in config.yaml)")
+	// The old name, until 0.10.0: it read as running as root.
+	oldExpert := fs.Bool("superuser", false, "")
+	_ = fs.MarkDeprecated("superuser", "use --expert; --superuser stops working in 0.10.0") // defined just above, so it exists
+	_ = fs.MarkHidden("superuser")                                                          // as above
 	dashboard := fs.Bool("dashboard", false, "start on the dashboard (view 0), for a screen left on all day")
 	host := addRemoteFlags(fs)
 	wf := addWriteFlags(fs)
@@ -161,7 +165,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	// Choosing another host in the host list ends the program; it starts
 	// again on that host, so every view is built for it as at start-up.
-	return runHosts(stderr, *superuser, *dashboard, ui.HostEntry{Name: *host}, wf)
+	return runHosts(stderr, *expert || *oldExpert, *dashboard, ui.HostEntry{Name: *host}, wf)
 }
 
 // optionList formats the options as GNU tools do. pflag's own list marks
@@ -169,6 +173,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 func optionList(fs *pflag.FlagSet) string {
 	var b strings.Builder
 	fs.VisitAll(func(f *pflag.Flag) {
+		if f.Hidden {
+			return // an old name kept for a while
+		}
 		short := "    "
 		if f.Shorthand != "" {
 			short = "-" + f.Shorthand + ", "
@@ -181,13 +188,13 @@ func optionList(fs *pflag.FlagSet) string {
 // start loads the config, opens every compiled-in backend and runs the UI.
 // runHosts runs the interface on choice, and again on each host chosen
 // in the host list.
-func runHosts(stderr io.Writer, superuser, dashboard bool, choice ui.HostEntry, wf *writeFlags) int {
+func runHosts(stderr io.Writer, expert, dashboard bool, choice ui.HostEntry, wf *writeFlags) int {
 	// A host that cannot be opened after a switch leaves fstui on the one
 	// it came from, saying why.
 	var carried []string
 	var previous *ui.HostEntry
 	for {
-		code, next, openErr := start(stderr, superuser, dashboard, choice, wf, carried)
+		code, next, openErr := start(stderr, expert, dashboard, choice, wf, carried)
 		carried = nil
 		switch {
 		case openErr != nil && previous != nil:
@@ -208,7 +215,7 @@ func runHosts(stderr io.Writer, superuser, dashboard bool, choice ui.HostEntry, 
 // start runs the interface on the chosen host. It returns the next
 // host chosen in the host list, if any, or why the host could not be
 // opened (the caller reports it or goes back).
-func start(stderr io.Writer, superuserFlag, dashboard bool, choice ui.HostEntry, wf *writeFlags, carried []string) (int, *ui.HostEntry, error) {
+func start(stderr io.Writer, expertFlag, dashboard bool, choice ui.HostEntry, wf *writeFlags, carried []string) (int, *ui.HostEntry, error) {
 	notices := carried
 	user, err := config.UserFile()
 	if err != nil {
@@ -220,9 +227,9 @@ func start(stderr io.Writer, superuserFlag, dashboard bool, choice ui.HostEntry,
 	for _, p := range problems {
 		notices = append(notices, p.String())
 	}
-	if superuserFlag {
-		cfg.Superuser = true
-		cfg.Sources["superuser"] = config.FlagSource
+	if expertFlag {
+		cfg.Expert = true
+		cfg.Sources["expert"] = config.FlagSource
 	}
 	notices = append(notices, keys.Configure(cfg.Keys)...)
 	th, themeProblems := config.LoadTheme(cfg.Theme, config.ThemeDirs()...)
@@ -255,7 +262,7 @@ func start(stderr io.Writer, superuserFlag, dashboard bool, choice ui.HostEntry,
 	alerts := ui.NewAlerts(user, cfg, backends.poolNames)
 	screens := append(append(backends.screens, writeScreens...), configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg))
 
-	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Superuser: cfg.Superuser, Notices: notices}
+	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Expert: cfg.Expert, Notices: notices}
 	profile := colorProfile()
 	m := ui.New(session, screens, ui.Options{
 		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
