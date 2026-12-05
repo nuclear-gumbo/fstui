@@ -71,7 +71,8 @@ func dsWorld() *fakeReader {
 }
 
 func TestPropertySetTiersAndPreview(t *testing.T) {
-	b := Builder{R: dsWorld()}
+	r := dsWorld()
+	b := Builder{R: r}
 	p, err := b.PropertySet(t.Context(), "tank/a", "compression", "zstd")
 	if err != nil {
 		t.Fatal(err)
@@ -89,6 +90,17 @@ func TestPropertySetTiersAndPreview(t *testing.T) {
 	q, err := b.PropertySet(t.Context(), "tank/a", "quota", "1G")
 	if err != nil || mutate.TierOf(q) != mutate.Medium || q.Steps[0].String() != "zfs set -- quota=1073741824 tank/a" {
 		t.Errorf("quota: %+v, %v", q, err)
+	}
+	// Sizes read the same on both sides, as zfs means them: 750G is 750
+	// GiB, and zfs get -p gives bytes.
+	r.props["tank/a"]["quota"] = "536870912000"
+	q, err = b.PropertySet(t.Context(), "tank/a", "quota", "750G")
+	if err != nil || q.Summary != "Set quota of tank/a to 750 GiB" || !strings.Contains(q.Preview.Affects[0].Display(), "from 500 GiB to 750 GiB") {
+		t.Errorf("quota sizes: %q, %q, %v", q.Summary, q.Preview.Affects[0].Display(), err)
+	}
+	r.props["tank/a"]["quota"] = "0"
+	if q, _ = b.PropertySet(t.Context(), "tank/a", "quota", "1T"); !strings.Contains(q.Preview.Affects[0].Display(), "from none to 1 TiB") {
+		t.Errorf("quota from none: %q", q.Preview.Affects[0].Display())
 	}
 }
 

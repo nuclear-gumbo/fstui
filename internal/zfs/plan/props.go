@@ -167,3 +167,22 @@ func ParseSize(s string) (uint64, error) {
 	}
 	return n << shift, nil
 }
+
+// shownValue is a property's value as a person reads it: a size in IEC
+// units ("750 GiB", as zfs means 750G) where zfs get -p and the checks
+// give bytes, and none for a quota or reservation of 0. Others as they
+// are.
+func shownValue(prop, v string) string {
+	t, ok := settable[prop]
+	if !ok || (t.kind != kSize && t.kind != kBlock) {
+		return v
+	}
+	n, err := strconv.ParseUint(v, 10, 64)
+	switch {
+	case err != nil:
+		return v
+	case n == 0 && t.none:
+		return "none"
+	}
+	return iec(n)
+}

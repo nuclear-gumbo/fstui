@@ -29,6 +29,11 @@ A security review of everything up to 0.9.3, its findings fixed. Tested with Ope
 - Superuser mode is now called expert mode: `--expert` and `expert:`. The old names still work, with a notice, until 0.10.0; saving in the Config view replaces the old key.
 - Write mode on a remote host needs `ls` there as well (with `flock`, `logger` and `cat`).
 
+### Fixed
+
+- Setting a size property (quota, reservation, record size, volume size) showed the old value in bytes and the new one as typed ("from 536870912000 to 750G"). Both are now in the same units, as zfs reads them: "from 500 GiB to 750 GiB".
+- A notice arriving while a change ran, such as write mode ending on a remote host, replaced the change's window and its result was not shown.
+
 ## [0.9.3] - 2026-11-29
 
 Changes on other hosts: write mode over SSH, with the host's own lock and a record in its syslog. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
