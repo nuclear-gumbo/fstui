@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"syscall"
+
+	"github.com/nuclear-gumbo/fstui/internal/userns"
 )
 
 // rootDir is root's state directory.
@@ -88,9 +90,10 @@ func Check(dir string) error {
 }
 
 // checkAbove checks one directory above a private one: it must belong
-// to the user or root and be writable by no one else, unless it is
-// sticky (as /tmp), where others cannot move what is the user's.
-// Otherwise another user could put a directory of theirs in its place.
+// to the user, root or no one in fstui's user namespace, and be writable
+// by no one else, unless it is sticky (as /tmp), where others cannot
+// move what is the user's. Otherwise another user could put a directory
+// of theirs in its place.
 func checkAbove(d string) error {
 	fi, err := os.Stat(d)
 	if err != nil {
@@ -100,7 +103,7 @@ func checkAbove(d string) error {
 	switch {
 	case !ok:
 		return fmt.Errorf("cannot read the owner of %s", d)
-	case int(st.Uid) != os.Geteuid() && st.Uid != 0:
+	case int(st.Uid) != os.Geteuid() && st.Uid != 0 && !userns.Unmapped(st.Uid):
 		return fmt.Errorf("%s above it belongs to uid %d", d, st.Uid)
 	case fi.Mode().Perm()&0o002 != 0 && fi.Mode()&fs.ModeSticky == 0:
 		return fmt.Errorf("%s above it can be written by others (mode %v)", d, fi.Mode().Perm())

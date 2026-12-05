@@ -10,6 +10,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - Menu items, buttons, window and tab titles, column headers, settings labels and form fields use Title Case ("Create Snapshot", "Hide Advisory Warnings"); hints and messages stay in sentence case. View names in the view bar and panel titles are shown as written ("Pools", "I/O").
 - Datasets view: when a dataset's own quota or refquota decides its available space, rather than its pool, AVAIL is marked (`*`, in the warning colour) and the detail says which limit it is, so a dataset at its quota is not mistaken for a full pool.
 
+### Fixed
+
+- In a container or build sandbox, fstui refused its state directory and skipped its config files because `/` showed as owned by uid 65534, the kernel's stand-in for an owner outside the user namespace; the Nix package's tests failed the same way. That owner is accepted inside a user namespace. On the host, uid 65534 is the user nobody and is still refused, and `zfs` and `zpool` must still belong to root everywhere.
+
 ## [0.9.5] - 2026-12-03
 
 A security review of everything up to 0.9.3, its findings fixed. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.

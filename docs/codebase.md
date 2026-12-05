@@ -26,6 +26,7 @@ internal/
   pve/                Proxmox VE: a cluster's nodes and its ZFS storage, from /etc/pve
   disks/              block devices offered for a new pool
   statedir/           where fstui keeps state between runs, and its instance lock
+  userns/             whether a file's owner is outside fstui's user namespace
   format/             sizes and durations as fstui writes them
   theme/              colour tokens
   registry/           which modules a build contains

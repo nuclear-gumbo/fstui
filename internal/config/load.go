@@ -15,6 +15,8 @@ import (
 	"syscall"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/nuclear-gumbo/fstui/internal/userns"
 )
 
 // SystemFile holds site defaults set by packagers or administrators.
@@ -219,15 +221,16 @@ func (t trust) checkDirs(dir string) error {
 	}
 }
 
-// check requires the owner to be euid or root and no write permission
-// for group or others: otherwise another local user could steer a root
-// session, for example by remapping keys.
+// check requires the owner to be euid, root or no one in fstui's user
+// namespace, and no write permission for group or others: otherwise
+// another local user could steer a root session, for example by
+// remapping keys.
 func (t trust) check(path string, info fs.FileInfo) error {
 	st, ok := info.Sys().(*syscall.Stat_t)
 	if !ok {
 		return fmt.Errorf("%s: cannot read owner", path)
 	}
-	if st.Uid != t.euid && st.Uid != rootUID {
+	if st.Uid != t.euid && st.Uid != rootUID && !userns.Unmapped(st.Uid) {
 		return fmt.Errorf("%s is owned by uid %d, not by uid %d or root", path, st.Uid, t.euid)
 	}
 	if info.Mode().Perm()&0o022 != 0 {
