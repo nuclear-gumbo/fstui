@@ -212,6 +212,25 @@ func TestEvents(t *testing.T) {
 	}
 }
 
+// A last event ID beyond any the kernel holds, as a forged event read
+// by an older fstui left it, is dropped, so later events are sent again.
+func TestEventsAfterAnImpossibleLast(t *testing.T) {
+	h := newHarness(t)
+	h.src.evs = []events.Event{event(1, events.Error, "old")}
+	h.once()
+	h.src.evs = append(h.src.evs, event(0xffffffffffffff00, events.Error, "forged"))
+	h.once()
+	h.out.take("phone")
+	h.src.evs = []events.Event{event(1, events.Error, "old"), event(2, events.Error, "real")}
+	if r := h.once(); !strings.Contains(r.EventsNote, "starting again") {
+		t.Fatalf("recovery: %+v", r)
+	}
+	h.src.evs = append(h.src.evs, event(3, events.Error, "Checksum error"))
+	if r := h.once(); r.Events != 1 {
+		t.Errorf("after recovery: %+v", r)
+	}
+}
+
 // Pools that cannot be read are a problem to report, and a channel
 // without the secret it needs is skipped with the reason.
 func TestReadFailureAndMissingSecret(t *testing.T) {

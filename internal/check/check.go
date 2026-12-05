@@ -128,6 +128,13 @@ func (r Run) newEvents(ctx context.Context, state State) (out []events.Event, la
 		return nil, last, "kernel events could not be read: " + firstLine(err)
 	}
 	first := state.Boot == ""
+	if ring := newestID(evs); len(evs) > 0 && last > ring {
+		// Event IDs only grow within a boot and the kernel keeps the
+		// newest events, so a last ID beyond them was never real (a
+		// forged event read before 0.9.5): start again from the newest,
+		// or no event would be sent until the next boot.
+		return nil, ring, "the last kernel event recorded was newer than any the kernel holds; starting again from the newest"
+	}
 	newest := last
 	for _, e := range evs {
 		if !first && e.ID > last && e.Severity >= least {
@@ -251,4 +258,13 @@ func (r Run) heartbeat(ctx context.Context, read bool) string {
 		return "failed: " + err.Error()
 	}
 	return "sent"
+}
+
+// newestID is the highest event ID in evs.
+func newestID(evs []events.Event) uint64 {
+	var n uint64
+	for _, e := range evs {
+		n = max(n, e.ID)
+	}
+	return n
 }
