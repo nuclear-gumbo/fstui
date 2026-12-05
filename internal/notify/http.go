@@ -186,7 +186,7 @@ func attemptOnce(ctx context.Context, c *http.Client, r request) (retry bool, af
 		return false, 0, nil
 	}
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
-	err = fmt.Errorf("the server answered %s%s", resp.Status, firstLine(b))
+	err = fmt.Errorf("the server answered %s%s", resp.Status, firstLine(redact(b, r)))
 	retry = resp.StatusCode/100 == 5 || resp.StatusCode == http.StatusTooManyRequests
 	if s, perr := strconv.Atoi(resp.Header.Get("Retry-After")); perr == nil && s > 0 {
 		after = time.Duration(s) * time.Second
@@ -242,4 +242,37 @@ func sendHeartbeat(ctx context.Context, ch Channel) error {
 	err = post(ctx, ch, request{method: http.MethodGet, url: u, header: http.Header{}})
 	hideURL(err)
 	return err
+}
+
+// minSecret is the shortest value redact takes for a secret: shorter
+// ones are words the answer may hold anyway.
+const minSecret = 8
+
+// redact removes from a server's answer what the request carried that
+// may be secret: path segments, query and form values, header values.
+// A server that echoes the request would otherwise put a token into the
+// error, which check and watch print to the journal.
+func redact(answer []byte, r request) []byte {
+	var secrets []string
+	secrets = append(secrets, strings.Split(r.url.Path, "/")...)
+	for _, vs := range r.url.Query() {
+		secrets = append(secrets, vs...)
+	}
+	if form, err := url.ParseQuery(string(r.body)); err == nil {
+		for _, vs := range form {
+			secrets = append(secrets, vs...)
+		}
+	}
+	for _, vs := range r.header {
+		for _, v := range vs {
+			secrets = append(secrets, v, strings.TrimPrefix(v, "Bearer "))
+		}
+	}
+	out := string(answer)
+	for _, s := range secrets {
+		if len(s) >= minSecret {
+			out = strings.ReplaceAll(out, s, "…")
+		}
+	}
+	return []byte(out)
 }

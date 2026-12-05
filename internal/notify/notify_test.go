@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -208,4 +209,20 @@ func tlsConfigChecked(ca string) (any, error) {
 	readCA = config.ReadTrusted
 	defer func() { readCA = was }()
 	return tlsConfig(Channel{CAFile: ca}, "")
+}
+
+// A server that echoes the request does not put the token into fstui's
+// error.
+func TestEchoedTokenIsRedacted(t *testing.T) {
+	u, _ := url.Parse("https://chat.example/hooks/T0K3N-SECRET-123?key=QUERYSECRET1")
+	r := request{url: u, header: http.Header{"Authorization": {"Bearer HEADERSECRET1"}}, body: []byte("token=FORMSECRET123&msg=hi")}
+	got := string(redact([]byte("bad request for /hooks/T0K3N-SECRET-123 key=QUERYSECRET1 auth=HEADERSECRET1 token=FORMSECRET123 msg=hi"), r))
+	for _, s := range []string{"T0K3N-SECRET-123", "QUERYSECRET1", "HEADERSECRET1", "FORMSECRET123"} {
+		if strings.Contains(got, s) {
+			t.Errorf("%s in %q", s, got)
+		}
+	}
+	if !strings.Contains(got, "msg=hi") {
+		t.Errorf("short words were taken too: %q", got)
+	}
 }
