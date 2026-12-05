@@ -7,7 +7,10 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 )
 
 // ZEDConfig is OpenZFS's ZFS Event Daemon configuration.
@@ -32,13 +35,24 @@ var zedChannels = []struct{ key, name string }{
 	{"ZED_SLACK_WEBHOOK_URL", "Slack"},
 }
 
-// DetectZED looks for a running zed process in /proc and reads the
+// zedUID is whom a zed process must run as to count: root. Any user can
+// start a program named zed; only root's could be the real one.
+const zedUID = 0
+
+// DetectZED looks for zed running as root in /proc and reads the
 // channels set in rc. It runs nothing.
 func DetectZED(proc, rc string) ZED {
 	running := false
 	comms, _ := filepath.Glob(filepath.Join(proc, "[0-9]*", "comm"))
 	for _, c := range comms {
-		if b, err := os.ReadFile(c); err == nil && string(bytes.TrimSpace(b)) == "zed" { //nolint:gosec // /proc
+		b, err := os.ReadFile(c) //nolint:gosec // /proc
+		if err != nil || string(bytes.TrimSpace(b)) != "zed" {
+			continue
+		}
+		// Not the owner of /proc/PID: a process that is not dumpable
+		// shows as root's there, and any user can make theirs so.
+		dir := filepath.Dir(c)
+		if uid, ok := effectiveUID(filepath.Join(dir, "status")); ok && uid == zedUID && zedProgram(filepath.Join(dir, "exe")) {
 			running = true
 			break
 		}
@@ -80,4 +94,37 @@ func (z ZED) Describe() string {
 		return "ZED is running but sends no notifications (" + ZEDConfig + "); fstui sends kernel events under events: auto."
 	}
 	return "ZED is not running; fstui sends kernel events under events: auto or on."
+}
+
+// zedProgram reports whether exe, a process's /proc/PID/exe, is a
+// program named zed in a place only root can change. The name in comm
+// comes from the path run, so a setuid program started through a link
+// named zed would pass the other checks.
+var zedProgram = func(exe string) bool {
+	target, err := os.Readlink(exe)
+	if err != nil || filepath.Base(target) != "zed" {
+		return false
+	}
+	_, err = execute.Trusted(target)
+	return err == nil
+}
+
+// effectiveUID reads a process's effective user ID from its
+// /proc/PID/status line "Uid: real effective saved filesystem".
+func effectiveUID(status string) (uint32, bool) {
+	b, err := os.ReadFile(status) //nolint:gosec // /proc
+	if err != nil {
+		return 0, false
+	}
+	for line := range strings.Lines(string(b)) {
+		if rest, ok := strings.CutPrefix(line, "Uid:"); ok {
+			f := strings.Fields(rest)
+			if len(f) < 2 {
+				return 0, false
+			}
+			n, err := strconv.ParseUint(f[1], 10, 32)
+			return uint32(n), err == nil
+		}
+	}
+	return 0, false
 }

@@ -212,6 +212,25 @@ func TestEvents(t *testing.T) {
 	}
 }
 
+// A program another user named zed is not ZED: kernel events stay
+// fstui's to send.
+func TestZEDOfAnotherUser(t *testing.T) {
+	trustZED(t)
+	proc := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(proc, "99"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proc, "99", "comm"), []byte("zed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proc, "99", "status"), []byte("Name:\tzed\nUid:\t0\t1000\t1000\t1000\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if DetectZED(proc, filepath.Join(t.TempDir(), "zed.rc")).Running {
+		t.Error("another user's zed counted")
+	}
+}
+
 // A last event ID beyond any the kernel holds, as a forged event read
 // by an older fstui left it, is dropped, so later events are sent again.
 func TestEventsAfterAnImpossibleLast(t *testing.T) {
@@ -247,12 +266,16 @@ func TestReadFailureAndMissingSecret(t *testing.T) {
 }
 
 func TestZEDDetection(t *testing.T) {
+	trustZED(t)
 	proc := t.TempDir()
 	for pid, comm := range map[string]string{"12": "bash\n", "99": "zed\n"} {
 		if err := os.MkdirAll(filepath.Join(proc, pid), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(proc, pid, "comm"), []byte(comm), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(proc, pid, "status"), []byte("Name:\tx\nUid:\t0\t0\t0\t0\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -285,5 +308,26 @@ func TestHeartbeat(t *testing.T) {
 	h.run.Config.Notifications.HeartbeatURL = ""
 	if r := h.once(); r.Heartbeat != "" {
 		t.Errorf("without a URL: %q", r.Heartbeat)
+	}
+}
+
+// trustZED stands in for the check of /proc/PID/exe, which a test's own
+// /proc cannot have.
+func trustZED(t *testing.T) {
+	t.Helper()
+	was := zedProgram
+	zedProgram = func(string) bool { return true }
+	t.Cleanup(func() { zedProgram = was })
+}
+
+// A program started through a link named zed is not ZED.
+func TestZEDProgramIsChecked(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "exe")
+	if err := os.Symlink("/usr/bin/passwd", exe); err != nil {
+		t.Fatal(err)
+	}
+	if zedProgram(exe) {
+		t.Error("passwd counted as zed")
 	}
 }
