@@ -132,7 +132,12 @@ func (w *Properties) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 	switch msg := msg.(type) {
 	case propsReadMsg:
 		if msg.w == w {
+			was := ""
+			if w.cursor < len(w.rows) {
+				was = w.rows[w.cursor].name
+			}
 			w.loading, w.rows = false, msg.rows
+			w.cursor = max(slices.IndexFunc(w.rows, func(r propRow) bool { return r.name == was }), 0)
 			if msg.err != nil {
 				w.note = "Cannot read the properties: " + safe(msg.err.Error())
 			}
@@ -147,7 +152,7 @@ func (w *Properties) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			w.note = safe(msg.err.Error())
 			return w, nil
 		}
-		return w.confirm(msg.plan, msg.rebuild), nil
+		return w.confirmBack(msg.plan, msg.rebuild), nil
 	case tea.KeyPressMsg:
 		if w.loading || w.busy {
 			return w, nil
@@ -252,11 +257,32 @@ func (w *Properties) cannot(prop string) string {
 // form opens a form whose plan goes to the confirmation, checked
 // against the delegated permissions as the change menu's forms are.
 func (w *Properties) form(title string, fields []Field, build Build) *Form {
-	f := NewForm(title, fields, build, w.confirm)
+	f := NewForm(title, fields, build, w.confirmBack)
+	f.back = w.reopen
 	if w.perms != nil {
 		f.need, f.perms, f.on = propertyNeed, w.perms, w.ds
 	}
 	return f
+}
+
+// confirmBack opens the confirmation of p, which returns to this window
+// when it closes, the change made or not.
+func (w *Properties) confirmBack(p *mutate.Plan, rebuild Rebuild) ui.Modal {
+	m := w.confirm(p, rebuild)
+	if c, ok := m.(*Confirm); ok {
+		c.back = w.reopen
+	}
+	return m
+}
+
+// reopen shows the window again, its values read anew (a change may
+// have run), the cursor kept on the property it was on.
+func (w *Properties) reopen() (ui.Modal, tea.Cmd) {
+	w.loading, w.busy, w.choice = true, false, nil
+	return w, func() tea.Msg {
+		rows, err := readProperties(context.Background(), w.b, w.ds)
+		return propsReadMsg{w: w, rows: rows, err: err}
+	}
 }
 
 // build makes a plan outside Update, then opens its confirmation.

@@ -8,11 +8,13 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
@@ -141,5 +143,66 @@ func TestPropertiesNeedPermission(t *testing.T) {
 	pressProp(w, "enter") // atime
 	if w.choice != nil || !strings.Contains(w.note, "needs root or delegated atime") {
 		t.Errorf("choice %v, note %q", w.choice, w.note)
+	}
+}
+
+// noRun is a Runner that never runs: the tests close the window.
+type noRun struct{}
+
+func (noRun) CurrentMode() execute.Mode      { return execute.Write }
+func (noRun) Confirmable(*mutate.Plan) error { return nil }
+func (noRun) Run(context.Context, *mutate.Plan) (execute.Report, error) {
+	return execute.Report{}, nil
+}
+
+// Closing the confirmation or the form returns to the window, read anew
+// and on the same property.
+func TestPropertiesComeBack(t *testing.T) {
+	w, _ := propsWindow(t, nil)
+	w.confirm = func(p *mutate.Plan, rb Rebuild) ui.Modal { return NewConfirm(p, noRun{}, rb, time.Now) }
+	pressProp(w, "enter") // atime: the list of values
+	pressProp(w, "j")
+	m, _ := w.Update(cmd2msg(pressProp(w, "enter")))
+	c, ok := m.(*Confirm)
+	if !ok {
+		t.Fatalf("not a confirmation: %T", m)
+	}
+	back, read := c.Update(tea.KeyPressMsg{Code: 'n', Text: "n"})
+	if back != w || read == nil {
+		t.Fatalf("closing the confirmation went to %T", back)
+	}
+	for _, msg := range runAll(read) {
+		w.Update(msg)
+	}
+	if w.loading || w.rows[w.cursor].name != "atime" {
+		t.Errorf("after coming back: loading %v, on %s", w.loading, w.rows[w.cursor].name)
+	}
+	pressProp(w, "j")
+	pressProp(w, "j") // quota: a form
+	f, _ := w.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if back, _ := f.Update(tea.KeyPressMsg{Code: tea.KeyEscape}); back != w {
+		t.Errorf("esc in the form went to %T", back)
+	}
+}
+
+// cmd2msg runs a command for its message.
+func cmd2msg(cmd tea.Cmd) tea.Msg { return cmd() }
+
+// runAll runs cmd and the commands of any batch, for their messages.
+func runAll(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	switch m := cmd().(type) {
+	case tea.BatchMsg:
+		var out []tea.Msg
+		for _, c := range m {
+			out = append(out, runAll(c)...)
+		}
+		return out
+	case nil:
+		return nil
+	default:
+		return []tea.Msg{m}
 	}
 }

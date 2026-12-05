@@ -68,6 +68,9 @@ type Confirm struct {
 	report  execute.Report
 	err     error
 	changed bool // the run stopped because the state changed
+	// back, if set, is the window closing returns to (the properties
+	// window it was opened from), instead of none.
+	back func() (ui.Modal, tea.Cmd)
 }
 
 // NewConfirm opens the preview of p.
@@ -159,12 +162,18 @@ func (c *Confirm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 				c.err = msg.err
 				return c, nil
 			}
-			return NewConfirm(msg.plan, c.run, c.rebuild, c.now), nil
+			next := NewConfirm(msg.plan, c.run, c.rebuild, c.now)
+			next.back = c.back
+			return next, nil
 		}
 	case tea.KeyPressMsg:
 		m, cmd := c.key(msg)
 		if m == nil && c.stage != running {
 			clear(c.plan.Stdin) // closed without running: drop the passphrase now
+		}
+		if m == nil && c.back != nil {
+			back, again := c.back()
+			return back, tea.Batch(cmd, again)
 		}
 		return m, cmd
 	}

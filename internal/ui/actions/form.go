@@ -68,6 +68,8 @@ type Form struct {
 	// secrets holds the typed passphrases by field index.
 	secrets     map[int][]byte
 	buildSecret BuildSecret
+	// back, if set, is the window esc returns to, instead of closing.
+	back func() (ui.Modal, tea.Cmd)
 }
 
 // withSecret makes the form build with a passphrase.
@@ -210,6 +212,9 @@ func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	switch k := msg.String(); {
 	case k == "esc":
 		f.wipe()
+		if f.back != nil {
+			return f.back()
+		}
 		return nil, nil
 	case k == "enter" && !f.last():
 		// enter goes through every field, and on the last one shows the
@@ -217,25 +222,7 @@ func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 		// same in every form.
 		f.focus++
 	case k == "enter" || k == "ctrl+enter" || k == "alt+enter":
-		if i := f.firstEmpty(); i >= 0 {
-			f.focus, f.err = i, label(f.fields[i])+" is required."
-			return f, nil
-		}
-		if f.need != nil {
-			if miss := missing(f.need(f.valueMap()), f.perms); len(miss) > 0 {
-				f.err = "Needs root or delegated " + strings.Join(miss, ", ") + " on " + termtext.New(f.on).Display() + "."
-				return f, nil
-			}
-		}
-		if f.buildSecret != nil {
-			return f, f.startSecret()
-		}
-		f.busy, f.err = true, ""
-		values, build := f.valueMap(), f.build
-		return f, func() tea.Msg {
-			p, err := build(context.Background(), values)
-			return builtMsg{form: f, plan: p, err: err}
-		}
+		return f, f.submit()
 	case k == "tab" || k == "down":
 		f.focus = (f.focus + 1) % len(f.fields)
 	case k == "shift+tab" || k == "up":
@@ -253,6 +240,30 @@ func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 		f.values[f.focus] += msg.Text
 	}
 	return f, nil
+}
+
+// submit checks the values and starts building the plan, or says what
+// is missing.
+func (f *Form) submit() tea.Cmd {
+	if i := f.firstEmpty(); i >= 0 {
+		f.focus, f.err = i, label(f.fields[i])+" is required."
+		return nil
+	}
+	if f.need != nil {
+		if miss := missing(f.need(f.valueMap()), f.perms); len(miss) > 0 {
+			f.err = "Needs root or delegated " + strings.Join(miss, ", ") + " on " + termtext.New(f.on).Display() + "."
+			return nil
+		}
+	}
+	if f.buildSecret != nil {
+		return f.startSecret()
+	}
+	f.busy, f.err = true, ""
+	values, build := f.valueMap(), f.build
+	return func() tea.Msg {
+		p, err := build(context.Background(), values)
+		return builtMsg{form: f, plan: p, err: err}
+	}
 }
 
 // label is a field's label without its note in brackets.
