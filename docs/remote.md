@@ -1,6 +1,6 @@
 # Other hosts
 
-fstui can show the pools of other machines over SSH and change them: every view works as on the machine it runs on, and `W` switches to write mode there. A Proxmox VE cluster's nodes are found on their own.
+fstui can show the pools of remote hosts, reached over SSH, and change them: every view works as on the machine it runs on, and `W` switches to write mode there. A Proxmox VE cluster's nodes are found on their own.
 
 ## Setting up a host
 

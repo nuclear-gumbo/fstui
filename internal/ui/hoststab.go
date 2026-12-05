@@ -18,7 +18,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
-// Hosts is the Config view's Hosts tab: the other machines fstui reads
+// Hosts is the Config view's Hosts tab: the remote hosts fstui reads
 // over SSH (hosts:), which machines fstui check and fstui watch look at
 // (notifications.hosts), and a test of a host's connection. It edits
 // like the Notifications tab: a form, then the new file as a diff.
@@ -353,7 +353,7 @@ func (h *Hosts) render(d Display, width, height int) string {
 	}
 	pal := d.Palette
 	muted := pal.Style(theme.Muted)
-	intro := "Other machines fstui reaches over SSH; " + keyMark("H") + " switches to one. " +
+	intro := "Remote hosts fstui reaches over SSH; " + keyMark("H") + " switches to one. " +
 		keyMark(hostCheckKey.Help().Key) + " chooses the machines fstui watch sends notifications about; " +
 		keyName(keys.TestChannel) + " tests a connection."
 	lines := []string{ansi.Wrap(intro, width, ""), ""}

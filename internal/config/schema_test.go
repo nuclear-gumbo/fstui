@@ -109,7 +109,7 @@ func schema() obj {
 	}
 	str := obj{"type": "string"}
 	root["properties"].(obj)["hosts"] = obj{ //nolint:forcetypeassert // built here
-		"description": "Other machines fstui reads over SSH, by name. A list in a later file replaces this one.",
+		"description": "Remote hosts fstui reaches over SSH, by name. A list in a later file replaces this one.",
 		"type":        "array",
 		"items": obj{
 			"type": "object", "additionalProperties": false, "required": []string{"name", "destination"},

@@ -258,7 +258,7 @@ type Rebuilder func(ctx context.Context, op Op, params map[string]string) (*Plan
 func Reapply(ctx context.Context, sha string, sv Saved, rebuild Rebuilder) (*Plan, error) {
 	op, ok := OpNamed(sv.Op)
 	if !ok {
-		return nil, fmt.Errorf("saved plan %s: unknown operation %q", sha[:12], sv.Op)
+		return nil, fmt.Errorf("saved plan %s: unknown kind of change %q", sha[:12], sv.Op)
 	}
 	p, err := rebuild(ctx, op, sv.Params)
 	if err != nil {

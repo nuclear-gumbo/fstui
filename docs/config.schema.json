@@ -307,7 +307,7 @@
       "type": "boolean"
     },
     "hosts": {
-      "description": "Other machines fstui reads over SSH, by name. A list in a later file replaces this one.",
+      "description": "Remote hosts fstui reaches over SSH, by name. A list in a later file replaces this one.",
       "items": {
         "additionalProperties": false,
         "properties": {

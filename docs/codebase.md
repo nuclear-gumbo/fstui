@@ -71,7 +71,7 @@ Test-only tags: `fstui_integration` (pool tests, run as root by `scripts/integra
 4. `mutate.Pipeline.Run` reads the state again and stops if anything changed, then `execute.Mutator` runs the steps, each written to the audit log before and after. Mutations have no timeout and are never retried.
 5. Screens get `ui.ChangedMsg` and read again.
 
-A plan can be saved and applied later: what is saved is the operation and its parameters, and the plan is built again, never replayed.
+A plan can be saved and applied later: what is saved is the change and its parameters, and the plan is built again, never replayed.
 
 ## One change, file by file
 
