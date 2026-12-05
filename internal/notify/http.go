@@ -13,10 +13,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/config"
 )
 
 // Defaults of one send, for a channel that sets none: each attempt has
@@ -80,7 +81,7 @@ func tlsConfig(ch Channel, serverName string) (*tls.Config, error) {
 		roots = x509.NewCertPool()
 	}
 	if ch.CAFile != "" {
-		pem, err := os.ReadFile(ch.CAFile)
+		pem, err := readCA(ch.CAFile)
 		if err != nil {
 			return nil, fmt.Errorf("reading the CA file: %w", err)
 		}
@@ -90,6 +91,10 @@ func tlsConfig(ch Channel, serverName string) (*tls.Config, error) {
 	}
 	return &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: serverName}, nil
 }
+
+// readCA reads a channel's ca_file with the checks of fstui's own files.
+// Tests, whose files are in a temporary directory, read them plainly.
+var readCA = config.ReadTrusted
 
 // checkURL parses raw and refuses plain HTTP unless ch allows it.
 func checkURL(ch Channel, raw string) (*url.URL, error) {

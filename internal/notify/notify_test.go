@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/config"
 )
 
 // server is an HTTPS test server and a channel that trusts it through a
@@ -183,4 +185,27 @@ func TestHeartbeat(t *testing.T) {
 	if err := Send(t.Context(), Channel{Name: "h", Type: "heartbeat", URL: "http://example.org/x"}, Message{}); !errors.Is(err, ErrInsecureURL) {
 		t.Errorf("http:// sent: %v", err)
 	}
+}
+
+// A CA file in a directory others can write is refused: whoever could
+// replace it could read what the channel sends.
+func TestCAFileIsChecked(t *testing.T) {
+	ca := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(ca, []byte("-----BEGIN CERTIFICATE-----\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.ReadTrusted(ca); err == nil {
+		t.Skip("the temporary directory is not writable by others here")
+	}
+	if _, err := tlsConfigChecked(ca); err == nil {
+		t.Error("a CA file under a directory others can write was used")
+	}
+}
+
+// tlsConfigChecked is tlsConfig with fstui's own reading of the CA file.
+func tlsConfigChecked(ca string) (any, error) {
+	was := readCA
+	readCA = config.ReadTrusted
+	defer func() { readCA = was }()
+	return tlsConfig(Channel{CAFile: ca}, "")
 }

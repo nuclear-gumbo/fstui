@@ -105,6 +105,15 @@ func (t trust) private(path string, info fs.FileInfo) error {
 	return nil
 }
 
+// ReadTrusted reads a file the configuration names, such as a channel's
+// ca_file, as fstui reads its own: owned by the user or root, it and every
+// directory above it writable by no one else, and at most maxFileSize.
+// A certificate authority someone else could replace would let them
+// read what the channel sends.
+func ReadTrusted(file string) ([]byte, error) {
+	return trust{euid: uint32(os.Geteuid()), top: "/"}.read(file) //nolint:gosec // uids are non-negative
+}
+
 // Secret is ch's secret: from its secret_file if it names one, else from
 // the secrets files under its name.
 func (s Secrets) Secret(ch Channel) (string, error) {
