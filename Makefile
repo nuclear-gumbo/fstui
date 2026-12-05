@@ -24,7 +24,7 @@ DEMO_BIN := bin/fstui-demo
 # demo container image.
 DEMO_TAGS := fstui_demo
 
-.PHONY: build build-demo install check docs fmt fmt-check vet staticcheck lint shellcheck vuln test test-variants integration-build test-clean clean
+.PHONY: build build-demo install check docs fmt fmt-check text vet staticcheck lint shellcheck vuln test test-variants integration-build test-clean clean
 
 build:
 	$(GO) build -ldflags "-X main.version=$$FSTUI_VERSION" -o $(BIN) ./cmd/fstui
@@ -38,10 +38,13 @@ install:
 	@test -x $(BIN) || { echo "$(BIN) does not exist; run make build first (as your user, not root)"; exit 1; }
 	install -Dm0755 $(BIN) $(DESTDIR)$(BINDIR)/fstui
 
-check: fmt-check vet staticcheck lint shellcheck vuln test test-variants
+check: fmt-check text vet staticcheck lint shellcheck vuln test test-variants
 
 fmt:
 	gofumpt -w .
+
+text:
+	sh scripts/check-text.sh
 
 fmt-check:
 	@out=$$(gofumpt -l .); if [ -n "$$out" ]; then echo "gofumpt would change:"; echo "$$out"; exit 1; fi

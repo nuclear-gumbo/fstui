@@ -35,7 +35,7 @@ make build-demo     # bin/fstui-demo: recorded output, no ZFS needed
 make check          # the full checks
 ```
 
-`make check` runs gofumpt, go vet, staticcheck, golangci-lint, shellcheck, govulncheck, the tests with the race detector, and a build of every module combination. With Nix, `nix develop` provides the tools. CI runs the build, the race tests, the module combinations and golangci-lint on every pull request; the maintainer also runs the integration tests against real ZFS pools before a release.
+`make check` runs gofumpt, the text check (`scripts/check-text.sh`), go vet, staticcheck, golangci-lint, shellcheck, govulncheck, the tests with the race detector, and a build of every module combination. Every finding fails the check; fix them all before opening a pull request. With Nix, `nix develop` provides the tools. CI runs the build, the race tests, the module combinations and golangci-lint on every pull request; the maintainer also runs the integration tests against real ZFS pools before a release.
 
 Build as your own user, never as root.
 
@@ -95,13 +95,17 @@ go tool pprof -top -inuse_space bin/fstui-profile /tmp/heap.pprof
 
 ## Commits
 
+Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, or `type: summary` when no scope helps. Types are lowercase: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`. The scope is the area changed, such as `plan`, `remote`, `datasets` or `notify`. The summary is concise, imperative and specific, at most 72 characters, with no full stop: `fix(plan): block rollback past a clone`, `docs(readme): fix the Nix example`.
+
+Default to the summary line alone. Add a body only when it carries something a reader would otherwise miss: a non-obvious root cause, a constraint that forced the approach, a behaviour change users will notice, or a `Fixes #N` reference. Do not restate the diff or list the files touched.
+
 - One logical change per commit. Squash fixups before review.
-- Subject: `area: summary`, imperative, at most 72 characters, no full stop. The area is the package or file changed, e.g. `zfs/plan: block rollback past a clone` or `README: fix the Nix example`.
-- Body: why the change is needed, and anything a reviewer cannot see in the diff.
-- No `Co-Authored-By`, "Generated with" or other attribution trailers.
+- Commits are authored by the person who makes them, and that person is responsible for every line in them. No credit trailers for tools (`Co-authored-by`, `Generated-by`, `Assisted-by`) and no "Generated with" footers.
 - No secrets, serial numbers, host names or other details of a real machine, and no build output.
 
 ## Pull requests
+
+Keep each pull request to a single feature, fix or refactor. Unrelated changes, including drive-by cleanups and formatting of code you did not otherwise touch, go in separate pull requests, so each can be reviewed and reverted on its own.
 
 The description states:
 
@@ -109,7 +113,7 @@ The description states:
 - how it was tested: unit tests, integration tests (with the OpenZFS version), or by hand (with the terminal);
 - for UI changes, a screenshot.
 
-List only what you did. A change a user would notice adds a line to `CHANGELOG.md` under "Unreleased".
+List only what you did.
 
 CI must pass.
 
@@ -128,7 +132,27 @@ CI must pass.
 - Text from ZFS is untrusted. Keep it in `termtext.Text` until it is drawn.
 - Wrap errors with context and keep the command's error output.
 - Check every `zfs` and `zpool` flag against the installed man page.
-- Comments explain why, not what.
+- Packages depend on each other only as [docs/codebase.md](docs/codebase.md) lays out; golangci-lint's depguard rules enforce the ones it can (only `internal/execute` starts processes, only `internal/notify` opens network connections), and review catches the rest.
+- Colours come from theme tokens (`internal/theme`). No colour or style is written into a view; if no token fits, add one to the theme with its value in every shipped theme.
+
+### Style
+
+- gofumpt formats; golangci-lint findings fail the build, and functions stay within its length and complexity limits (split a function rather than raise a limit or silence it).
+- Go naming: identifiers in `MixedCaps` without `_`, initialisms in one case (`ZFS`, `URL`). New file names are lowercase `snake_case` (`remote_lock.go`).
+- Getters are the noun, without `Get`: `Destination()`, not `GetDestination()`.
+- Owned text files have no em dashes and no trailing whitespace and end with a newline (`make text`).
+
+### Comments
+
+Comments explain what the code does and any constraint a reader would not see from it: a limit taken from a man page or OpenZFS source, an ordering that matters, a check that must happen first. Do not narrate history, rejected alternatives, review findings or "why we don't do X"; git and the changelog hold that. If a comment is longer than the code it describes, cut it down.
+
+### Interface text
+
+Menu items, actions, buttons, window titles, settings labels and choices, section and tab titles, column headers and form field labels use Title Case, keeping articles, short conjunctions and short prepositions lowercase unless first or last (`Create Filesystem Below`, `Change Passphrase`, `Set to Default`). Hints, messages, status lines, placeholders, help text and errors stay in sentence case. Words and units a command prints (`zfs`, `ONLINE`, `GiB`) keep their own spelling.
+
+### Documentation
+
+A change to behaviour, a setting or a key updates the user guides in `docs/` in the same change; a change to how packages fit together updates [docs/codebase.md](docs/codebase.md). Keep code references and links in the docs accurate. A change a user would notice adds a line to `CHANGELOG.md` under "Unreleased".
 
 ## Responsibility
 
