@@ -60,7 +60,7 @@ func (b Builder) DatasetCreate(ctx context.Context, ds string, props map[string]
 	if hasParent {
 		names = append(names, parent)
 	}
-	if err := b.watch(ctx, p, names); err != nil {
+	if err := b.watchMounts(ctx, p, names, names[1:], nil); err != nil {
 		return nil, err
 	}
 	blockIf(p, !hasParent, "a pool's root dataset is created with the pool")
@@ -91,7 +91,7 @@ func (b Builder) DatasetRename(ctx context.Context, ds, to string) (*mutate.Plan
 		affects(p, ds+" is unmounted and mounted again; an inherited mountpoint moves with the name (now "+mp+")")
 	}
 	parent, _ := parentOf(to)
-	if err := b.watch(ctx, p, []string{ds, to, parent}); err != nil {
+	if err := b.watchMounts(ctx, p, []string{ds, to, parent}, []string{ds, parent}, nil); err != nil {
 		return nil, err
 	}
 	dp, _, _ := strings.Cut(ds, "/")
@@ -265,7 +265,7 @@ func (b Builder) mountPlan(ctx context.Context, ds string, mount, force bool) (*
 		blockIf(p, f["mounted"] != "yes", show(ds)+" is not mounted")
 	}
 	key := ds + " mounted"
-	return p, b.watchWith(ctx, p, []string{ds}, func(ctx context.Context) (mutate.Fingerprint, error) {
+	return p, b.watchMounts(ctx, p, []string{ds}, []string{ds}, func(ctx context.Context) (mutate.Fingerprint, error) {
 		g, err := b.R.Get(ctx, []string{ds}, []string{"mounted"})
 		if err != nil {
 			return nil, err

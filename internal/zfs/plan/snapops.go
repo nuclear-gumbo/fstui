@@ -156,10 +156,11 @@ func (b Builder) Clone(ctx context.Context, snap, newDS string) (*mutate.Plan, e
 	}
 	parent, hasParent := parentOf(newDS)
 	names := []string{snap, newDS}
+	var mounting []string
 	if hasParent {
-		names = append(names, parent)
+		names, mounting = append(names, parent), []string{parent}
 	}
-	if err := b.watch(ctx, p, names); err != nil {
+	if err := b.watchMounts(ctx, p, names, mounting, nil); err != nil {
 		return nil, err
 	}
 	blockIf(p, d.Pool() != s.Dataset().Pool(), "a clone must be in the same pool as its snapshot ("+show(s.Dataset().Pool().String())+")")

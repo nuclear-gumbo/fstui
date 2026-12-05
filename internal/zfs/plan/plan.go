@@ -148,6 +148,42 @@ func (b Builder) watchWith(ctx context.Context, p *mutate.Plan, names []string, 
 	return nil
 }
 
+// watchMounts is watch, and also the mountpoint and canmount of mounting:
+// where root mounts the dataset a plan mounts, or makes, decided by its
+// own properties or its parent's. A user with delegated rights there can
+// change them after the preview; the re-check then stops the plan
+// instead of mounting somewhere the confirmation did not show.
+func (b Builder) watchMounts(ctx context.Context, p *mutate.Plan, names, mounting []string, extra func(context.Context) (mutate.Fingerprint, error)) error {
+	return b.watchWith(ctx, p, names, func(ctx context.Context) (mutate.Fingerprint, error) {
+		ids, err := b.fingerprint(ctx, mounting)
+		if err != nil {
+			return nil, err
+		}
+		var present []string
+		for _, m := range mounting {
+			if ids[m] != mutate.Absent {
+				present = append(present, m)
+			}
+		}
+		facts, err := b.R.Get(ctx, present, []string{"mountpoint", "canmount"})
+		if err != nil {
+			return nil, err
+		}
+		f := mutate.Fingerprint{}
+		for _, m := range present {
+			f[m+" mountpoint"], f[m+" canmount"] = facts[m]["mountpoint"], facts[m]["canmount"]
+		}
+		if extra != nil {
+			more, err := extra(ctx)
+			if err != nil {
+				return nil, err
+			}
+			maps.Copy(f, more)
+		}
+		return f, nil
+	})
+}
+
 // Build builds the plan for op from saved parameters.
 func (b Builder) Build(ctx context.Context, op mutate.Op, params map[string]string) (*mutate.Plan, error) {
 	p := params
