@@ -4,6 +4,8 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-03
+
 A security review of everything up to 0.9.3, its findings fixed. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
 
 ### Security
@@ -329,7 +331,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...v0.9.5
 [0.9.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.0...v0.9.1
