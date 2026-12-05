@@ -89,7 +89,7 @@ func (p jsonProperty) parse(name string) (Property, error) {
 	}
 	n, err := strconv.ParseUint(string(p.Value), 10, 64)
 	if err != nil {
-		return Property{}, fmt.Errorf("property %s: value %s is neither a string nor an unsigned integer: %w", name, p.Value, err)
+		return Property{}, fmt.Errorf("property %s: value %q is neither a string nor an unsigned integer: %w", name, p.Value, err)
 	}
 	out.Number, out.IsNumber = n, true
 	out.Text = termtext.New(string(p.Value))

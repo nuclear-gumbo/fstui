@@ -466,3 +466,15 @@ func TestSourceWords(t *testing.T) {
 		t.Errorf("other: %+v", s)
 	}
 }
+
+// A pool whose name or id could not be a pool's, as a crafted label
+// gives, is left out; the real one stays.
+func TestParseImportableLeavesOutImpossible(t *testing.T) {
+	out := "   pool: tank\n     id: 1234\n  state: ONLINE\n config:\n\n\ttank  ONLINE\n\n" +
+		"   pool: -evil\n     id: 99\n  state: ONLINE\n\n" +
+		"   pool: other\n     id: 12x\n  state: ONLINE\n"
+	pools, err := ParseImportable([]byte(out))
+	if err != nil || len(pools) != 1 || pools[0].Name.Raw() != "tank" {
+		t.Fatalf("%+v, %v", pools, err)
+	}
+}

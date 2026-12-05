@@ -150,7 +150,7 @@ func (u *jsonUint) UnmarshalJSON(b []byte) error {
 	s := string(bytes.Trim(b, `"`))
 	n, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return fmt.Errorf("%s is not an unsigned integer: %w", b, err)
+		return fmt.Errorf("%q is not an unsigned integer: %w", b, err)
 	}
 	*u = jsonUint(n)
 	return nil

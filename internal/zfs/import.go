@@ -5,10 +5,12 @@ package zfs
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
 
 // Importable is a pool zpool import found and could import: its name,
@@ -64,7 +66,13 @@ func ParseImportable(out []byte) ([]Importable, error) {
 			return nil, fmt.Errorf("zpool import: a pool without a name or id: %q", p.Name.Raw())
 		}
 	}
-	return pools, nil
+	// A label anyone can put on a disk names the pool: one whose name or
+	// id could not be a pool's (a line break in it can make lines that
+	// read as another pool) is left out, not offered.
+	return slices.DeleteFunc(pools, func(p Importable) bool {
+		_, err := name.ParsePool(p.Name.Raw())
+		return err != nil || strings.Trim(p.ID, "0123456789") != ""
+	}), nil
 }
 
 func (p *Importable) add(key, v string) {
