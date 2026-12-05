@@ -114,7 +114,7 @@ func splitPanels(d ui.Display, width, height int, split, inDetail bool, list, de
 
 func (p *Pools) listPanel(d ui.Display, width, height int, focused bool) string {
 	iw, ih := ui.Inner(width, height)
-	return ui.Panel{Title: "pools", Focused: focused}.Render(d, p.list(d, iw, ih), width, height)
+	return ui.Panel{Title: "Pools", Focused: focused}.Render(d, p.list(d, iw, ih), width, height)
 }
 
 // list draws the pool table and the warnings under it.

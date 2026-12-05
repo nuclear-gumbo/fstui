@@ -171,7 +171,7 @@ func (v *Datasets) Render(disp ui.Display, width, height int) string {
 
 func (v *Datasets) treePanel(disp ui.Display, width, height int, focused bool) string {
 	iw, ih := ui.Inner(width, height)
-	return ui.Panel{Title: "datasets", Focused: focused}.Render(disp, v.renderList(disp, iw, ih), width, height)
+	return ui.Panel{Title: "Datasets", Focused: focused}.Render(disp, v.renderList(disp, iw, ih), width, height)
 }
 
 func (v *Datasets) detailPanel(disp ui.Display, width, height int, focused bool) string {

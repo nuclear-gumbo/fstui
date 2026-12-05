@@ -89,7 +89,7 @@ func (b Builder) ARCSet(_ context.Context, maxS, minS string) (*mutate.Plan, err
 	if err != nil {
 		return nil, err
 	}
-	p := newPlan(mutate.ARCSet, "Set the ARC limits", []string{"arc"}, map[string]string{"max": maxS, "min": minS})
+	p := newPlan(mutate.ARCSet, "Set the ARC Limits", []string{"arc"}, map[string]string{"max": maxS, "min": minS})
 	blockIf(p, b.Unprivileged, "ARC limits need root")
 	w.check(p, l, true)
 	var steps []execute.Argv
@@ -146,7 +146,7 @@ func (b Builder) ARCPersist(_ context.Context, maxS, minS string) (*mutate.Plan,
 	set := map[string]*uint64{"zfs_arc_max": w.max, "zfs_arc_min": w.min}
 	next := modprobeEdit(string(old), set)
 	conf := zfs.ModprobeConf
-	p := newPlan(mutate.ARCPersist, "Keep the ARC limits after reboot", []string{conf}, map[string]string{"max": maxS, "min": minS})
+	p := newPlan(mutate.ARCPersist, "Keep the ARC Limits After Reboot", []string{conf}, map[string]string{"max": maxS, "min": minS})
 	blockIf(p, b.Unprivileged, "writing "+conf+" needs root")
 	w.check(p, l, false)
 	blockIf(p, next == string(old), conf+" already says this")

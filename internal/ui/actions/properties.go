@@ -175,7 +175,7 @@ func (w *Properties) listKey(k tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	case key.Matches(k, keys.Get(keys.Up)):
 		w.cursor = max(w.cursor-1, 0)
 	case key.Matches(k, keyAddProp):
-		return w.form("Add a user property to "+w.ds, []Field{
+		return w.form("Add a User Property to "+w.ds, []Field{
 			{Name: "property", Label: "Name (module:name, such as backup:keep)"},
 			{Name: "value", Label: "Value"},
 		}, func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
@@ -222,7 +222,7 @@ func (w *Properties) edit(r propRow) (ui.Modal, tea.Cmd) {
 		w.choice = &propChoice{row: r, cursor: max(slices.Index(r.choices, r.raw), 0)}
 		return w, nil
 	}
-	label := strings.ToUpper(r.hint[:1]) + r.hint[1:]
+	label := "Value (" + r.hint + ")"
 	return w.form("Set "+r.name+" of "+w.ds, []Field{{Name: "value", Label: label, Default: plan.EditValue(r.name, r.raw)}},
 		func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return w.b.PropertySet(ctx, w.ds, r.name, v["value"])
@@ -329,7 +329,7 @@ func (w *Properties) Render(d ui.Display, width, height int) string {
 		body = append(body, muted.Render("Planning…"))
 	}
 	body = append(body, muted.Render(fit("Change applies following confirmation.", iw)))
-	title := "properties: " + termtext.New(w.ds).Display()
+	title := "Properties: " + termtext.New(w.ds).Display()
 	return ui.Panel{Title: fit(title, iw-4), Focused: true}.Render(d, strings.Join(body, "\n"), wd, min(height, len(body)+2))
 }
 

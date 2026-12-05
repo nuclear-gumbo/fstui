@@ -7,6 +7,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 ### Changed
 
 - A dataset's properties have a window of their own: `e` in its change menu lists every property fstui changes, with its value (sizes in GiB and TiB) and where it comes from, and explains the selected one. `enter` changes it from a list of its values or a form filled with the value now; `i` makes it inherit; `a` adds a user property. This replaces "Set a property" and "Inherit a property", which asked for the property's name. After a change, or a form or confirmation closed without one, the window comes back with its values read again.
+- Menu items, buttons, window and tab titles, column headers, settings labels and form fields use Title Case ("Create Snapshot", "Hide Advisory Warnings"); hints and messages stay in sentence case. View names in the view bar and panel titles are shown as written ("Pools", "I/O").
 - Datasets view: when a dataset's own quota or refquota decides its available space, rather than its pool, AVAIL is marked (`*`, in the warning colour) and the detail says which limit it is, so a dataset at its quota is not mistaken for a full pool.
 
 ## [0.9.5] - 2026-12-03

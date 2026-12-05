@@ -129,7 +129,7 @@ func (f *pickForm) Render(d ui.Display, width, height int) string {
 	w := min(width, maxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	accent, muted := d.Palette.Style(theme.Accent).Bold(true), d.Palette.Style(theme.Muted)
-	title := "Attach a device to " + termtext.New(f.dev).Display()
+	title := "Attach a Device to " + termtext.New(f.dev).Display()
 	if f.op == mutate.DeviceReplace {
 		title = "Replace " + termtext.New(f.dev).Display()
 	}

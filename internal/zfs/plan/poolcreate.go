@@ -88,7 +88,7 @@ func (b Builder) PoolCreate(ctx context.Context, s PoolSpec) (*mutate.Plan, erro
 		return nil, err
 	}
 	operands := s.operands()
-	p := newPlan(mutate.PoolCreate, "Create pool "+show(s.Name), []string{s.Name}, s.params(),
+	p := newPlan(mutate.PoolCreate, "Create Pool "+show(s.Name), []string{s.Name}, s.params(),
 		execute.Argv{Tool: execute.Zpool, Options: append([]string{"create"}, opts...), Operands: operands})
 	blockIf(p, b.Unprivileged, "creating a pool needs root")
 	blockIf(p, slices.Contains(pools, s.Name), "a pool named "+show(s.Name)+" is imported")

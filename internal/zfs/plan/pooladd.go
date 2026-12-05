@@ -82,7 +82,7 @@ func (b Builder) PoolAdd(ctx context.Context, s AddSpec) (*mutate.Plan, error) {
 		return nil, err
 	}
 	operands := v.operands()
-	p := newPlan(mutate.PoolAdd, "Add devices to "+show(s.Pool), []string{s.Pool}, s.params())
+	p := newPlan(mutate.PoolAdd, "Add Devices to "+show(s.Pool), []string{s.Pool}, s.params())
 	blockIf(p, b.Unprivileged, "adding devices needs root")
 	blockIf(p, len(v.all()) == 0, "choose at least one device to add")
 	blockIf(p, len(s.Data) > 0 && len(s.Data) < minData[s.Layout], fmt.Sprintf("%s needs at least %d devices", layoutWord(s.Layout), minData[s.Layout]))

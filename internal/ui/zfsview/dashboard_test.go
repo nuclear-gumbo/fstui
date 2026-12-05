@@ -36,7 +36,7 @@ func TestDashboardPanels(t *testing.T) {
 	d, _, _ := dashboardOver(t, "health", "events", "io", "arc", "scans")
 	out := renderDash(d, 220, 60)
 	for _, want := range []string{
-		"+-health", "+-events", "+-io", "+-arc", "+-scans",
+		"+-Health", "+-Events", "+-I/O", "+-ARC", "+-Scans",
 		"fstuitest_g_healthy", "Checksum error", "Waiting for zpool iostat", "hit ratio now", "fstuitest_g_scrub",
 	} {
 		if !strings.Contains(out, want) {
@@ -45,10 +45,10 @@ func TestDashboardPanels(t *testing.T) {
 	}
 	// Three columns from 200 cells: health, events and io share the top.
 	top := strings.Split(out, "\n")[0]
-	if !strings.Contains(top, "+-health") || !strings.Contains(top, "+-events") || !strings.Contains(top, "+-io") {
+	if !strings.Contains(top, "+-Health") || !strings.Contains(top, "+-Events") || !strings.Contains(top, "+-I/O") {
 		t.Errorf("top row: %q", top)
 	}
-	if top := strings.Split(renderDash(d, 100, 40), "\n")[0]; strings.Contains(top, "+-events") {
+	if top := strings.Split(renderDash(d, 100, 40), "\n")[0]; strings.Contains(top, "+-Events") {
 		t.Errorf("one column below 120 cells: %q", top)
 	}
 }
@@ -56,18 +56,18 @@ func TestDashboardPanels(t *testing.T) {
 // A new error marks the events panel until a key is pressed.
 func TestDashboardMarksNewProblems(t *testing.T) {
 	d, src, _ := dashboardOver(t, "events")
-	if !strings.Contains(renderDash(d, 100, 20), "events: 20 new errors") {
+	if !strings.Contains(renderDash(d, 100, 20), "Events: 20 New Errors") {
 		t.Fatalf("captured errors not marked:\n%s", renderDash(d, 100, 20))
 	}
 	d.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
-	if out := renderDash(d, 100, 20); strings.Contains(out, "new") {
+	if out := renderDash(d, 100, 20); strings.Contains(out, "New") {
 		t.Fatalf("still marked after a key:\n%s", out)
 	}
 	err := src.evs[0]
 	err.ID, err.Severity = src.evs[len(src.evs)-1].ID+1, 4
 	src.evs = append(src.evs, err)
 	d.evs.Update(d.evs.poll.refresh()())
-	if !strings.Contains(renderDash(d, 100, 20), "events: 1 new error") {
+	if !strings.Contains(renderDash(d, 100, 20), "Events: 1 New Error") {
 		t.Errorf("a new error not marked:\n%s", renderDash(d, 100, 20))
 	}
 }

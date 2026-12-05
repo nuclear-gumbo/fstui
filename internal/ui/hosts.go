@@ -163,7 +163,7 @@ func (h *hostList) Render(d Display, width, height int) string {
 		lines = append(lines, fit(line, iw))
 	}
 	lines = append(lines, "", muted.Render(fit("Hosts are reached over SSH; the Config view's Hosts tab adds them.", iw)))
-	return Panel{Title: "hosts", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
+	return Panel{Title: "Hosts", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 
 // maxHostListWidth keeps the list readable on a wide terminal.

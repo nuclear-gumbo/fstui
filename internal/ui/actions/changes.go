@@ -25,7 +25,7 @@ const (
 	tabAudit
 )
 
-var changesTabs = []string{"saved", "audit log"}
+var changesTabs = []string{"Saved", "Audit Log"}
 
 // NewChanges returns view 8 for a session.
 func NewChanges(s *Session) *Changes { return &Changes{plans: NewPlans(s), audit: NewAudit(s)} }
@@ -124,7 +124,7 @@ func (v *Changes) toShown(msg tea.Msg) tea.Cmd {
 }
 
 func (v *Changes) panel() ui.Panel {
-	return ui.Panel{Title: "plans", Tabs: changesTabs, Active: v.tab, Focused: true}
+	return ui.Panel{Title: "Plans", Tabs: changesTabs, Active: v.tab, Focused: true}
 }
 
 // Render implements ui.Screen.

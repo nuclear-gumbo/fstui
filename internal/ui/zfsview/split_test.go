@@ -39,7 +39,7 @@ func TestSplitDetailFollowsCursor(t *testing.T) {
 	}
 	out := render(p, config.Default().UI.SplitFrom, 30)
 	top := strings.Split(out, "\n")[0]
-	if !strings.Contains(top, "+-pools-") || !strings.Contains(top, "| History |") {
+	if !strings.Contains(top, "+-Pools-") || !strings.Contains(top, "| History |") {
 		t.Errorf("top edges: %q", top)
 	}
 }

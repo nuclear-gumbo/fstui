@@ -57,7 +57,7 @@ func (b Builder) Release(ctx context.Context, snaps []string, tag string, recurs
 	if recursive {
 		opts = append(opts, "-r")
 	}
-	p := newPlan(mutate.SnapshotRelease, holdSummary("Release hold", snaps, tag), snaps,
+	p := newPlan(mutate.SnapshotRelease, holdSummary("Release Hold", snaps, tag), snaps,
 		map[string]string{"snapshots": joinList(snaps), "tag": tag, "recursive": boolParam(recursive)},
 		zfsArgv(opts, append([]string{tag}, snaps...)...))
 	p.Flags.Recursive = recursive
@@ -84,7 +84,7 @@ func (b Builder) Release(ctx context.Context, snaps []string, tag string, recurs
 func holdSummary(verb string, snaps []string, tag string) string {
 	what := show(snaps[0])
 	if len(snaps) > 1 {
-		what = fmt.Sprintf("%d snapshots", len(snaps))
+		what = fmt.Sprintf("%d Snapshots", len(snaps))
 	}
 	return fmt.Sprintf("%s %s on %s", verb, show(tag), what)
 }
@@ -99,7 +99,7 @@ func (b Builder) SnapshotRename(ctx context.Context, snap, newShort string) (*mu
 	if err != nil {
 		return nil, fmt.Errorf("new name %s: %w", show(newShort), err)
 	}
-	p := newPlan(mutate.SnapshotRename, "Rename snapshot "+show(snap)+" to "+show(to.String()), []string{snap},
+	p := newPlan(mutate.SnapshotRename, "Rename Snapshot "+show(snap)+" to "+show(to.String()), []string{snap},
 		map[string]string{"snapshot": snap, "new": newShort}, zfsArgv([]string{"rename"}, snap, to.String()))
 	affects(p, "renames "+snap+" to "+to.String())
 	holds, err := b.R.Holds(ctx, []string{snap})
@@ -126,7 +126,7 @@ func (b Builder) Bookmark(ctx context.Context, snap, bm string) (*mutate.Plan, e
 	if err != nil {
 		return nil, fmt.Errorf("bookmark name %s: %w", show(bm), err)
 	}
-	p := newPlan(mutate.BookmarkCreate, "Create bookmark "+show(to.String()), []string{snap},
+	p := newPlan(mutate.BookmarkCreate, "Create Bookmark "+show(to.String()), []string{snap},
 		map[string]string{"snapshot": snap, "bookmark": bm}, zfsArgv([]string{"bookmark"}, snap, to.String()))
 	affects(p, "creates "+to.String()+", which keeps the point of "+snap+" for incremental sends but no data")
 	if err := b.watch(ctx, p, []string{snap, to.String()}); err != nil {

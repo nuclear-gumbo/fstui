@@ -104,7 +104,7 @@ func (n *Notifications) setup(d Display, width int) []string {
 	for _, l := range lines {
 		wrapped = append(wrapped, strings.Split(ansi.Wrap(l, width-3, ""), "\n")...)
 	}
-	return Box(d, "Getting notified", wrapped, width)
+	return Box(d, "Getting Notified", wrapped, width)
 }
 
 // deliveryNote is the line under the channels: what a channel is for, in

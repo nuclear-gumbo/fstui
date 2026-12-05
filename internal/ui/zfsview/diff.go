@@ -118,7 +118,7 @@ func (w *diffWindow) Render(d ui.Display, width, height int) string {
 		lines = w.rows(d, iw, ih)
 	}
 	lines = append(lines, "", muted.Render("esc closes"))
-	title := "changed since " + termtext.New(w.snap).Display()
+	title := "Changed Since " + termtext.New(w.snap).Display()
 	return ui.Panel{Title: ansi.Truncate(title, iw-2, "…"), Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
 }
 

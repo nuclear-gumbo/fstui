@@ -55,7 +55,7 @@ func (b Builder) Set(ctx context.Context, id, when string) (*mutate.Plan, error)
 	}
 	summary := "Schedule " + job.What + ": " + when
 	if when == Off {
-		summary = "Stop the schedule of " + job.What
+		summary = "Stop the Schedule of " + job.What
 	}
 	p := &mutate.Plan{ID: mutate.NewID(), Op: mutate.ScheduleSet, Summary: summary, Targets: []string{job.What}, Params: map[string]string{"job": id, "when": when}}
 	block(p, b.Unprivileged, "changing schedules needs root")

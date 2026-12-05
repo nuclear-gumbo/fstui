@@ -99,7 +99,7 @@ func (a *Alerts) openOwn(r alertRow) {
 		"text": t.Text, "resolved_text": t.ResolvedText,
 	}
 	alertTimes(v, al)
-	title := "Your own alert"
+	title := "Your Own Alert"
 	if t.Name != "" {
 		title = t.Desc
 	}

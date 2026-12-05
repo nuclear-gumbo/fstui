@@ -44,11 +44,11 @@ func (m Model) render() string {
 			content = s.Render(d, m.width, body)
 		} else {
 			iw, ih := Inner(m.width, body)
-			content = Panel{Title: strings.ToLower(s.Name()), Focused: true}.Render(d, s.Render(d, iw, ih), m.width, body)
+			content = Panel{Title: s.Name(), Focused: true}.Render(d, s.Render(d, iw, ih), m.width, body)
 		}
 	}
 	if m.help {
-		content = Panel{Title: "keys", Focused: true}.Render(d, m.helpText(bindings), m.width, body)
+		content = Panel{Title: "Keys", Focused: true}.Render(d, m.helpText(bindings), m.width, body)
 	}
 	if m.modal != nil {
 		content = overlay(block(content, m.width, body), m.modal.Render(d, m.width-4, body-2), m.width, body)
@@ -92,7 +92,7 @@ const shortName = 4
 
 // abbreviations shorten the longest view names when the bar would not
 // fit 80 columns otherwise; the rest stay whole.
-var abbreviations = map[string]string{"dashboard": "dash", "datasets": "data", "snapshots": "snaps", "volumes": "vols"}
+var abbreviations = map[string]string{"Dashboard": "Dash", "Datasets": "Data", "Snapshots": "Snaps", "Volumes": "Vols"}
 
 // viewLabels are the view bar's labels and the space between them: the
 // full names if they fit, else the abbreviations, else names cut to four
@@ -102,7 +102,7 @@ func (m Model) viewLabels(d Display) (labels []string, sep string) {
 	abbr := make([]string, len(m.screens))
 	short := make([]string, len(m.screens))
 	for i, s := range m.screens {
-		num, name := viewNumber(d, m.number(i)), strings.ToLower(s.Name())
+		num, name := viewNumber(d, m.number(i)), s.Name()
 		full[i], abbr[i], short[i] = num+name, num+cmp.Or(abbreviations[name], name), num+ansi.Truncate(name, shortName, "")
 	}
 	width := func(ls []string, sep string) int {

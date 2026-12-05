@@ -193,7 +193,7 @@ func (h *Hosts) openForm(x config.Host) {
 		h.message = "Hosts cannot be changed: fstui could not find your config file (the notice at startup says why)."
 		return
 	}
-	title := "New host"
+	title := "New Host"
 	if x.Name != "" {
 		title = "Host " + x.Name
 	}

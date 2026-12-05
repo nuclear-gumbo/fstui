@@ -68,24 +68,24 @@ In the send size window, `c`, `w` and `I` switch compressed, raw and intermediat
 
 | Key | Change |
 |---|---|
-| `s` | Start a scrub |
-| `p` | Pause the scrub |
-| `r` | Resume the scrub |
-| `S` | Stop the scrub |
-| `e` | Check known errors only |
+| `s` | Start a Scrub |
+| `p` | Pause the Scrub |
+| `r` | Resume the Scrub |
+| `S` | Stop the Scrub |
+| `e` | Check Known Errors Only |
 | `t` | Trim |
-| `i` | Initialize free space |
-| `c` | Clear errors |
-| `A` | Add devices |
-| `C` | Take a checkpoint |
-| `D` | Discard the checkpoint |
-| `L` | Look at the checkpoint, read-only |
-| `w` | Rewind to the checkpoint |
-| `X` | Cancel the removal of a vdev |
-| `x` | Export the pool |
-| `u` | Upgrade: enable new features |
-| `N` | Create a new pool |
-| `I` | Import a pool |
+| `i` | Initialize Free Space |
+| `c` | Clear Errors |
+| `A` | Add Devices |
+| `C` | Take a Checkpoint |
+| `D` | Discard the Checkpoint |
+| `L` | Look at the Checkpoint, Read-Only |
+| `w` | Rewind to the Checkpoint |
+| `X` | Cancel the Removal of a vdev |
+| `x` | Export the Pool |
+| `u` | Upgrade: Enable New Features |
+| `N` | Create a New Pool |
+| `I` | Import a Pool |
 
 With no pool imported, the Pools view offers `N` and `I` only.
 
@@ -93,13 +93,13 @@ With no pool imported, the Pools view offers `N` and `I` only.
 
 | Key | Change |
 |---|---|
-| `o` | Bring online |
-| `f` | Take offline |
-| `c` | Clear its errors |
-| `a` | Attach a device: mirror it, or widen its raidz |
-| `r` | Replace it |
-| `d` | Detach it from its mirror |
-| `R` | Remove from the pool (with its mirror, if any) |
+| `o` | Bring Online |
+| `f` | Take Offline |
+| `c` | Clear Its Errors |
+| `a` | Attach a Device: Mirror It, or Widen Its raidz |
+| `r` | Replace It |
+| `d` | Detach It from Its Mirror |
+| `R` | Remove from the Pool (with its mirror, if any) |
 
 ### Properties
 
@@ -109,19 +109,19 @@ With no pool imported, the Pools view offers `N` and `I` only.
 
 | Key | Change |
 |---|---|
-| `s` | Create snapshot |
-| `n` | Create filesystem below |
-| `E` | Create encrypted filesystem below |
-| `v` | Create volume below |
-| `p` | Promote clone |
+| `s` | Create Snapshot |
+| `n` | Create Filesystem Below |
+| `E` | Create Encrypted Filesystem Below |
+| `v` | Create Volume Below |
+| `p` | Promote Clone |
 | `m` | Rename |
 | `e` | Properties |
 | `o` | Mount |
 | `U` | Unmount |
 | `D` | Destroy |
-| `l` | Load key |
-| `u` | Unload key |
-| `c` | Change passphrase |
+| `l` | Load Key |
+| `u` | Unload Key |
+| `c` | Change Passphrase |
 
 With several filesystems marked, `s` creates one snapshot of each.
 
@@ -129,9 +129,9 @@ With several filesystems marked, `s` creates one snapshot of each.
 
 | Key | Change |
 |---|---|
-| `s` | Create snapshot |
+| `s` | Create Snapshot |
 | `z` | Resize |
-| `p` | Promote clone |
+| `p` | Promote Clone |
 | `m` | Rename |
 | `e` | Properties |
 | `D` | Destroy |
@@ -141,20 +141,20 @@ With several filesystems marked, `s` creates one snapshot of each.
 | Key | Change |
 |---|---|
 | `h` | Hold |
-| `u` | Release a hold |
-| `b` | Create bookmark |
+| `u` | Release a Hold |
+| `b` | Create Bookmark |
 | `c` | Clone |
 | `r` | Rename |
-| `R` | Roll back to this snapshot |
+| `R` | Roll Back to This Snapshot |
 | `d` | Destroy |
 
 With several snapshots marked:
 
 | Key | Change |
 |---|---|
-| `h` | Hold all |
-| `u` | Release a hold on all |
-| `d` | Destroy all |
+| `h` | Hold All |
+| `u` | Release a Hold on All |
+| `d` | Destroy All |
 
 ### Tune tab
 
@@ -164,8 +164,8 @@ The changes the findings point to, when there are any: `r` sets a dataset's `rec
 
 | Key | Change |
 |---|---|
-| `s` | Set ARC limits now |
-| `b` | Keep ARC limits after reboot |
+| `s` | Set ARC Limits Now |
+| `b` | Keep ARC Limits After Reboot |
 
 ### Schedule (Config, Schedules tab)
 

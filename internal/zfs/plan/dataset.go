@@ -45,7 +45,7 @@ func (b Builder) DatasetCreate(ctx context.Context, ds string, props map[string]
 		opts = append(opts, "-o", k+"="+v)
 		params["prop."+k] = props[k]
 	}
-	p := newPlan(mutate.DatasetCreate, "Create filesystem "+show(ds), []string{ds}, params, b.unprivilegedCreate(zfsArgv(opts, ds)))
+	p := newPlan(mutate.DatasetCreate, "Create Filesystem "+show(ds), []string{ds}, params, b.unprivilegedCreate(zfsArgv(opts, ds)))
 	affects(p, "creates "+ds)
 	if b.Unprivileged {
 		affects(p, unmountedNote(ds))

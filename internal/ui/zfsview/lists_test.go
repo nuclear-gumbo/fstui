@@ -136,7 +136,7 @@ func TestDiffWindowFromSnapshots(t *testing.T) {
 		t.Fatal("the read did not reach the window")
 	}
 	out := ansi.Strip(w.Render(display(), 100, 20))
-	for _, want := range []string{"1 added, 0 removed, 0 modified, 1 renamed", "/tank/a → /tank/b", "changed since"} {
+	for _, want := range []string{"1 added, 0 removed, 0 modified, 1 renamed", "/tank/a → /tank/b", "Changed Since"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
 		}

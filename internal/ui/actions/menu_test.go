@@ -206,7 +206,7 @@ func TestTuneOffers(t *testing.T) {
 	for _, o := range offers {
 		got = append(got, o.Key+" "+o.Name)
 	}
-	want := "r Set recordsize=16K on tank/db|c Set compression=lz4 on tank/media|p Set zfs_prefetch_disable to 1 until reboot|s Set ARC limits now"
+	want := "r Set recordsize=16K on tank/db|c Set compression=lz4 on tank/media|p Set zfs_prefetch_disable to 1 Until Reboot|s Set ARC Limits Now"
 	if strings.Join(got, "|") != want || !strings.Contains(title, "tank") {
 		t.Errorf("%q: %q", title, got)
 	}

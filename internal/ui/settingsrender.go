@@ -157,7 +157,7 @@ func pad(w int, s string) string { return s + strings.Repeat(" ", max(0, w-lipgl
 func (s *Settings) renderReview(d Display, width, height int) string {
 	pal := d.Palette
 	r := s.review
-	title := "Review the changes"
+	title := "Review the Changes"
 	if r.revert {
 		title = "Revert to the previous versions"
 	}

@@ -211,7 +211,7 @@ func TestSettingsLayout(t *testing.T) {
 	s.Update(k("j"))
 	s.Update(k("enter"))
 	out = ansi.Strip(s.Render(m.display, 100, 20))
-	if !strings.Contains(out, "Capacity warning at (%)") || !strings.Contains(out, "thresholds.capacity_warn in the file") || strings.Contains(out, "Colour theme") {
+	if !strings.Contains(out, "Capacity Warning At (%)") || !strings.Contains(out, "thresholds.capacity_warn in the file") || strings.Contains(out, "Colour Theme") {
 		t.Errorf("Warnings group:\n%s", out)
 	}
 	s.Update(k("esc"))
@@ -238,7 +238,7 @@ func TestSettingsScroll(t *testing.T) {
 		}
 		s.Update(k("j"))
 	}
-	if !strings.Contains(ansi.Strip(s.Render(m.display, 100, 16)), "Incompressible file below") {
+	if !strings.Contains(ansi.Strip(s.Render(m.display, 100, 16)), "Incompressible File Below") {
 		t.Error("the last setting is not reachable")
 	}
 }

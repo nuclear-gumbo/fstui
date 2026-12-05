@@ -114,7 +114,7 @@ func (b Builder) KeyLoad(ctx context.Context, ds string, secret []byte) (*mutate
 	}
 	load := zfsArgv([]string{"load-key"}, ds)
 	load.Stdin = true
-	p := newPlan(mutate.KeyLoad, "Load the key of "+show(ds), []string{ds}, map[string]string{"dataset": ds}, load)
+	p := newPlan(mutate.KeyLoad, "Load the Key of "+show(ds), []string{ds}, map[string]string{"dataset": ds}, load)
 	blockNotRoot(p, ds, c)
 	blockIf(p, c.status == "available", "the key of "+show(ds)+" is already loaded")
 	if c.location == "prompt" {
@@ -160,7 +160,7 @@ func (b Builder) KeyUnload(ctx context.Context, ds string) (*mutate.Plan, error)
 	if err != nil {
 		return nil, err
 	}
-	p := newPlan(mutate.KeyUnload, "Unload the key of "+show(ds), []string{ds}, map[string]string{"dataset": ds})
+	p := newPlan(mutate.KeyUnload, "Unload the Key of "+show(ds), []string{ds}, map[string]string{"dataset": ds})
 	blockNotRoot(p, ds, c)
 	blockIf(p, c.status != "available", "the key of "+show(ds)+" is not loaded")
 	names, facts, err := b.sharing(ctx, ds)
@@ -193,7 +193,7 @@ func (b Builder) KeyChange(ctx context.Context, ds string, secret []byte) (*muta
 		clear(stdin)
 		return nil, err
 	}
-	p := newPlan(mutate.KeyChange, "Change the passphrase of "+show(ds), []string{ds}, map[string]string{"dataset": ds},
+	p := newPlan(mutate.KeyChange, "Change the Passphrase of "+show(ds), []string{ds}, map[string]string{"dataset": ds},
 		execute.Argv{Tool: execute.ZFS, Options: []string{"change-key", "-o", "keyformat=passphrase", "-o", "keylocation=prompt"}, Operands: []string{ds}, Stdin: true})
 	p.Stdin, p.Secret = stdin, true
 	blockNotRoot(p, ds, c)

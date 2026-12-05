@@ -1,4 +1,4 @@
-+-\x1b[1mpools\x1b[m------------------------------------------------------------------------+
++-\x1b[1mPools\x1b[m------------------------------------------------------------------------+
 |\x1b[2m  NAME                  HEALTH     USE           USED     AVAIL  FRAG  ERRORS\x1b[m |
 |> \x1b[1mfstuitest_g_healthy \x1b[m  ONLINE      7%       24.6 MiB   327 MiB    3%  \x1b[2m     0\x1b[m |
 |  fstuitest_g_degraded  DEGRADED    0%        151 KiB   810 MiB    1%  \x1b[2m     0\x1b[m |

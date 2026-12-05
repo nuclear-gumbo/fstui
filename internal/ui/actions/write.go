@@ -250,7 +250,7 @@ func (s *Session) ToggleWrite() tea.Cmd {
 		s.DisableWrite()
 		return modeCmd(s.ModeWord())
 	case execute.DryRun:
-		return open(NewMessage("dry run", "fstui was started with --dry-run, which lasts for the whole session. Restart without it for write mode."))
+		return open(NewMessage("Dry Run", "fstui was started with --dry-run, which lasts for the whole session. Restart without it for write mode."))
 	case execute.ReadOnly:
 	}
 	affects := []termtext.Text{termtext.New("fstui can make changes. Each change applies following confirmation.")}
@@ -263,7 +263,7 @@ func (s *Session) ToggleWrite() tea.Cmd {
 	}
 	affects = append(affects, termtext.New(audited), termtext.New(others))
 	p := &mutate.Plan{
-		ID: mutate.NewID(), Op: mutate.EnableWrite, Summary: "Switch to write mode",
+		ID: mutate.NewID(), Op: mutate.EnableWrite, Summary: "Switch to Write Mode",
 		Preview: mutate.Preview{Affects: affects},
 	}
 	return open(NewConfirm(p, enabler{s}, nil, s.now))
@@ -336,12 +336,12 @@ func (s *Session) Offered(t ui.Target) []key.Binding {
 func (s *Session) NoChanges(view string, empty bool, reason string) ui.Modal {
 	act := keys.Get(keys.Actions).Help().Key
 	if reason != "" {
-		return NewMessage("no changes", reason+".")
+		return NewMessage("No Changes", reason+".")
 	}
 	if empty {
-		return NewMessage("nothing selected", "Select an item in "+view+", then press "+act+".")
+		return NewMessage("Nothing Selected", "Select an item in "+view+", then press "+act+".")
 	}
-	return NewMessage("no changes in "+strings.ToLower(view),
+	return NewMessage("No Changes in "+view,
 		view+" has nothing to change. Changes are in Pools (1), Datasets (2), Snapshots (3), Volumes (4), ARC (5) and the Schedules tab of Config (9): select an item there and press "+act+".")
 }
 

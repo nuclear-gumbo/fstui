@@ -279,7 +279,7 @@ func (m *Menu) Render(d ui.Display, width, height int) string {
 		}
 	}
 	lines = append(lines, muted.Render(fit("Change applies following confirmation.", iw)))
-	title := "changes: " + termtext.New(m.title).Display()
+	title := "Changes: " + termtext.New(m.title).Display()
 	return ui.Panel{Title: fit(title, iw-4), Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 

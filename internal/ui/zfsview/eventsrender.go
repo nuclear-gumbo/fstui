@@ -42,7 +42,7 @@ func (v *Events) Render(d ui.Display, width, height int) string {
 
 func (v *Events) listPanel(d ui.Display, width, height int, focused bool) string {
 	iw, ih := ui.Inner(width, height)
-	return ui.Panel{Title: "events", Focused: focused}.Render(d, v.list(d, iw, ih), width, height)
+	return ui.Panel{Title: "Events", Focused: focused}.Render(d, v.list(d, iw, ih), width, height)
 }
 
 func (v *Events) list(d ui.Display, width, height int) string {
@@ -174,7 +174,7 @@ func (v *Events) detailPanel(d ui.Display, width, height int, focused bool) stri
 	iw, ih := ui.Inner(width, height)
 	shown := v.shown()
 	if v.cursor >= len(shown) {
-		return ui.Panel{Title: "event", Focused: focused}.Render(d, "", width, height)
+		return ui.Panel{Title: "Event", Focused: focused}.Render(d, "", width, height)
 	}
 	e := shown[v.cursor]
 	muted := d.Palette.Style(theme.Muted)

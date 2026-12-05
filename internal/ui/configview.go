@@ -209,7 +209,7 @@ func (c *Config) switchTab(msg tea.KeyPressMsg) bool {
 }
 
 func (c *Config) panel() Panel {
-	return Panel{Title: "config", Tabs: c.tabs(), Active: c.tab, Focused: true}
+	return Panel{Title: "Config", Tabs: c.tabs(), Active: c.tab, Focused: true}
 }
 
 // Render implements Screen.

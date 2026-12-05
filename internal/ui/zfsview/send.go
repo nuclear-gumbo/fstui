@@ -299,7 +299,7 @@ func (w *sendWindow) Render(d ui.Display, width, height int) string {
 	room := max(ih-1, 1)
 	w.scroll = min(w.scroll, max(len(lines)-room, 0))
 	lines = lines[w.scroll:min(len(lines), w.scroll+room)]
-	return ui.Panel{Title: "send size", Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
+	return ui.Panel{Title: "Send Size", Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
 }
 
 // streamLines lists each stream with its estimated size, in a column,

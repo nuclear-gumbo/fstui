@@ -363,7 +363,7 @@ func (f *poolForm) Render(d ui.Display, width, height int) string {
 	default:
 		lines = append(lines, muted.Render("* required. Nothing changes yet."))
 	}
-	title := "Create a new pool"
+	title := "Create a New Pool"
 	if f.pool != "" {
 		title = "Add devices to " + termtext.New(f.pool).Display()
 	}

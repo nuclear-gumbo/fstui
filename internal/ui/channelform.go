@@ -55,7 +55,7 @@ func newChannelForm(ch config.Channel) *channelForm {
 	if ch.Port != 0 {
 		v["port"] = strconv.Itoa(ch.Port)
 	}
-	title := "New channel"
+	title := "New Channel"
 	if ch.Name != "" {
 		title = "Channel " + ch.Name
 	}

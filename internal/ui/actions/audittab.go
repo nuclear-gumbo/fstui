@@ -204,7 +204,7 @@ func (a *Audit) Render(d ui.Display, width, height int) string {
 		return strings.Join(append(lines, "No records."), "\n")
 	}
 	detail := a.detail(d, recs[a.cursor], width-2)
-	box := ui.Panel{Title: "record"}.Render(d, strings.Join(detail, "\n"), width, len(detail)+2)
+	box := ui.Panel{Title: "Record"}.Render(d, strings.Join(detail, "\n"), width, len(detail)+2)
 	rows := max(height-len(lines)-ui.GridChrome-len(detail)-2, 1)
 	a.start = max(min(a.cursor-rows/2, len(recs)-rows), 0)
 	g := ui.Grid{Cols: auditCols, Rows: make([][]string, len(recs)), Cursor: a.cursor, Style: func(i int) (lipgloss.Style, bool) {

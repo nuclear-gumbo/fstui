@@ -38,7 +38,7 @@ func (b Builder) VolumeCreate(ctx context.Context, ds, size string, sparse bool,
 		}
 		opts = append(opts, "-b", strconv.FormatUint(n, 10))
 	}
-	p := newPlan(mutate.VolumeCreate, "Create volume "+show(ds)+" of "+iec(bytes), []string{ds},
+	p := newPlan(mutate.VolumeCreate, "Create Volume "+show(ds)+" of "+iec(bytes), []string{ds},
 		map[string]string{"dataset": ds, "size": size, "sparse": boolParam(sparse), "block": block},
 		zfsArgv(opts, ds))
 	affects(p, "creates the block device /dev/zvol/"+ds)

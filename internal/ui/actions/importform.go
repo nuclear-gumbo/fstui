@@ -248,7 +248,7 @@ func (f *importForm) Render(d ui.Display, width, height int) string {
 	default:
 		lines = append(lines, muted.Render("Looking reads only the disks' labels. Nothing changes yet."))
 	}
-	return ui.Panel{Title: "Import a pool", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
+	return ui.Panel{Title: "Import a Pool", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 
 // details are the chosen pool's explanation and devices, as zpool

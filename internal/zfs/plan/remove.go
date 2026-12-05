@@ -133,7 +133,7 @@ func (b Builder) VdevRemoveCancel(ctx context.Context, pool string) (*mutate.Pla
 	if err != nil {
 		return nil, err
 	}
-	p := newPlan(mutate.VdevRemoveCancel, "Cancel the removal in "+show(pool), []string{pool}, map[string]string{"pool": pool},
+	p := newPlan(mutate.VdevRemoveCancel, "Cancel the Removal in "+show(pool), []string{pool}, map[string]string{"pool": pool},
 		execute.Argv{Tool: execute.Zpool, Options: []string{"remove", "-s"}, Operands: []string{pool}})
 	blockIf(p, b.Unprivileged, "device changes need root")
 	blockIf(p, !st.Removing(), show(pool)+" has no vdev being removed")

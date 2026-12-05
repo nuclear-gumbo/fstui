@@ -117,10 +117,10 @@ func checkFrame(t *testing.T, content string, w, h int) {
 	}
 	// The view bar, then the screen in a panel: top edge, h-frameLines-2 rows,
 	// bottom.
-	if !strings.HasPrefix(lines[0], " ¹pools") {
+	if !strings.HasPrefix(lines[0], " ¹Pools") {
 		t.Errorf("%dx%d: view bar: %q", w, h, lines[0])
 	}
-	if !strings.HasPrefix(lines[1], "╭─pools─") || !strings.HasPrefix(lines[h-3], "╰") {
+	if !strings.HasPrefix(lines[1], "╭─Pools─") || !strings.HasPrefix(lines[h-3], "╰") {
 		t.Errorf("%dx%d: panel edges:\n%s\n%s", w, h, lines[1], lines[h-3])
 	}
 	if !strings.Contains(lines[2], "Pools line 1 ") || !strings.Contains(lines[h-4], fmt.Sprintf("Pools line %d ", h-frameLines-2)) {
@@ -381,8 +381,8 @@ func TestMouseTranslation(t *testing.T) {
 	if len(b.got) != 0 {
 		t.Fatal("an inactive screen got mouse input")
 	}
-	// The view bar reads " ¹pools  ²datasets"; a click on a name opens it.
-	if lines := strings.Split(ansi.Strip(m.View().Content), "\n"); !strings.HasPrefix(lines[0], " ¹pools  ²datasets") {
+	// The view bar reads " ¹Pools  ²Datasets"; a click on a name opens it.
+	if lines := strings.Split(ansi.Strip(m.View().Content), "\n"); !strings.HasPrefix(lines[0], " ¹Pools  ²Datasets") {
 		t.Fatalf("view bar: %q", lines[0])
 	}
 	next, _ := m.Update(tea.MouseClickMsg{X: 10, Y: 0, Button: tea.MouseLeft})
@@ -443,13 +443,13 @@ func TestASCIIViewBarAndEllipsis(t *testing.T) {
 	m := sized(New(Session{}, screens, Options{Profile: colorprofile.ASCII, ASCII: true, Now: func() time.Time { return epoch }}), 80, 24)
 	out := ansi.Strip(m.View().Content)
 	bar := strings.Split(out, "\n")[0]
-	if !strings.Contains(bar, "8:dash") || lipgloss.Width(bar) > 80 || strings.Contains(bar, "~") {
+	if !strings.Contains(bar, "8:Dash") || lipgloss.Width(bar) > 80 || strings.Contains(bar, "~") {
 		t.Errorf("view bar: %q", bar)
 	}
 	if strings.Contains(out, "…") || !strings.Contains(out, "~") {
 		t.Errorf("ellipsis in ASCII mode:\n%s", out)
 	}
-	next, _ := m.Update(tea.MouseClickMsg{X: strings.Index(bar, "8:dash"), Y: 0, Button: tea.MouseLeft})
+	next, _ := m.Update(tea.MouseClickMsg{X: strings.Index(bar, "8:Dash"), Y: 0, Button: tea.MouseLeft})
 	if nm, ok := next.(Model); !ok || nm.active != 7 {
 		t.Error("a click on a shortened name did not open its view")
 	}

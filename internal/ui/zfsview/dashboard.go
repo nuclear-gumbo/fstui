@@ -3,6 +3,7 @@
 package zfsview
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -307,14 +308,18 @@ func (d *Dashboard) stackHeights(stack []string, height int) []int {
 	return hs
 }
 
+// panelTitles are the dashboard panels' titles, by their name in
+// dashboard.panels.
+var panelTitles = map[string]string{"health": "Health", "events": "Events", "io": "I/O", "arc": "ARC", "scans": "Scans", "hosts": "Hosts"}
+
 func (d *Dashboard) panel(disp ui.Display, name string, focused bool, width, height int) string {
 	iw, ih := ui.Inner(width, height)
-	title, body := name, ""
+	title, body := cmp.Or(panelTitles[name], name), ""
 	switch name {
 	case "health":
 		body = d.pools.list(disp, iw, ih)
 		if n := len(d.pools.visibleWarnings()) - d.seenProblems; n > 0 {
-			title = fmt.Sprintf("health: %d new %s", n, format.Plural(n, "warning", "warnings"))
+			title = fmt.Sprintf("Health: %d New %s", n, format.Plural(n, "Warning", "Warnings"))
 		}
 	case "events":
 		title, body = d.eventsPanel(disp, iw, ih)
@@ -333,16 +338,16 @@ func (d *Dashboard) panel(disp ui.Display, name string, focused bool, width, hei
 // eventsPanel lists the newest warnings and errors.
 func (d *Dashboard) eventsPanel(disp ui.Display, width, height int) (title, body string) {
 	muted := disp.Palette.Style(theme.Muted)
-	title = "events"
+	title = "Events"
 	if !d.evs.opts.Root {
 		return title, muted.Render("ZFS events need root.")
 	}
 	errs, warns := d.counts()
 	switch {
 	case errs > d.seenErrors:
-		title = fmt.Sprintf("events: %d new %s", errs-d.seenErrors, format.Plural(errs-d.seenErrors, "error", "errors"))
+		title = fmt.Sprintf("Events: %d New %s", errs-d.seenErrors, format.Plural(errs-d.seenErrors, "Error", "Errors"))
 	case warns > d.seenWarnings:
-		title = fmt.Sprintf("events: %d new %s", warns-d.seenWarnings, format.Plural(warns-d.seenWarnings, "warning", "warnings"))
+		title = fmt.Sprintf("Events: %d New %s", warns-d.seenWarnings, format.Plural(warns-d.seenWarnings, "Warning", "Warnings"))
 	}
 	all := d.evs.log.Events()
 	c := d.evs.columns(width)

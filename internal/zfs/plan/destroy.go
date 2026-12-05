@@ -32,10 +32,10 @@ func (b Builder) SnapshotDestroy(ctx context.Context, snaps []string, recursive 
 	if recursive {
 		opts, dry = append(opts, "-r"), []string{"-r"}
 	}
-	summary := "Destroy snapshot " + show(snaps[0])
+	summary := "Destroy Snapshot " + show(snaps[0])
 	confirm := ""
 	if len(snaps) > 1 {
-		summary = fmt.Sprintf("Destroy %d snapshots", len(snaps))
+		summary = fmt.Sprintf("Destroy %d Snapshots", len(snaps))
 		confirm = fmt.Sprintf("destroy %d snapshots", len(snaps))
 	}
 	if recursive {

@@ -53,7 +53,7 @@ func TestDashboardHostsPanel(t *testing.T) {
 			return "1 pool", nil
 		},
 	}
-	if out := renderDash(d, 100, 20); !strings.Contains(out, "+-hosts") {
+	if out := renderDash(d, 100, 20); !strings.Contains(out, "+-Hosts") {
 		t.Fatalf("no hosts panel:\n%s", out)
 	}
 	drain(d, d.Activate())
