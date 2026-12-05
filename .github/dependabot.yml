@@ -1,5 +1,6 @@
 # Weekly dependency updates, grouped so each ecosystem opens at most one
-# pull request a week. Security updates are not grouped and arrive as
+# pull request a week. Commit subjects are Conventional Commits:
+# build(deps) for Go modules and the demo image, ci(deps) for Actions. Security updates are not grouped and arrive as
 # soon as an advisory is published.
 
 version: 2
@@ -13,7 +14,8 @@ updates:
     cooldown:
       default-days: 14
     commit-message:
-      prefix: deps
+      prefix: build
+      include: scope
     labels: [dependencies]
     groups:
       go-modules:
@@ -28,6 +30,7 @@ updates:
       default-days: 14
     commit-message:
       prefix: ci
+      include: scope
     labels: [dependencies]
     groups:
       actions:
@@ -40,5 +43,6 @@ updates:
     cooldown:
       default-days: 14
     commit-message:
-      prefix: demo
+      prefix: build
+      include: scope
     labels: [dependencies]
