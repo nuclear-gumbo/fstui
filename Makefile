@@ -5,6 +5,9 @@
 # binary or reaches the network; packagers own both.
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo unknown)
+# The version reaches the recipes through the environment, never pasted
+# into a command: a tag fetched from elsewhere could hold shell syntax.
+export FSTUI_VERSION := $(VERSION)
 PREFIX  ?= /usr/local
 BINDIR  ?= $(PREFIX)/bin
 GO      ?= go
@@ -24,10 +27,10 @@ DEMO_TAGS := fstui_demo
 .PHONY: build build-demo install check docs fmt fmt-check vet staticcheck lint shellcheck vuln test test-variants integration-build test-clean clean
 
 build:
-	$(GO) build -ldflags "-X main.version=$(VERSION)" -o $(BIN) ./cmd/fstui
+	$(GO) build -ldflags "-X main.version=$$FSTUI_VERSION" -o $(BIN) ./cmd/fstui
 
 build-demo:
-	$(GO) build -tags $(DEMO_TAGS) -ldflags "-X main.version=$(VERSION)" -o $(DEMO_BIN) ./cmd/fstui
+	$(GO) build -tags $(DEMO_TAGS) -ldflags "-X main.version=$$FSTUI_VERSION" -o $(DEMO_BIN) ./cmd/fstui
 
 # install copies what make build produced and never compiles, so the usual
 # `make build` as a user, then `make install` as root, builds unprivileged.
