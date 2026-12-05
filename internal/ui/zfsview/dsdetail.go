@@ -199,7 +199,11 @@ func dsSummary(disp ui.Display, d zfs.Dataset, width int) string {
 	if enc == "" {
 		enc = "off"
 	}
-	second := muted.Render("used ") + size("used") + sp + muted.Render("available ") + size("available") + sp +
+	avail := size("available")
+	if prop, _, ok := d.AvailableLimit(); ok {
+		avail += muted.Render(" (" + prop + ")")
+	}
+	second := muted.Render("used ") + size("used") + sp + muted.Render("available ") + avail + sp +
 		muted.Render("referenced ") + size("referenced") + sp + muted.Render("ratio ") +
 		d.Properties["compressratio"].Text.Display() + "x" + sp + muted.Render("encryption ") + enc
 	return leftTrunc(where, width) + "\n" + second + "\n"
@@ -319,7 +323,7 @@ func spaceLines(disp ui.Display, d zfs.Dataset) []string {
 	return append(
 		lines, "",
 		pad("written", spaceLabel)+size("written")+sp+muted.Render("written since the most recent snapshot"),
-		pad("available", spaceLabel)+size("available"),
+		pad("available", spaceLabel)+size("available")+availableWhy(disp, d),
 		pad("referenced", spaceLabel)+size("referenced"),
 		pad("compression", spaceLabel)+lpad(d.Properties["compressratio"].Text.Display()+"x", sizeWidth),
 	)
@@ -417,4 +421,16 @@ func snapshotRow(disp ui.Display, s zfs.SnapshotRow, label string, nameCol int, 
 	}
 	return pad(label, nameCol) + sp + when + sp + lpad(format.Size(used, disp.Exact), sizeWidth) + sp +
 		lpad(format.Size(refer, disp.Exact), sizeWidth) + sp + holdText + sp + clones
+}
+
+// availableWhy explains, on the Space tab, available space a quota of
+// the dataset decides: the pool may have far more free, and raising the
+// quota (Properties, e) gives it.
+func availableWhy(disp ui.Display, d zfs.Dataset) string {
+	prop, limit, ok := d.AvailableLimit()
+	if !ok {
+		return ""
+	}
+	return sp + disp.Palette.Style(theme.Warn).Render("limited by its "+prop+" of "+format.Size(limit, disp.Exact)) +
+		disp.Palette.Style(theme.Muted).Render("; a, e changes it")
 }

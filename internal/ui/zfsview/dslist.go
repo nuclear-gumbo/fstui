@@ -109,17 +109,24 @@ func datasetRow(disp ui.Display, n *node, selected, marked, collapsed bool, c ds
 		return lpad(format.Size(v, disp.Exact), sizeWidth)
 	}
 	row := marker + pad(label, c.name) + sp + size("used")
+	next := sp // before the column after available: "*" when the dataset's quota decides it
 	if c.avail {
-		row += sp + size("available")
+		cell := size("available")
+		if _, _, capped := d.AvailableLimit(); capped {
+			cell, next = disp.Palette.Style(theme.Warn).Render(cell), "*"+sp[1:]
+		}
+		row += sp + cell
 	}
 	if c.refer {
-		row += sp + size("referenced")
+		row += next + size("referenced")
+		next = sp
 	}
 	if c.ratio {
-		row += sp + lpad(d.Properties["compressratio"].Text.Display()+"x", ratioWidth)
+		row += next + lpad(d.Properties["compressratio"].Text.Display()+"x", ratioWidth)
+		next = sp
 	}
 	if c.enc {
-		row += sp + encryption(disp, d)
+		row += next + encryption(disp, d) // when available is the last column, its colour alone marks it
 	}
 	return row
 }

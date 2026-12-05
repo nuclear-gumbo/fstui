@@ -20,7 +20,7 @@ import (
 // volume: space, compression, mount and encryption state, and the usedby*
 // breakdown for the Space tab, in one zfs list for all pools.
 const datasetColumns = "name,used,available,referenced,compressratio,mountpoint,encryption,keystatus," +
-	"usedbydataset,usedbysnapshots,usedbychildren,usedbyrefreservation,written"
+	"usedbydataset,usedbysnapshots,usedbychildren,usedbyrefreservation,written,quota,refquota"
 
 // snapshotDetailColumns add holds and clones to what the storage view needs.
 

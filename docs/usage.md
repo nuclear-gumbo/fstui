@@ -24,7 +24,7 @@ The detail has six tabs:
 
 ## 2 Datasets
 
-Filesystems and volumes as a tree; `h` and `l` collapse and expand. The detail's tabs:
+Filesystems and volumes as a tree; `h` and `l` collapse and expand. A dataset can only grow into its pool's free space, so AVAIL is what is left there, unless the dataset's own quota or refquota leaves less: then AVAIL is in the warning colour and marked `*`, and the detail says which limit it is. Change it with `a`, `e` (Properties, [changes.md](changes.md)). The detail's tabs:
 
 - **Capacity**: used space by reason (the dataset's own data, snapshots, children, reservations), written since the last snapshot, compression ratio.
 - **Properties**: every property with its source and help.

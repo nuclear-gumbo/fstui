@@ -8,6 +8,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/zfs"
+
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/testpool"
 )
@@ -50,5 +53,35 @@ func TestIntegrationCreateRecheckSeesParentMountpoint(t *testing.T) {
 	var changed *mutate.StateChangedError
 	if _, err := pl.Run(t.Context(), pn); !errors.As(err, &changed) {
 		t.Fatalf("Run = %v, want StateChangedError", err)
+	}
+}
+
+// On real ZFS, a dataset at its quota has available space the quota
+// decides, and AvailableLimit says so; one under it does not.
+func TestIntegrationAvailableLimit(t *testing.T) {
+	p := testpool.New(t, "", 1)
+	p.CreateFilesystem("capped")
+	p.CreateFilesystem("free")
+	p.SetProperty("capped", "quota", "64M")
+	tools, err := execute.Resolve(execute.ZFS, execute.Zpool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := zfs.NewReader(execute.NewRunner(tools)).Datasets(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range all {
+		prop, limit, ok := d.AvailableLimit()
+		switch d.Name {
+		case p.Name + "/capped":
+			if !ok || prop != "quota" || limit != 64<<20 {
+				t.Errorf("capped: %q %d %v", prop, limit, ok)
+			}
+		case p.Name + "/free":
+			if ok {
+				t.Errorf("free: limited by %s", prop)
+			}
+		}
 	}
 }

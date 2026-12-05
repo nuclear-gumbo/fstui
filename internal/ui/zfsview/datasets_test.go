@@ -251,3 +251,22 @@ func TestDatasetGolden(t *testing.T) {
 	openHome(t, v)
 	t.Run("space_100x16", func(t *testing.T) { uitest.Golden(t, v.Render(display(), 100, 16)) })
 }
+
+// A dataset whose own quota decides its available space is marked in the
+// full list, so 75.9 MiB free is not read as the pool being full.
+func TestDatasetQuotaMark(t *testing.T) {
+	v := loadedDatasets(t)
+	out := ansi.Strip(v.Render(display(), 200, 16))
+	found := false
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, " home ") {
+			found = true
+			if !strings.Contains(l, "75.9 MiB*") {
+				t.Errorf("home's quota is not marked: %q", l)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("no home row:\n%s", out)
+	}
+}

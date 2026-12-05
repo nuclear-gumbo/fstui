@@ -153,3 +153,25 @@ func validateDatasetName(s string, t DatasetType) error {
 	}
 	return nil
 }
+
+// AvailableLimit says when the dataset's own quota or refquota decides
+// its available space, rather than the pool: which one, and its value.
+// zfs reports available as the least of what each limit leaves, so it is
+// one of them when available is exactly what that one leaves.
+func (d Dataset) AvailableLimit() (prop string, limit uint64, ok bool) {
+	avail, aok := d.Properties.Number("available")
+	if !aok {
+		return "", 0, false
+	}
+	for _, q := range [...]struct{ prop, counted string }{{"quota", "used"}, {"refquota", "referenced"}} {
+		n, nok := d.Properties.Number(q.prop)
+		counted, cok := d.Properties.Number(q.counted)
+		if !nok || !cok || n == 0 {
+			continue
+		}
+		if left := n - min(counted, n); left == avail {
+			return q.prop, n, true
+		}
+	}
+	return "", 0, false
+}

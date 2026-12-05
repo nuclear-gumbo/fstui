@@ -478,3 +478,30 @@ func TestParseImportableLeavesOutImpossible(t *testing.T) {
 		t.Fatalf("%+v, %v", pools, err)
 	}
 }
+
+// Available space is the quota's doing only when it is exactly what the
+// quota leaves.
+func TestAvailableLimit(t *testing.T) {
+	ds := func(kv ...uint64) Dataset {
+		names := []string{"used", "available", "referenced", "quota", "refquota"}
+		p := Properties{}
+		for i, n := range kv {
+			p[names[i]] = Property{Number: n, IsNumber: true}
+		}
+		return Dataset{Properties: p}
+	}
+	for _, c := range []struct {
+		d    Dataset
+		want string
+	}{
+		{ds(447, 53, 447, 500, 0), "quota"},
+		{ds(447, 40, 447, 500, 0), ""},     // the pool has less free than the quota leaves
+		{ds(10, 90, 5, 0, 95), "refquota"}, // refquota counts what the dataset refers to
+		{ds(10, 90, 5, 0, 0), ""},
+		{ds(600, 0, 600, 500, 0), "quota"}, // over its quota
+	} {
+		if got, _, _ := c.d.AvailableLimit(); got != c.want {
+			t.Errorf("%+v: %q, want %q", c.d.Properties, got, c.want)
+		}
+	}
+}
