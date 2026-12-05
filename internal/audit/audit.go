@@ -82,17 +82,8 @@ func Open(dir string) (*Log, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, fmt.Errorf("audit log: %w", err)
 	}
-	if err := checkOwned(dir, uid, true); err != nil {
-		return nil, err
-	}
-	path := filepath.Join(dir, DefaultFile)
-	// The directory was checked above; O_NOFOLLOW refuses a planted link.
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o600) //nolint:gosec // see above
+	f, err := openChecked(dir, uid)
 	if err != nil {
-		return nil, fmt.Errorf("audit log: %w", err)
-	}
-	if err := checkOwned(path, uid, false); err != nil {
-		_ = f.Close()
 		return nil, err
 	}
 	l := &Log{file: f, uid: uid, sudoUser: os.Getenv("SUDO_USER"), now: time.Now}
@@ -104,8 +95,36 @@ func Open(dir string) (*Log, error) {
 	return l, nil
 }
 
-func checkOwned(path string, uid int, dir bool) error {
-	fi, err := os.Lstat(path)
+// openChecked opens dir/audit.log for appending, checking what was
+// opened, not what a path named a moment before: the directory is opened
+// without following a link and checked on its descriptor, and the file
+// is opened inside that very directory (openat), without following a
+// link and without waiting on a FIFO, and checked on its own descriptor.
+func openChecked(dir string, uid int) (*os.File, error) {
+	d, err := os.OpenFile(dir, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0) //nolint:gosec // fstui's own log directory
+	if err != nil {
+		return nil, fmt.Errorf("audit log: %w", err)
+	}
+	defer d.Close() //nolint:errcheck // read-only
+	if err := checkOwned(d, uid, true); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, DefaultFile)
+	fd, err := syscall.Openat(int(d.Fd()), DefaultFile, syscall.O_WRONLY|syscall.O_APPEND|syscall.O_CREAT|syscall.O_NOFOLLOW|syscall.O_NONBLOCK|syscall.O_CLOEXEC, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("audit log: %s: %w", path, err)
+	}
+	f := os.NewFile(uintptr(fd), path)
+	if err := checkOwned(f, uid, false); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+func checkOwned(f *os.File, uid int, dir bool) error {
+	path := f.Name()
+	fi, err := f.Stat()
 	if err != nil {
 		return fmt.Errorf("audit log: %w", err)
 	}

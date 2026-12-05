@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -138,5 +139,41 @@ func TestRecordsHostAndCopies(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	if len(copied) != 1 || copied[0]+"\n" != string(b) {
 		t.Errorf("copied %q, file %q", copied, b)
+	}
+}
+
+// A FIFO where the log should be is refused at once, not waited on, and
+// a log directory that is a link is refused.
+func TestOpenRefusesFIFOAndLinkedDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "fstui")
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(filepath.Join(dir, DefaultFile), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		l, err := Open(dir)
+		if err == nil {
+			_ = l.Close()
+		}
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("a FIFO was taken for the log")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Open waited on a FIFO")
+	}
+	link := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(t.TempDir(), link); err != nil {
+		t.Fatal(err)
+	}
+	if l, err := Open(link); err == nil {
+		_ = l.Close()
+		t.Error("a linked log directory was used")
 	}
 }
