@@ -103,7 +103,9 @@ func targetOf(cfg config.Config, choice ui.HostEntry) (target, error) {
 		return target{}, unknownHost(cfg, choice.Name)
 	}
 	t := target{Host: execute.Host{Destination: choice.Destination, IdentityFile: cmp.Or(choice.KeyFile, cfg.Remote.IdentityFile)}, name: choice.Name}
-	if m, ok := localMembers(); ok && choice.Cluster == m.Cluster {
+	// Only this machine's own cluster is reached as the cluster does: a
+	// node another host listed may claim any cluster name.
+	if m, ok := localMembers(); ok && choice.ListedBy == "" && choice.Cluster == m.Cluster {
 		t.HostKeyAlias = choice.Name
 		if f := filepath.Join("/etc/pve/nodes", choice.Name, "ssh_known_hosts"); fileExists(f) {
 			t.KnownHostsFile = f
@@ -160,7 +162,7 @@ func hostLister(current string) *ui.HostLister {
 				out = append(out, ui.HostEntry{Name: h.Name, Destination: h.Destination, Current: current == h.Name})
 			}
 			if m, ok := localMembers(); ok {
-				out = append(out, nodes(m, cfg, "root@", current, true)...)
+				out = append(out, nodes(m, cfg, "root@", current, "", true)...)
 			}
 			return out
 		},
@@ -179,7 +181,7 @@ const maxNodes = 64
 
 // nodes are the cluster's nodes other than this one and the hosts
 // already listed, reached as user@node, or by address when byIP.
-func nodes(m pve.Members, cfg config.Config, user, current string, byIP bool) []ui.HostEntry {
+func nodes(m pve.Members, cfg config.Config, user, current, listedBy string, byIP bool) []ui.HostEntry {
 	var out []ui.HostEntry
 	for _, n := range m.Nodes {
 		if len(out) == maxNodes {
@@ -195,7 +197,7 @@ func nodes(m pve.Members, cfg config.Config, user, current string, byIP bool) []
 		if execute.CheckDestination(dest) != nil {
 			continue
 		}
-		out = append(out, ui.HostEntry{Name: n.Name, Destination: dest, Cluster: m.Cluster, Current: current == n.Name})
+		out = append(out, ui.HostEntry{Name: n.Name, Destination: dest, Cluster: m.Cluster, ListedBy: listedBy, Current: current == n.Name})
 	}
 	return out
 }
@@ -234,7 +236,7 @@ func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current 
 	if u, _, ok := strings.Cut(t.Destination, "@"); ok {
 		user = u + "@"
 	}
-	return summary, nodes(m, cfg, user, current, false)
+	return summary, nodes(m, cfg, user, current, e.Name, false)
 }
 
 // sshDir is the private directory of ssh's connection sockets.

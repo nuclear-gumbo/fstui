@@ -21,8 +21,12 @@ type HostEntry struct {
 	Name        string // what --host takes; the machine fstui runs on is "local"
 	Destination string // where ssh connects; empty for this machine
 	Cluster     string // the Proxmox VE cluster it was found in, or ""
-	KeyFile     string // the key to log in with, for a host not yet saved; else from the settings
-	Current     bool   // the host fstui shows now
+	// ListedBy is the remote host whose cluster file named this node,
+	// or "". Such a node is the other host's word: fstui shows it but
+	// connects only when the user chooses it.
+	ListedBy string
+	KeyFile  string // the key to log in with, for a host not yet saved; else from the settings
+	Current  bool   // the host fstui shows now
 }
 
 // HostLister fills the host list: the hosts known without connecting,
@@ -87,15 +91,13 @@ func (h *hostList) Update(msg tea.Msg) (Modal, tea.Cmd) {
 			return h, nil
 		}
 		h.status[msg.name] = msg.text
-		var added []HostEntry
 		for _, f := range msg.found {
 			if !slices.ContainsFunc(h.entries, func(e HostEntry) bool { return e.Name == f.Name }) {
 				h.entries = append(h.entries, f)
-				added = append(added, f)
 			}
 		}
 		h.sort()
-		return h, h.read(added)
+		return h, nil
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, keys.Get(keys.Back), keys.Get(keys.Hosts)):
@@ -148,7 +150,10 @@ func (h *hostList) Render(d Display, width, height int) string {
 			marker = accent.Render(">") + " "
 		}
 		status, ok := h.status[e.Name]
-		if !ok {
+		switch {
+		case !ok && e.ListedBy != "":
+			status = "listed by " + e.ListedBy + "; not read until chosen"
+		case !ok:
 			status = "reading…"
 		}
 		if e.Current {

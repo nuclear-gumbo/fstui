@@ -34,8 +34,9 @@ func drain(d *Dashboard, cmd tea.Cmd) {
 	}
 }
 
-// The hosts panel reads every host when the dashboard is shown, and the
-// other nodes of a cluster one of them belongs to.
+// The hosts panel reads every host when the dashboard is shown; the
+// nodes another host's cluster file names are that host's word and are
+// never read from here.
 func TestDashboardHostsPanel(t *testing.T) {
 	d, _, _ := dashboardOver(t, "hosts")
 	d.opts.Settings.Refresh.Hosts = time.Millisecond // the loop below waits out each tick
@@ -47,7 +48,7 @@ func TestDashboardHostsPanel(t *testing.T) {
 		Status: func(_ context.Context, _ config.Config, e ui.HostEntry) (string, []ui.HostEntry) {
 			reads++
 			if e.Name == "pve1" {
-				return "2 pools, 1 DEGRADED", []ui.HostEntry{{Name: "pve2", Destination: "pve2", Cluster: "lab"}}
+				return "2 pools, 1 DEGRADED", []ui.HostEntry{{Name: "pve2", Destination: "pve2", Cluster: "lab", ListedBy: "pve1"}}
 			}
 			return "1 pool", nil
 		},
@@ -57,13 +58,13 @@ func TestDashboardHostsPanel(t *testing.T) {
 	}
 	drain(d, d.Activate())
 	out := renderDash(d, 100, 20)
-	for _, want := range []string{"local  1 pool", "pve1   2 pools, 1 DEGRADED", "pve2   lab: "} {
+	for _, want := range []string{"local  1 pool", "pve1   2 pools, 1 DEGRADED"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q:\n%s", want, out)
 		}
 	}
-	if reads != 3 {
-		t.Errorf("%d reads, want 3 (two hosts, then the node found)", reads)
+	if reads != 2 || strings.Contains(out, "pve2") {
+		t.Errorf("%d reads, want 2 (the two hosts; not the node pve1 named):\n%s", reads, out)
 	}
 	// A tick from before the dashboard was hidden reads nothing.
 	d.Deactivate()

@@ -21,18 +21,18 @@ func TestNodes(t *testing.T) {
 	}}
 	cfg := config.Default()
 	cfg.Hosts = []config.Host{{Name: "nas", Destination: "root@nas"}}
-	got := nodes(m, cfg, "root@", "pve2", true)
+	got := nodes(m, cfg, "root@", "pve2", "", true)
 	if len(got) != 1 || got[0].Name != "pve2" || got[0].Destination != "root@192.0.2.12" || !got[0].Current || got[0].Cluster != "lab" {
 		t.Errorf("%+v", got)
 	}
-	if got := nodes(m, cfg, "", "", false); len(got) != 1 || got[0].Destination != "pve2" {
+	if got := nodes(m, cfg, "", "", "pve1", false); len(got) != 1 || got[0].Destination != "pve2" {
 		t.Errorf("by name: %+v", got)
 	}
 	big := pve.Members{Self: "a", Cluster: "big"}
 	for i := range 1000 {
 		big.Nodes = append(big.Nodes, pve.Node{Name: fmt.Sprintf("n%d", i)})
 	}
-	if got := nodes(big, cfg, "", "", false); len(got) != maxNodes {
+	if got := nodes(big, cfg, "", "", "pve1", false); len(got) != maxNodes {
 		t.Errorf("%d nodes listed, want %d", len(got), maxNodes)
 	}
 }

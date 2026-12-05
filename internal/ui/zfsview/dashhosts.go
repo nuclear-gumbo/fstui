@@ -4,7 +4,6 @@ package zfsview
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -29,10 +28,9 @@ type hostsPanel struct {
 }
 
 type hostsReadMsg struct {
-	gen   int
-	name  string
-	text  string
-	found []ui.HostEntry
+	gen  int
+	name string
+	text string
 }
 
 type hostsTickMsg struct{ gen int }
@@ -62,8 +60,8 @@ func (h *hostsPanel) read(es []ui.HostEntry, cfg config.Config) tea.Cmd {
 	gen, cmds := h.gen, make([]tea.Cmd, 0, len(es))
 	for _, e := range es {
 		cmds = append(cmds, func() tea.Msg {
-			text, found := h.lister.Status(context.Background(), cfg, e)
-			return hostsReadMsg{gen: gen, name: e.Name, text: text, found: found}
+			text, _ := h.lister.Status(context.Background(), cfg, e) // nodes it lists are the host list's to show
+			return hostsReadMsg{gen: gen, name: e.Name, text: text}
 		})
 	}
 	return tea.Batch(cmds...)
@@ -76,20 +74,15 @@ func (h *hostsPanel) update(msg tea.Msg, cfg config.Config) (tea.Cmd, bool) {
 		if msg.gen != h.gen {
 			return nil, true
 		}
+		// Nodes another host's cluster file names are not read here: only
+		// the host list connects to one, when it is chosen.
 		h.lines[msg.name] = msg.text
-		var added []ui.HostEntry
-		for _, f := range msg.found {
-			if !slices.ContainsFunc(h.entries, func(e ui.HostEntry) bool { return e.Name == f.Name }) {
-				h.entries = append(h.entries, f)
-				added = append(added, f)
-			}
-		}
-		return h.read(added, cfg), true
+		return nil, true
 	case hostsTickMsg:
 		if msg.gen != h.gen || !h.active {
 			return nil, true
 		}
-		h.entries = mergeEntries(h.lister.Entries(cfg), h.entries)
+		h.entries = h.lister.Entries(cfg)
 		return tea.Batch(h.read(h.entries, cfg), h.tick(cfg.Refresh.Hosts)), true
 	}
 	return nil, false
@@ -117,17 +110,4 @@ func (h *hostsPanel) render(d ui.Display, width int) string {
 		lines = append(lines, ansi.Truncate(name+"  "+muted.Render(termtext.New(text).Display()), width, "…"))
 	}
 	return strings.Join(lines, "\n")
-}
-
-// mergeEntries is the hosts known now, with the nodes found by reading
-// kept: a host saved in the Config view joins the panel at its next
-// read, one removed leaves it.
-func mergeEntries(known, read []ui.HostEntry) []ui.HostEntry {
-	out := slices.Clone(known)
-	for _, e := range read {
-		if e.Cluster != "" && !slices.ContainsFunc(out, func(k ui.HostEntry) bool { return k.Name == e.Name }) {
-			out = append(out, e)
-		}
-	}
-	return out
 }

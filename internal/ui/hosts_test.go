@@ -26,9 +26,9 @@ func lister() *HostLister {
 		Status: func(_ context.Context, _ config.Config, e HostEntry) (string, []HostEntry) {
 			switch e.Name {
 			case "pve1":
-				return "2 pools", []HostEntry{{Name: "pve2", Destination: "root@pve2", Cluster: "lab"}, {Name: "pve3", Destination: "pve3", Cluster: "evil\x1b]0;owned\a\x1b[2J"}}
-			case "pve2":
-				return "could not be reached: ssh: connect to host pve2 port 22: No route to host", nil
+				return "2 pools", []HostEntry{{Name: "pve2", Destination: "root@pve2", Cluster: "lab", ListedBy: "pve1"}, {Name: "pve3", Destination: "pve3", Cluster: "evil\x1b]0;owned\a\x1b[2J", ListedBy: "pve1"}}
+			case "pve2", "pve3":
+				panic("a node another host listed was read without being chosen")
 			}
 			return "1 pool", nil
 		},
@@ -68,7 +68,7 @@ func TestHostList(t *testing.T) {
 		t.Error("a cluster name reached the terminal as an escape sequence")
 	}
 	out := ansi.Strip(m.View().Content)
-	for _, want := range []string{"local", "shown now; 1 pool", "pve1   2 pools", "Proxmox VE cluster lab", "pve2", "could not be reached"} {
+	for _, want := range []string{"local", "shown now; 1 pool", "pve1   2 pools", "Proxmox VE cluster lab", "pve2   listed by pve1; not read until chosen"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)
 		}

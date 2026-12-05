@@ -51,7 +51,7 @@ Changes run as the login on the host; fstui does not use `sudo` there either.
 
 ## Proxmox VE
 
-On a Proxmox VE node, run as root, `H` also lists the cluster's other nodes from `/etc/pve`, and reaches them the way the cluster does (by address, with the node's own known-hosts file). From a workstation, a listed host that is a Proxmox VE node adds the other nodes of its cluster to the list, reached as the same user by node name; your SSH configuration or DNS has to resolve those names.
+On a Proxmox VE node, run as root, `H` also lists the cluster's other nodes from `/etc/pve`, and reaches them the way the cluster does (by address, with the node's own known-hosts file). From a workstation, a listed host that is a Proxmox VE node adds the other nodes of its cluster to the list, marked "listed by" that host, reached as the same user by node name; your SSH configuration or DNS has to resolve those names. They are that host's word, so fstui connects to one only when you choose it, and the dashboard's hosts panel leaves them out.
 
 ## The dashboard
 
