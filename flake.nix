@@ -32,7 +32,7 @@
           # The repository does not vendor its modules: they are fetched
           # and checked against this hash. The release archive carries
           # vendor/, so a build from it needs no hash.
-          vendorHash = if builtins.pathExists ./vendor then null else "sha256-+tc18Tv2BDN8/X6E7nBm8GEXHpeHUykyEgF0a0IeYdo=";
+          vendorHash = if builtins.pathExists ./vendor then null else "sha256-HKgRmhN8zuy/1ZUfkPjaZUTrcMXnJza3a8Vxnn0NhL4=";
           env.CGO_ENABLED = "0";
           # buildGoModule already passes -trimpath.
           ldflags = [ "-X main.version=${version}" ];
