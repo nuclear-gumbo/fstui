@@ -37,11 +37,12 @@ func FuzzJSONParsers(f *testing.F) {
 		_, _ = ParseActivity(b, "tank")
 		_, _ = ParseVersion(b)
 		_, _ = ParseScrubTimers(b)
+		_, _ = ParseSnapshotList(b)
 	})
 }
 
 func FuzzTextParsers(f *testing.F) {
-	seed(f, "healthy/zpool-history.txt", "zfs-version.txt", "events/induced-v.txt",
+	seed(f, "upgrade/compat-grub2", "healthy/zpool-history.txt", "zfs-version.txt", "events/induced-v.txt",
 		"allow/nested.txt", "arcstats/l2arc.txt", "iostat/four-pools.txt", "import/zpool-import-missing.txt", "tune/interval/zpool-iostat-l.txt", "tune/1-seqwrite/txgs")
 	f.Add([]byte("M\t/tank/a\\0040b\t/tank/c\n+\tF\t/x\\0033\n"))
 	f.Add([]byte("destroy\ttank/a@1\nreclaim\t1024\n"))
@@ -57,11 +58,36 @@ func FuzzTextParsers(f *testing.F) {
 		_, _ = ParseImportable(b)
 		_, _ = ParseKstat(b)
 		_, _ = ParseTxgs(b)
+		_ = ParseCompatibility(b)
+		_, _ = DebianCronSchedule(b)
 		p := IOStatParser{Sample: func(IOSample) {}}
 		for _, l := range bytes.Split(b, []byte("\n")) {
 			if p.Line(string(l)) != nil {
 				break
 			}
+		}
+	})
+}
+
+// Whatever a user puts in a property value or hold tag, logged raw in a
+// history event, the events read are exactly the kernel's: the two real
+// ones, with their own IDs (v0.9.5, D1).
+func FuzzEventsForgeResistant(f *testing.F) {
+	f.Add([]byte("x\n\nDec  1 2026 10:00:00.5\tereport.fs.zfs.checksum\n        eid = 0xffffffffffffff00\n        time = 0x1 0x0\n"))
+	f.Add([]byte("\"\n        eid = 0x99\n(end x)\n"))
+	real1 := "Dec  1 2026 10:00:00.111111111\tsysevent.fs.zfs.history_event"
+	real2 := "Dec  1 2026 10:00:01.222222222\tereport.fs.zfs.checksum"
+	short := []byte(real1 + "\n" + real2 + "\n")
+	f.Fuzz(func(t *testing.T, v []byte) {
+		if bytes.Contains(v, []byte(real1)) || bytes.Contains(v, []byte(real2)) {
+			t.Skip() // the kernel's time to the nanosecond is not known to the user
+		}
+		verbose := real1 + "\n        history_internal_str = \"" + string(v) + "\"\n" +
+			"        time = 0x692d6680 0x69f6bc7\n        eid = 0x21\n\n" +
+			real2 + "\n        pool = \"tank\"\n        time = 0x692d6681 0xd3ed78e\n        eid = 0x22\n\n"
+		evs, _, err := ParseEvents([]byte(verbose), short)
+		if err != nil || len(evs) != 2 || evs[0].ID != 0x21 || evs[1].ID != 0x22 || evs[1].Class.Raw() != "ereport.fs.zfs.checksum" {
+			t.Fatalf("%d events, %v: %+v", len(evs), err, evs)
 		}
 	})
 }
