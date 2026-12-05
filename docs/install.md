@@ -12,10 +12,10 @@ Each [release](https://github.com/nuclear-gumbo/fstui/releases) has:
 
 ```sh
 v=0.9.3
-curl -LO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v-linux-amd64
-curl -LO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
-sha256sum --check --ignore-missing SHA256SUMS
-sudo install -m 0755 fstui-$v-linux-amd64 /usr/local/bin/fstui
+curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v-linux-amd64
+curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS &&
+  sudo install -m 0755 fstui-$v-linux-amd64 /usr/local/bin/fstui
 ```
 
 ## Go
