@@ -101,6 +101,10 @@ With no pool imported, the Pools view offers `N` and `I` only.
 | `d` | Detach it from its mirror |
 | `R` | Remove from the pool (with its mirror, if any) |
 
+### Properties
+
+`e` on a filesystem or volume lists the properties fstui changes, each with its value (sizes in GiB and TiB) and where the value comes from: set here, inherited from a parent, the default, or received. The selected one is explained below the list. `enter` changes it: a property with fixed values (on/off, `sync`, `xattr`…) opens a list to pick from, the others a form filled with the value now (a size such as `750G`, a path). `i` makes a value set here inherit again, `a` adds a user property (`module:name`). Every change goes through the usual confirmation.
+
 ### Filesystem
 
 | Key | Change |
@@ -111,8 +115,7 @@ With no pool imported, the Pools view offers `N` and `I` only.
 | `v` | Create volume below |
 | `p` | Promote clone |
 | `m` | Rename |
-| `e` | Set a property |
-| `i` | Inherit a property |
+| `e` | Properties |
 | `o` | Mount |
 | `U` | Unmount |
 | `D` | Destroy |
@@ -130,8 +133,7 @@ With several filesystems marked, `s` creates one snapshot of each.
 | `z` | Resize |
 | `p` | Promote clone |
 | `m` | Rename |
-| `e` | Set a property |
-| `i` | Inherit a property |
+| `e` | Properties |
 | `D` | Destroy |
 
 ### Snapshot

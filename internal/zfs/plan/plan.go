@@ -48,6 +48,7 @@ type Reader interface {
 	Importable(ctx context.Context, dirs []string) ([]zfs.Importable, error)
 	ModuleParam(name string) (uint64, error)
 	CompatibleFeatures(value string) (allowed map[string]bool, ok bool, err error)
+	DatasetProperties(ctx context.Context, ds name.Dataset) (zfs.Dataset, error)
 }
 
 // Builder builds plans against the system r reads.

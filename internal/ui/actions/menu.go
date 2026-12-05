@@ -44,8 +44,9 @@ type Offer struct {
 	// typed into the form's Secret fields.
 	BuildSecret BuildSecret
 	// Open, if set, replaces the form with a modal of its own, given the
-	// function that opens the confirmation (creating a pool).
-	Open func(confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd)
+	// function that opens the confirmation and the delegated permissions
+	// (nil when not limited): creating a pool, a dataset's properties.
+	Open func(confirm func(*mutate.Plan, Rebuild) ui.Modal, perms map[string]bool) (ui.Modal, tea.Cmd)
 }
 
 // needs returns a Need for a fixed list of permissions.
@@ -234,7 +235,7 @@ func (m *Menu) choose(i int) (ui.Modal, tea.Cmd) {
 		return m, nil
 	}
 	if o.Open != nil {
-		return o.Open(m.confirm)
+		return o.Open(m.confirm, m.perms)
 	}
 	f := NewForm(o.Name, o.Fields, o.Build, m.confirm)
 	if o.BuildSecret != nil {

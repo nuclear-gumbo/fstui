@@ -165,10 +165,10 @@ func (b Builder) PropertySet(ctx context.Context, ds, prop, value string) (*muta
 	if err != nil {
 		return nil, err
 	}
-	p := newPlan(mutate.PropertySet, "Set "+show(prop)+" of "+show(ds)+" to "+show(shownValue(prop, v)), []string{ds},
+	p := newPlan(mutate.PropertySet, "Set "+show(prop)+" of "+show(ds)+" to "+show(ShownValue(prop, v)), []string{ds},
 		map[string]string{"dataset": ds, "property": prop, "value": value}, zfsArgv([]string{"set"}, prop+"="+v, ds))
 	p.Property = prop
-	return p, b.propertyPreview(ctx, p, ds, prop, "to "+shownValue(prop, v))
+	return p, b.propertyPreview(ctx, p, ds, prop, "to "+ShownValue(prop, v))
 }
 
 // PropertyInherit plans "zfs inherit prop ds".
@@ -189,7 +189,7 @@ func (b Builder) PropertyInherit(ctx context.Context, ds, prop string) (*mutate.
 			return nil, err
 		}
 		if v, ok := facts[parent][prop]; ok {
-			after = "to " + shownValue(prop, v) + ", the value of " + parent
+			after = "to " + ShownValue(prop, v) + ", the value of " + parent
 		}
 	}
 	return p, b.propertyPreview(ctx, p, ds, prop, after)
@@ -203,7 +203,7 @@ func (b Builder) propertyPreview(ctx context.Context, p *mutate.Plan, ds, prop, 
 	if err != nil {
 		return err
 	}
-	affects(p, fmt.Sprintf("%s of %s changes from %s %s", prop, ds, cmpOr(shownValue(prop, facts[ds][prop]), "unset"), becomes))
+	affects(p, fmt.Sprintf("%s of %s changes from %s %s", prop, ds, cmpOr(ShownValue(prop, facts[ds][prop]), "unset"), becomes))
 	if h, ok := zfs.DatasetHelp(prop); ok && h.Effect == zfs.NewDataOnly {
 		affects(p, h.Effect.Text())
 	}

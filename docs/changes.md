@@ -18,8 +18,8 @@ Select something and press `a`. The menu lists the changes possible now, and bel
 
 | Selection | Changes |
 |---|---|
-| Filesystem (Datasets, 2) | create a snapshot, a filesystem, an encrypted filesystem or a volume below it; rename; set or inherit a property; mount, unmount; load or unload its key, change its passphrase; promote a clone; destroy |
-| Volume (Volumes, 4, or Datasets) | create a snapshot, resize, rename, set or inherit a property, promote, destroy |
+| Filesystem (Datasets, 2) | create a snapshot, a filesystem, an encrypted filesystem or a volume below it; rename; change its properties (`e` lists them with their values); mount, unmount; load or unload its key, change its passphrase; promote a clone; destroy |
+| Volume (Volumes, 4, or Datasets) | create a snapshot, resize, rename, change its properties, promote, destroy |
 | Snapshot (Snapshots, 3) | hold, release a hold, bookmark, clone, rename, roll back to it, destroy |
 | Pool (Pools, 1) | start, pause, resume or stop a scrub; check known errors only; trim; initialize free space; clear errors; add devices; take, discard, look at or rewind to a checkpoint; cancel a vdev removal; export; upgrade; create a new pool; import a pool |
 | No pool (Pools, 1, when none is imported) | create a new pool; import a pool |

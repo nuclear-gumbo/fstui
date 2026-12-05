@@ -223,15 +223,9 @@ func datasetOffers(b plan.Builder, ds string, fs bool) []Offer {
 			},
 		},
 		{
-			Key: "e", Op: mutate.PropertySet, Need: propertyNeed, Name: "Set a property", Fields: []Field{{Name: "property", Label: "Property"}, {Name: "value", Label: "Value"}},
-			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
-				return b.PropertySet(ctx, ds, v["property"], v["value"])
-			},
-		},
-		{
-			Key: "i", Op: mutate.PropertyInherit, Need: propertyNeed, Name: "Inherit a property", Fields: []Field{{Name: "property", Label: "Property"}},
-			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
-				return b.PropertyInherit(ctx, ds, v["property"])
+			Key: "e", Op: mutate.PropertySet, Name: "Properties",
+			Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, perms map[string]bool) (ui.Modal, tea.Cmd) {
+				return NewProperties(b, ds, confirm, perms)
 			},
 		},
 	}
@@ -280,7 +274,7 @@ func createPool(b plan.Builder) Offer {
 
 // importPool opens the list of pools zpool import finds. It needs root.
 func importPool(b plan.Builder) Offer {
-	o := Offer{Key: "I", Op: mutate.PoolImport, Name: "Import a pool", Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+	o := Offer{Key: "I", Op: mutate.PoolImport, Name: "Import a pool", Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 		return openImportForm(b, confirm)
 	}}
 	if b.Unprivileged {
@@ -292,7 +286,7 @@ func importPool(b plan.Builder) Offer {
 // withPoolForm makes o open the pool form, for a new pool or for devices to
 // add to pool, and disables it without root or lsblk.
 func withPoolForm(b plan.Builder, o Offer, pool string) Offer {
-	o.Open = func(confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+	o.Open = func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 		return openPoolForm(b, pool, confirm)
 	}
 	o.Disabled = inventoryMissing(b)
@@ -411,7 +405,7 @@ func deviceOffers(b plan.Builder, pool, dev string) []Offer {
 		return Offer{Key: key, Name: name, Op: op, Build: build, Check: blockedReasons(build)}
 	}
 	pick := func(key, name string, op mutate.Op) Offer {
-		return Offer{Key: key, Name: name, Op: op, Disabled: inventoryMissing(b), Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+		return Offer{Key: key, Name: name, Op: op, Disabled: inventoryMissing(b), Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 			return openPickForm(b, op, pool, dev, confirm)
 		}}
 	}

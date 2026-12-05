@@ -140,3 +140,12 @@ func (f *fakeReader) CompatibleFeatures(value string) (map[string]bool, bool, er
 }
 
 func (f *fakeReader) ModuleParam(name string) (uint64, error) { return f.params[name], nil }
+
+// DatasetProperties answers from props, every value set locally.
+func (f *fakeReader) DatasetProperties(_ context.Context, ds name.Dataset) (zfs.Dataset, error) {
+	out := zfs.Dataset{Name: ds.String(), Properties: zfs.Properties{}}
+	for k, v := range f.props[ds.String()] {
+		out.Properties[k] = zfs.Property{Text: termtext.New(v), Source: zfs.Source{Kind: zfs.SourceLocal}}
+	}
+	return out, nil
+}

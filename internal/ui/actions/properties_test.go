@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !fstui_nowrite
+
+package actions
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nuclear-gumbo/fstui/internal/mutate"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
+	"github.com/nuclear-gumbo/fstui/internal/theme"
+	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
+)
+
+// propReader answers the reads the properties window and the property
+// plans make; anything else is not expected (the embedded nil panics).
+type propReader struct {
+	plan.Reader
+	props map[string]zfs.Property
+}
+
+func (r propReader) DatasetProperties(_ context.Context, ds name.Dataset) (zfs.Dataset, error) {
+	return zfs.Dataset{Name: ds.String(), Properties: r.props}, nil
+}
+
+func (r propReader) Get(_ context.Context, names, props []string) (map[string]map[string]string, error) {
+	out := map[string]map[string]string{}
+	for _, n := range names {
+		out[n] = map[string]string{}
+		for _, p := range props {
+			out[n][p] = r.props[p].Text.Raw()
+		}
+	}
+	return out, nil
+}
+
+func (r propReader) Identify(_ context.Context, names []string) (map[string]zfs.Identity, error) {
+	out := map[string]zfs.Identity{}
+	for _, n := range names {
+		out[n] = zfs.Identity{GUID: "1", CreateTXG: "1"}
+	}
+	return out, nil
+}
+
+func local(v string) zfs.Property {
+	return zfs.Property{Text: termtext.New(v), Source: zfs.Source{Kind: zfs.SourceLocal}}
+}
+
+// propsWindow opens the window over a dataset with a few properties and
+// returns it read, with the plan the confirmation was given, if any.
+func propsWindow(t *testing.T, perms map[string]bool) (*Properties, **mutate.Plan) {
+	t.Helper()
+	r := propReader{props: map[string]zfs.Property{
+		"atime":       local("on"),
+		"compression": {Text: termtext.New("lz4"), Source: zfs.Source{Kind: zfs.SourceInherited}},
+		"quota":       local("536870912000"),
+		"backup:keep": local("yes"),
+	}}
+	var got *mutate.Plan
+	confirm := func(p *mutate.Plan, _ Rebuild) ui.Modal { got = p; return nil }
+	w, cmd := NewProperties(plan.Builder{R: r}, "tank/a", confirm, perms)
+	w.Update(cmd())
+	return w, &got
+}
+
+func renderProps(w *Properties) string {
+	d := ui.Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil)}
+	return ansi.Strip(w.Render(d, 100, 30))
+}
+
+func pressProp(w *Properties, k string) tea.Cmd {
+	msg := tea.KeyPressMsg{Code: rune(k[0]), Text: k}
+	if k == "enter" {
+		msg = tea.KeyPressMsg{Code: tea.KeyEnter}
+	}
+	_, cmd := w.Update(msg)
+	return cmd
+}
+
+// The window lists the properties with their values in readable units
+// and where each comes from, user properties last.
+func TestPropertiesList(t *testing.T) {
+	w, _ := propsWindow(t, nil)
+	out := renderProps(w)
+	for _, want := range []string{"atime", "set here", "compression", "lz4", "from", "quota", "500 GiB", "backup:keep", "yes"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	if strings.Index(out, "backup:keep") < strings.Index(out, "quota") {
+		t.Error("user properties are not last")
+	}
+}
+
+// A property with fixed values opens a list; choosing one plans it.
+func TestPropertiesChoice(t *testing.T) {
+	w, got := propsWindow(t, nil)
+	pressProp(w, "enter") // atime, the first row
+	if w.choice == nil || !strings.Contains(renderProps(w), "(now)") {
+		t.Fatalf("no list of values:\n%s", renderProps(w))
+	}
+	pressProp(w, "j") // on -> off
+	cmd := pressProp(w, "enter")
+	w.Update(cmd())
+	if *got == nil || (*got).Steps[0].String() != "zfs set -- atime=off tank/a" {
+		t.Fatalf("plan %+v", *got)
+	}
+}
+
+// A size opens a form filled with the value as it is typed; i on an
+// inherited value says there is nothing to inherit.
+func TestPropertiesFormAndInherit(t *testing.T) {
+	w, _ := propsWindow(t, nil)
+	pressProp(w, "j") // compression
+	pressProp(w, "i")
+	if !strings.Contains(w.note, "not set on tank/a itself") {
+		t.Errorf("note %q", w.note)
+	}
+	pressProp(w, "j") // quota
+	m, _ := w.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	f, ok := m.(*Form)
+	if !ok || f.values[0] != "500G" {
+		t.Fatalf("form %T %+v", m, f)
+	}
+}
+
+// Without the delegated permission, a property says so instead of
+// opening.
+func TestPropertiesNeedPermission(t *testing.T) {
+	w, _ := propsWindow(t, map[string]bool{"quota": true})
+	pressProp(w, "enter") // atime
+	if w.choice != nil || !strings.Contains(w.note, "needs root or delegated atime") {
+		t.Errorf("choice %v, note %q", w.choice, w.note)
+	}
+}

@@ -168,11 +168,11 @@ func ParseSize(s string) (uint64, error) {
 	return n << shift, nil
 }
 
-// shownValue is a property's value as a person reads it: a size in IEC
+// ShownValue is a property's value as a person reads it: a size in IEC
 // units ("750 GiB", as zfs means 750G) where zfs get -p and the checks
 // give bytes, and none for a quota or reservation of 0. Others as they
 // are.
-func shownValue(prop, v string) string {
+func ShownValue(prop, v string) string {
 	t, ok := settable[prop]
 	if !ok || (t.kind != kSize && t.kind != kBlock) {
 		return v
@@ -185,4 +185,57 @@ func shownValue(prop, v string) string {
 		return "none"
 	}
 	return iec(n)
+}
+
+// Editable is a property fstui changes, and how its value is given.
+type Editable struct {
+	Name    string
+	Choices []string // a fixed set of values; nil when it is typed
+	Hint    string   // what to type, for one that is typed
+}
+
+// EditableProperties lists the properties fstui changes, by name.
+func EditableProperties() []Editable {
+	out := make([]Editable, 0, len(settable))
+	for _, name := range settableNames() {
+		t := settable[name]
+		e := Editable{Name: name}
+		switch {
+		case t.kind == kEnum && t.values != nil:
+			e.Choices = t.values
+		case name == "compression":
+			e.Hint = "an algorithm: lz4, zstd, zstd-1 to zstd-19, gzip-1 to gzip-9, zle, on or off"
+		case t.kind == kSize:
+			e.Hint = "a size such as 750G or 2T, or none"
+		case t.kind == kBlock:
+			e.Hint = fmt.Sprintf("a power of two from %s to %s, such as 128K or 1M", iec(max(t.min, 1)), iec(t.max))
+		case t.kind == kMount:
+			e.Hint = "an absolute path, none or legacy"
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// EditValue is v as it is typed back into the form: a size as zfs
+// writes it short (750G) when it is a whole number of a unit, else as is.
+func EditValue(prop, v string) string {
+	t, ok := settable[prop]
+	if !ok || (t.kind != kSize && t.kind != kBlock) {
+		return v
+	}
+	n, err := strconv.ParseUint(v, 10, 64)
+	switch {
+	case err != nil:
+		return v
+	case n == 0 && t.none:
+		return "none"
+	}
+	for i := len("KMGTP"); i > 0; i-- {
+		unit := uint64(1) << (10 * i)
+		if n%unit == 0 {
+			return strconv.FormatUint(n/unit, 10) + string("KMGTP"[i-1])
+		}
+	}
+	return v
 }
