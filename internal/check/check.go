@@ -130,9 +130,9 @@ func (r Run) newEvents(ctx context.Context, state State) (out []events.Event, la
 	first := state.Boot == ""
 	if ring := newestID(evs); len(evs) > 0 && last > ring {
 		// Event IDs only grow within a boot and the kernel keeps the
-		// newest events, so a last ID beyond them was never real (a
-		// forged event read before 0.9.5): start again from the newest,
-		// or no event would be sent until the next boot.
+		// newest events, so a last ID beyond them was never the kernel's:
+		// start again from the newest, or no event would be sent until
+		// the next boot.
 		return nil, ring, "the last kernel event recorded was newer than any the kernel holds; starting again from the newest"
 	}
 	newest := last

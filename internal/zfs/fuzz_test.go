@@ -71,7 +71,7 @@ func FuzzTextParsers(f *testing.F) {
 
 // Whatever a user puts in a property value or hold tag, logged raw in a
 // history event, the events read are exactly the kernel's: the two real
-// ones, with their own IDs (v0.9.5, D1).
+// ones, with their own IDs.
 func FuzzEventsForgeResistant(f *testing.F) {
 	f.Add([]byte("x\n\nDec  1 2026 10:00:00.5\tereport.fs.zfs.checksum\n        eid = 0xffffffffffffff00\n        time = 0x1 0x0\n"))
 	f.Add([]byte("\"\n        eid = 0x99\n(end x)\n"))

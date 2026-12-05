@@ -126,7 +126,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	showVersion := fs.BoolP("version", "V", false, "print the version, compiled-in modules and OpenZFS versions, then exit")
 	listThemes := fs.Bool("list-themes", false, "list the themes fstui can use, then exit")
 	expert := fs.Bool("expert", false, "hide advisory warnings, never confirmations (also expert: true in config.yaml)")
-	// The old name, until 0.10.0: it read as running as root.
+	// The deprecated name of --expert, accepted until 0.10.0.
 	oldExpert := fs.Bool("superuser", false, "")
 	_ = fs.MarkDeprecated("superuser", "use --expert; --superuser stops working in 0.10.0") // defined just above, so it exists
 	_ = fs.MarkHidden("superuser")                                                          // as above

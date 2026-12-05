@@ -12,7 +12,7 @@ import (
 )
 
 // benchSnapshots draws Snapshots with 100,000 snapshots; cold drops the
-// kept sort first, as every draw did before 0.6.0.
+// kept sort first, so the draw sorts again.
 func benchSnapshots(b *testing.B, cold bool) {
 	data := make([]zfs.SnapshotRow, 100000)
 	for i := range data {

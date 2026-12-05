@@ -17,7 +17,7 @@ import (
 
 // Where root mounts is part of what a plan is checked against just
 // before it runs: someone with delegated rights changing a mountpoint
-// after the preview stops the plan (v0.9.5, A1).
+// after the preview stops the plan.
 func TestIntegrationMountRecheckSeesMountpoint(t *testing.T) {
 	p := testpool.New(t, "", 1)
 	p.CreateFilesystem("u")

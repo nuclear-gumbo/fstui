@@ -231,8 +231,8 @@ func TestZEDOfAnotherUser(t *testing.T) {
 	}
 }
 
-// A last event ID beyond any the kernel holds, as a forged event read
-// by an older fstui left it, is dropped, so later events are sent again.
+// A last event ID beyond any the kernel holds, as a forged event can
+// leave it, is dropped, so later events are sent again.
 func TestEventsAfterAnImpossibleLast(t *testing.T) {
 	h := newHarness(t)
 	h.src.evs = []events.Event{event(1, events.Error, "old")}

@@ -197,8 +197,7 @@ func TestChannelFormKeys(t *testing.T) {
 }
 
 // After w, the tab is drawn before the saved settings come back; the
-// channel just added, under the cursor, is drawn with them (0.8 crashed
-// here when a second channel was added).
+// channel just added, under the cursor, is drawn with them.
 func TestAddSecondChannel(t *testing.T) {
 	n, _ := editTab(t)
 	n.cfg.Notifications.Channels = []config.Channel{{Name: "one", Type: "webhook", URL: "https://w"}}

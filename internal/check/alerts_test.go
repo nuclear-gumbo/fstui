@@ -79,8 +79,8 @@ notifications:
 	}
 }
 
-// Without alerts, the defaults are 0.8.0's: health, data errors,
-// capacity from the thresholds, and so on.
+// Without alerts, the defaults apply: health, data errors, capacity
+// from the thresholds, and so on.
 func TestDefaultAlertsFollowThresholds(t *testing.T) {
 	c := parsed(t, "thresholds: {capacity_warn: 60, capacity_error: 70}\n")
 	ms := []problem.Measure{pool("tank", map[string]float64{"capacity": 65}, map[string]string{"health": "DEGRADED"})}

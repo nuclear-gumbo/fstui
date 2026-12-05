@@ -221,7 +221,7 @@ func TestSettingsLayout(t *testing.T) {
 }
 
 // A group longer than the screen scrolls: the selected setting is always
-// drawn, down to the last (the list did not scroll in 0.8.0).
+// drawn, down to the last.
 func TestSettingsScroll(t *testing.T) {
 	s, _ := newSettings(t, "")
 	m := newModel(colorprofile.ASCII, configOf(s))
