@@ -50,7 +50,7 @@ What each type needs:
 | `matrix` | `url` (the homeserver), `room` (`!id:server`) | access token |
 | `smtp` | `host`, `port`, `from`, `to` (one or a list), `user` (optional) | password |
 
-Every channel also takes `ca_file` (a PEM certificate authority, for a server with a private certificate), `insecure_http: true` (allow an `http://` URL) and `min_severity`.
+Every channel also takes `ca_file` (a PEM certificate authority, for a server with a private certificate; like `secret_file`, it must belong to you or root, in directories no one else can write), `insecure_http: true` (allow an `http://` URL) and `min_severity`.
 
 - URLs must be `https://` unless `insecure_http` is set. Certificates are always verified. The proxy environment variables are not used, and redirects are not followed.
 - SMTP uses TLS from the start on port 465. On any other port the server must offer STARTTLS; fstui does not send mail, or a password, unencrypted.

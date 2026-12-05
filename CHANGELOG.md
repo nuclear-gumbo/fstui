@@ -4,6 +4,31 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+A security review of everything up to 0.9.3, its findings fixed. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.
+
+### Security
+
+- A change that mounts (mount, create, clone, rename) is checked again just before it runs for where it will mount: a user with delegated rights could change a mountpoint after the confirmation, so that root mounted their filesystem somewhere else.
+- A line break in a property value or hold tag, which `zpool events` prints as it is, could make fstui read events that never happened, stop sending real ones until the next boot, or read no events at all. Events are now read from where `zpool events -H` says each starts; `fstui check` recovers from an event number recorded by an older version.
+- Another user could hold write mode's lock and keep every fstui out: a lock file left readable by all (as 0.9.3's write mode on a remote host created it) is replaced, or refused with what to do. On a remote host the lock file is created private.
+- A program any user named `zed` made `fstui check` leave kernel events to ZED. Only root's own ZED counts now.
+- SSH sessions to remote hosts forward nothing (no agent, X display or ports) and run no `LocalCommand`, whatever `~/.ssh/config` sets for interactive logins: a remote host's root could use a forwarded agent.
+- A login shell on a remote host that quotes differently (fish) is refused, as the documentation said; `=` at the start of a word is quoted for zsh.
+- Nodes that a remote host's cluster file lists are shown, but connected to only when chosen, and never treated as this machine's own cluster.
+- Text from a remote host (states, scan and unit names, permission and property names) reaches the terminal as text, never as control sequences; so do blank-looking and invisible letters and stacks of combining marks anywhere.
+- A secret is never quoted: a refused notification or heartbeat URL in configuration problems, a token a server echoes back in its error. A backup of `secrets.yaml` is always private.
+- A channel's `ca_file` is read as fstui's own files are: owned by you or root, in directories no one else can write.
+- The audit log is checked on what was opened, not on a path checked a moment before; private state directories are refused under a directory others could write.
+- No core dumps, which could hold a passphrase; passphrases are cleared on every way out of a form or a confirmation.
+- Audit records copied to a remote host's syslog go on `logger`'s input, not its command line, which other users can read.
+- Output from a remote host is bounded where it was not: files read there (4 MiB), streamed history and I/O statistics, the datasets one Tune sample reads. Checks of several hosts no longer add up their delays before this machine's own.
+- The release workflow builds with no write token in reach of the code it runs, with no cache another run wrote, and publishes build provenance for the binary and the source (`gh attestation verify`). The version given to `make` can no longer run commands. The install instructions install only when the checksum matches.
+
+### Changed
+
+- Superuser mode is now called expert mode: `--expert` and `expert:`. The old names still work, with a notice, until 0.10.0; saving in the Config view replaces the old key.
+- Write mode on a remote host needs `ls` there as well (with `flock`, `logger` and `cat`).
+
 ## [0.9.3] - 2026-11-29
 
 Changes on other hosts: write mode over SSH, with the host's own lock and a record in its syslog. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine.

@@ -18,6 +18,12 @@ sha256sum --check --ignore-missing SHA256SUMS &&
   sudo install -m 0755 fstui-$v-linux-amd64 /usr/local/bin/fstui
 ```
 
+The checksum protects the download. That the files were built by this repository's release workflow from the tagged source can be checked too, from 0.9.5 on, with the GitHub CLI:
+
+```sh
+gh attestation verify fstui-$v-linux-amd64 --repo nuclear-gumbo/fstui
+```
+
 ## Go
 
 ```sh
