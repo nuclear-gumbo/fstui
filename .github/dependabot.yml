@@ -37,6 +37,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: demo
     labels: [dependencies]

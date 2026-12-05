@@ -2,8 +2,9 @@
 #
 # A pushed tag vX.Y.Z publishes release X.Y.Z: the static binary, the
 # source with its Go dependencies for offline builds, SHA256SUMS, and the
-# demo image on ghcr.io. CHANGELOG.md must have a dated section for X.Y.Z;
-# its text becomes the release notes.
+# demo image on ghcr.io, with build provenance for the binary and the
+# source. CHANGELOG.md must have a dated section for X.Y.Z; its text
+# becomes the release notes.
 
 name: Release
 
@@ -44,28 +45,39 @@ jobs:
           newest=$(git tag -l 'v[0-9]*' | sort -V | tail -n 1)
           [ "$GITHUB_REF_NAME" = "$newest" ] && echo "latest=true" >> "$GITHUB_OUTPUT" || echo "latest=false" >> "$GITHUB_OUTPUT"
 
-  release:
+  # Builds and checks everything with a read-only token. The binary runs
+  # here (its version check), so here is where a dependency's code would
+  # run: no write token is in reach of it.
+  build:
     needs: decide
     if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
-      packages: write
+      contents: read
     steps:
+      - name: Check the tag
+        run: |
+          echo "$GITHUB_REF_NAME" | grep -Eqx 'v[0-9]+[.][0-9]+[.][0-9]+' ||
+            { echo "::error::$GITHUB_REF_NAME is not vX.Y.Z"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # tags and history, for the previous release
           persist-credentials: false
+      # No cache: a release is built only from modules checked against
+      # go.sum here, never from a cache another run wrote.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
+          cache: false
       - name: Check the version
         run: |
           version=${GITHUB_REF_NAME#v}
           grep -q "^## \[$version\] - [0-9]" CHANGELOG.md ||
             { echo "::error::CHANGELOG.md has no dated section for $version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify the modules
+        run: go mod download && go mod verify
       - name: Build
         run: |
           make build build-demo VERSION="$VERSION"
@@ -99,6 +111,43 @@ jobs:
           GOPROXY=off GOFLAGS="-mod=vendor -trimpath" make build VERSION="$VERSION"
           got=$(bin/fstui --version | head -n 1)
           [ "$got" = "fstui $VERSION" ] || { echo "::error::tarball build says '$got'"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/
+            notes.md
+            bin/fstui-demo
+          retention-days: 1
+          if-no-files-found: error
+
+  # Publishes what build made. Nothing from the repository runs here
+  # except the demo image's Containerfile, which copies the binary and
+  # never runs it.
+  publish:
+    needs: [decide, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+      id-token: write # build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Check the files
+        run: |
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          chmod 0755 bin/fstui-demo
+          (cd dist && sha256sum --check SHA256SUMS)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/fstui-*
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
