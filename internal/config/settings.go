@@ -91,7 +91,7 @@ var registry = []Spec{
 	choiceSpec("notifications.events", "Who sends ZFS kernel events, such as checksum errors: on, fstui; off, nobody; auto, ZED when it is set up to send them, else fstui", []string{"auto", "on", "off"}, func(c *Config) *string { return &c.Notifications.Events }),
 	choiceSpec("notifications.events_min", "The least serious kernel event sent: info, notice, warn or error", SeverityNames, func(c *Config) *string { return &c.Notifications.EventsMin }),
 	stringSpec("notifications.host", "What messages call this system; empty uses its host name", "up to 64 letters, digits, ., - and _", hostName, func(c *Config) *string { return &c.Notifications.Host }),
-	stringSpec("notifications.heartbeat_url", "Requested after every check, so a service outside this host (Healthchecks, an Uptime Kuma push monitor) warns you when the checks stop, as when the host is down; empty sends none", "an https:// URL", heartbeatURL, func(c *Config) *string { return &c.Notifications.HeartbeatURL }),
+	hidden(stringSpec("notifications.heartbeat_url", "Requested after every check, so a service outside this host (Healthchecks, an Uptime Kuma push monitor) warns you when the checks stop, as when the host is down; empty sends none", "an https:// URL", heartbeatURL, func(c *Config) *string { return &c.Notifications.HeartbeatURL })),
 	durationSpec("notifications.attempt_timeout", "A try at sending that takes longer is given up", time.Second, 5*time.Minute, func(c *Config) *time.Duration { return &c.Notifications.AttemptTimeout }),
 	durationSpec("notifications.send_timeout", "All the tries of one message together take no longer than this", 5*time.Second, 30*time.Minute, func(c *Config) *time.Duration { return &c.Notifications.SendTimeout }),
 	intSpec("notifications.retries", "How many more times a message is tried after a network or server error", 0, 10, func(c *Config) *int { return &c.Notifications.Retries }),
@@ -225,4 +225,10 @@ func Paths() []string {
 		out = append(out, p)
 	}
 	return out
+}
+
+// hidden marks s as a secret (Spec.Hidden).
+func hidden(s Spec) Spec {
+	s.Hidden = true
+	return s
 }

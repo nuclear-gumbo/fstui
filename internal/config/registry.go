@@ -47,8 +47,12 @@ type Spec struct {
 	// Restart marks a setting fstui reads once, when it starts: a saved
 	// change applies the next time.
 	Restart bool
-	get     func(*Config) string
-	set     func(*Config, string) error // the value has passed Check
+	// Hidden marks a value that is a secret, such as a heartbeat URL:
+	// problems with it never quote it, since fstui check and watch print
+	// them where others may read them (the journal, cron mail).
+	Hidden bool
+	get    func(*Config) string
+	set    func(*Config, string) error // the value has passed Check
 }
 
 // Check validates a value as written in the file or typed in the view.
@@ -78,7 +82,11 @@ func (s Spec) Check(v string) error {
 			return fmt.Errorf("want one of %q, found %q", s.Choices, v)
 		}
 	case KindString:
-		if !s.Pattern.MatchString(v) {
+		switch {
+		case s.Pattern.MatchString(v):
+		case s.Hidden:
+			return fmt.Errorf("want %s, found something else (not shown: it may be a secret)", s.Want)
+		default:
 			return fmt.Errorf("want %s, found %q", s.Want, v)
 		}
 	}

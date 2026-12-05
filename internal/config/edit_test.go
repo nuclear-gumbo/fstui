@@ -184,3 +184,31 @@ func TestEverySettingRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+// A backup that was readable by others does not keep that mode when it
+// takes the previous file's contents, which may be secrets.
+func TestPromoteBackupIsPrivate(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "secrets.yaml")
+	if err := os.WriteFile(file, []byte("token: old\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(Backup(file), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(Backup(file), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	staged := filepath.Join(dir, "staged")
+	if err := os.WriteFile(staged, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Promote(file, staged, []byte("token: new\n")); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{file, Backup(file)} {
+		if fi, err := os.Stat(f); err != nil || fi.Mode().Perm() != 0o600 {
+			t.Errorf("%s: %v, %v", f, fi.Mode(), err)
+		}
+	}
+}

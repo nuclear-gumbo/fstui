@@ -3,6 +3,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -252,12 +253,17 @@ func recipients(ch *Channel, v *yaml.Node) error {
 // checkURL refuses a URL fstui would not send to: not https://, unless
 // insecure_http allows http://.
 func checkURL(raw string, insecure bool) error {
+	// The URL itself is never quoted: its path or query is often the
+	// channel's token, and problems are printed to the journal.
 	u, err := url.Parse(raw)
+	var ue *url.Error
 	switch {
+	case errors.As(err, &ue):
+		return fmt.Errorf("not a URL: %w", ue.Err)
 	case err != nil:
-		return fmt.Errorf("%w", err)
+		return errors.New("not a URL")
 	case u.Host == "":
-		return fmt.Errorf("no host in %q", raw)
+		return errors.New("no host in the URL")
 	case u.Scheme == "https", u.Scheme == "http" && insecure:
 		return nil
 	case u.Scheme == "http":

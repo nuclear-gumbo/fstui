@@ -166,21 +166,31 @@ func Promote(file, staged string, data []byte) error {
 		return fmt.Errorf("creating %s: %w", dir, err)
 	}
 	// An empty backup records that there was no file before the first
-	// save, so revert can say so.
-	if err := os.WriteFile(Backup(file), old, 0o600); err != nil {
+	// save, so revert can say so. It is a new file, as the file itself
+	// is: an existing backup readable by others must not take secrets.
+	if err := replaceWith(Backup(file), old); err != nil {
 		return fmt.Errorf("keeping a backup of %s: %w", file, err)
 	}
-	f, err := os.CreateTemp(dir, "."+filepath.Base(file)+".new-*")
-	if err != nil {
+	if err := replaceWith(file, data); err != nil {
 		return fmt.Errorf("replacing %s: %w", file, err)
 	}
-	if err := writeAll(f, data); err != nil {
-		return errors.Join(fmt.Errorf("replacing %s: %w", file, err), os.Remove(f.Name()))
-	}
-	if err := os.Rename(f.Name(), file); err != nil {
-		return errors.Join(fmt.Errorf("replacing %s: %w", file, err), os.Remove(f.Name()))
-	}
 	return Discard(staged)
+}
+
+// replaceWith writes data to a new file readable by its owner only,
+// beside path, and renames it over path.
+func replaceWith(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".new-*")
+	if err != nil {
+		return err //nolint:wrapcheck // the callers say which file
+	}
+	if err := writeAll(f, data); err != nil {
+		return errors.Join(err, os.Remove(f.Name()))
+	}
+	if err := os.Rename(f.Name(), path); err != nil {
+		return errors.Join(err, os.Remove(f.Name()))
+	}
+	return nil
 }
 
 // Discard removes a staged file the user did not confirm.

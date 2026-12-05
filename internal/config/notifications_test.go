@@ -148,3 +148,23 @@ func loadYAML(t *testing.T, content string) (Config, []Problem) {
 	dir := t.TempDir()
 	return testTrust(dir).load([]string{write(t, dir, "config.yaml", content)})
 }
+
+// A URL that is refused is never quoted in the problem: its path or
+// query is often the token, and problems go to the journal.
+func TestRefusedURLsAreNotQuoted(t *testing.T) {
+	for _, doc := range []string{
+		"notifications:\n  heartbeat_url: http://kuma.lan:3001/api/push/SECRETTOKEN\n",
+		"notifications:\n  channels:\n    - {name: n, type: ntfy, url: \"https://ntfy.example/SECRETTOKEN\\x7f\"}\n",
+		"notifications:\n  channels:\n    - {name: n, type: webhook, url: \"https:///SECRETTOKEN\"}\n",
+	} {
+		_, ps := loadYAML(t, doc)
+		if len(ps) == 0 {
+			t.Errorf("accepted %q", doc)
+		}
+		for _, p := range ps {
+			if strings.Contains(p.Msg, "SECRETTOKEN") {
+				t.Errorf("the token is in %q", p.Msg)
+			}
+		}
+	}
+}
