@@ -37,6 +37,10 @@ type OpenModalMsg struct{ Modal Modal }
 // ModeMsg changes the mode word in the status bar, e.g. "WRITE".
 type ModeMsg struct{ Mode string }
 
+// Wiper is implemented by modals that may hold a passphrase: Wipe clears
+// it when another modal takes the window's place.
+type Wiper interface{ Wipe() }
+
 // Watcher is implemented by Actions whose mode can change without a
 // key: write mode on another host ends when the connection holding its
 // lock does. Watch returns a command that waits for the next change.

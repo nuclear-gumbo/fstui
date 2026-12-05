@@ -347,6 +347,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case OpenModalMsg:
+		if m.modal != nil && m.modal.Busy() {
+			// A change is running: its window stays, or its result and
+			// audit would be lost. The plan reports what stopped it.
+			return m, nil
+		}
+		if w, ok := m.modal.(Wiper); ok {
+			w.Wipe()
+		}
 		m.modal = msg.Modal
 		return m, nil
 	case SwitchHostMsg:

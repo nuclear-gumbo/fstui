@@ -334,3 +334,8 @@ func minTime(a, b time.Time) time.Time {
 	}
 	return b
 }
+
+// Wipe implements ui.Wiper: a confirmation closed by another window
+// drops its passphrase, as one closed with esc does. It is never called
+// while the plan runs (ui keeps a busy window).
+func (c *Confirm) Wipe() { clear(c.plan.Stdin) }

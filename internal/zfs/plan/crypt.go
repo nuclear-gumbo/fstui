@@ -128,6 +128,7 @@ func (b Builder) KeyLoad(ctx context.Context, ds string, secret []byte) (*mutate
 	}
 	names, facts, err := b.sharing(ctx, ds)
 	if err != nil {
+		clear(p.Stdin)
 		return nil, err
 	}
 	for _, n := range names {
@@ -137,7 +138,16 @@ func (b Builder) KeyLoad(ctx context.Context, ds string, secret []byte) (*mutate
 			affects(p, "mounts "+n+" at "+f["mountpoint"])
 		}
 	}
-	return p, b.watchKey(ctx, p, ds)
+	return p, clearOnError(p, b.watchKey(ctx, p, ds))
+}
+
+// clearOnError clears p's passphrase when err means p is not used: a
+// plan returned with an error is dropped, and its copy with it.
+func clearOnError(p *mutate.Plan, err error) error {
+	if err != nil {
+		clear(p.Stdin)
+	}
+	return err
 }
 
 // KeyUnload plans unmounting every filesystem that uses the key, deepest
@@ -190,7 +200,7 @@ func (b Builder) KeyChange(ctx context.Context, ds string, secret []byte) (*muta
 	blockIf(p, c.status != "available", "the key of "+show(ds)+" must be loaded to change it")
 	affects(p, "the data is not re-encrypted; only the key that protects it changes")
 	p.Irreversible = []string{"The old passphrase stops working. Without the new one the data cannot be read."}
-	return p, b.watchKey(ctx, p, ds)
+	return p, clearOnError(p, b.watchKey(ctx, p, ds))
 }
 
 // watchKey fingerprints the dataset and its key status.

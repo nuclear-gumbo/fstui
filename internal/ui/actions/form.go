@@ -185,6 +185,9 @@ func (f *Form) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 		}
 		f.busy = false
 		if msg.err != nil {
+			if msg.plan != nil {
+				clear(msg.plan.Stdin) // a plan that came with an error is dropped
+			}
 			f.err = msg.err.Error()
 			return f, nil
 		}
@@ -345,3 +348,6 @@ func (f *Form) secretKey(msg tea.KeyPressMsg) {
 // Typing implements ui.Typing: a text or passphrase field has focus, so
 // pasted text goes to it.
 func (f *Form) Typing() bool { return len(f.fields) > 0 && !f.fields[f.focus].Switch }
+
+// Wipe implements ui.Wiper.
+func (f *Form) Wipe() { f.wipe() }
