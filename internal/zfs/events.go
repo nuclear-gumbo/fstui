@@ -21,70 +21,116 @@ import (
 // user, as it always does.
 var ErrEventsNeedRoot = errors.New("zpool events needs root")
 
-// Events reads every event the kernel still holds, oldest first, with
-// zpool events -H -v. Polled, not followed: follow mode gives no usable
-// output through a pipe on 2.3.9. dropped is how many events the kernel
-// reported losing while they were read.
+// Events reads every event the kernel still holds, oldest first: zpool
+// events -H -v for the payloads, then zpool events -H for where each
+// event starts (see ParseEvents). Polled, not followed: follow mode
+// gives no usable output through a pipe on 2.3.9. dropped is how many
+// events the kernel reported losing while they were read.
 func (r *Reader) Events(ctx context.Context) (evs []events.Event, dropped int, err error) {
-	res, err := r.run.Read(ctx, execute.Argv{Tool: execute.Zpool, Options: []string{"events", "-H", "-v"}})
-	var ce *execute.CommandError
-	if errors.As(err, &ce) && strings.Contains(ce.Stderr.Raw(), "permission denied") {
-		return nil, 0, ErrEventsNeedRoot
-	}
+	verbose, err := r.readEvents(ctx, "-H", "-v")
 	if err != nil {
-		return nil, 0, fmt.Errorf("reading pool events: %w", err)
+		return nil, 0, err
 	}
-	return ParseEvents(res.Stdout)
+	short, err := r.readEvents(ctx, "-H")
+	if err != nil {
+		return nil, 0, err
+	}
+	return ParseEvents(verbose, short)
 }
 
-// ParseEvents parses zpool events -H -v: per event a line "<local
-// time>\t<class>", then the payload as indented "name = value" lines,
-// then a blank line. Nested payloads ("(embedded nvlist)" ... "(end
-// name)") are skipped; the top-level fields carry what fstui shows.
-func ParseEvents(data []byte) (evs []events.Event, dropped int, err error) {
+func (r *Reader) readEvents(ctx context.Context, opts ...string) ([]byte, error) {
+	res, err := r.run.Read(ctx, execute.Argv{Tool: execute.Zpool, Options: append([]string{"events"}, opts...)})
+	var ce *execute.CommandError
+	if errors.As(err, &ce) && strings.Contains(ce.Stderr.Raw(), "permission denied") {
+		return nil, ErrEventsNeedRoot
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading pool events: %w", err)
+	}
+	return res.Stdout, nil
+}
+
+// ParseEvents parses zpool events -H -v (verbose): per event a line
+// "<local time>\t<class>", then the payload as indented "name = value"
+// lines, then a blank line. Nested payloads ("(embedded nvlist)" ...
+// "(end name)") are skipped; the top-level fields carry what fstui shows.
+//
+// zpool prints string values raw, so a user property or hold tag with a
+// line break, logged in a history event, can print lines that look like
+// further events. short, zpool events -H read after verbose, says where
+// the real events start: one "<time>\t<class>" line each, no payload, the
+// time to the nanosecond, which zpool events shows only to root. A line
+// of verbose starts an event only if it is the next line of short; any
+// other line belongs to the event before it. Older events the kernel
+// dropped between the two reads come first in verbose and are left out.
+// Every event ends with its time and eid (zfs_zevent_post adds them
+// last), so the last of each in an event's lines are the kernel's.
+func ParseEvents(verbose, short []byte) (evs []events.Event, dropped int, err error) {
+	starts, dropped, err := eventStarts(short)
+	if err != nil {
+		return nil, 0, err
+	}
 	var p eventParser
-	sc := bufio.NewScanner(bytes.NewReader(data))
+	sc := bufio.NewScanner(bytes.NewReader(verbose))
 	sc.Buffer(make([]byte, 0, 64<<10), 1<<20)
 	for sc.Scan() {
-		if err := p.line(sc.Text()); err != nil {
-			return nil, 0, err
+		line := sc.Text()
+		if len(starts) > 0 && line == starts[0] {
+			p.finish()
+			p.start(line)
+			starts = starts[1:]
+			continue
 		}
+		p.line(line)
 	}
 	if err := sc.Err(); err != nil {
 		return nil, 0, fmt.Errorf("zpool events: %w", err)
 	}
-	if err := p.finish(); err != nil {
-		return nil, 0, err
+	p.finish()
+	return p.evs, dropped, nil
+}
+
+// eventStarts reads zpool events -H: the line each event starts with in
+// the verbose output, and how many events the kernel dropped.
+func eventStarts(short []byte) ([]string, int, error) {
+	var starts []string
+	dropped := 0
+	for line := range strings.Lines(string(short)) {
+		line = strings.TrimRight(line, "\n")
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case trimmed == "":
+		case strings.HasPrefix(line, "dropped ") && strings.HasSuffix(trimmed, " events"):
+			n, err := strconv.Atoi(strings.Fields(trimmed)[1])
+			if err != nil {
+				return nil, 0, fmt.Errorf("zpool events: %q: %w", trimmed, err)
+			}
+			dropped += n
+		case strings.Contains(line, "\t"):
+			starts = append(starts, line)
+		default:
+			return nil, 0, fmt.Errorf("zpool events: unexpected line %q", termtext.New(line).Display())
+		}
 	}
-	return p.evs, p.dropped, nil
+	return starts, dropped, nil
 }
 
 type eventParser struct {
-	evs     []events.Event
-	dropped int
-	cur     *events.Event
-	depth   int // inside nested payloads
+	evs   []events.Event
+	cur   *events.Event
+	depth int // inside nested payloads
 }
 
-func (p *eventParser) line(line string) error {
+// line takes one payload line of the current event. Lines that are not
+// fields, such as the rest of a value with a line break, are skipped.
+func (p *eventParser) line(line string) {
 	trimmed := strings.TrimSpace(line)
 	switch {
-	case trimmed == "":
-		return p.finish()
-	case strings.HasPrefix(line, "dropped ") && strings.HasSuffix(trimmed, " events"):
-		n, err := strconv.Atoi(strings.Fields(trimmed)[1])
-		if err != nil {
-			return fmt.Errorf("zpool events: %q: %w", trimmed, err)
-		}
-		p.dropped += n
-		return nil
-	case !strings.HasPrefix(line, " "):
-		return p.start(line)
-	case p.cur == nil:
-		return fmt.Errorf("zpool events: payload before an event: %q", termtext.New(line).Display())
+	case p.cur == nil, trimmed == "", !strings.HasPrefix(line, " "):
+		return
 	case strings.HasPrefix(trimmed, "(end "):
-		p.depth--
-		return nil
+		p.depth = max(p.depth-1, 0)
+		return
 	}
 	name, value, ok := strings.Cut(trimmed, " = ")
 	if !ok {
@@ -92,69 +138,64 @@ func (p *eventParser) line(line string) error {
 	}
 	if strings.HasPrefix(value, "(embedded nvlist)") || strings.HasPrefix(value, "(array of embedded nvlists)") {
 		p.depth++
-		return nil
+		return
 	}
-	if p.depth > 0 {
-		return nil
+	if p.depth == 0 {
+		setField(p.cur, name, value)
 	}
-	return setField(p.cur, name, value)
 }
 
 // start begins an event at its "<time>\t<class>" line.
-func (p *eventParser) start(line string) error {
-	if err := p.finish(); err != nil {
-		return err
-	}
-	_, class, ok := strings.Cut(line, "\t")
-	if !ok {
-		return fmt.Errorf("zpool events: unexpected line %q", termtext.New(line).Display())
-	}
+func (p *eventParser) start(line string) {
+	_, class, _ := strings.Cut(line, "\t")
 	p.cur, p.depth = &events.Event{Backend: "zfs", Class: termtext.New(class)}, 0
-	return nil
 }
 
-func (p *eventParser) finish() error {
+// finish keeps the current event if the kernel's eid and time were read.
+func (p *eventParser) finish() {
 	e := p.cur
-	if e == nil {
-		return nil
-	}
-	if e.ID == 0 || e.Time.IsZero() {
-		return fmt.Errorf("zpool events: event %s has no eid or time", e.Class.Display())
+	p.cur = nil
+	if e == nil || e.ID == 0 || e.Time.IsZero() {
+		return
 	}
 	describe(e)
-	p.evs, p.cur = append(p.evs, *e), nil
-	return nil
+	p.evs = append(p.evs, *e)
 }
 
 // setField records one top-level payload field, and the ones fstui
-// shows in columns.
-func setField(e *events.Event, name, raw string) error {
+// shows in columns. A later field of the same name wins; a value that
+// does not parse is kept in Detail only.
+func setField(e *events.Event, name, raw string) {
 	value := payloadValue(raw)
 	e.Detail = append(e.Detail, events.Field{Name: name, Value: termtext.New(value)})
 	switch name {
 	case "eid":
-		n, err := strconv.ParseUint(value, 0, 64)
-		if err != nil {
-			return fmt.Errorf("zpool events: eid %q: %w", value, err)
+		if n, err := strconv.ParseUint(value, 0, 64); err == nil {
+			e.ID = n
 		}
-		e.ID = n
 	case "time":
-		parts := strings.Fields(value)
-		if len(parts) != 2 {
-			return fmt.Errorf("zpool events: time %q", value)
+		if t, ok := eventTime(value); ok {
+			e.Time = t
 		}
-		sec, err1 := strconv.ParseInt(parts[0], 0, 64)
-		nsec, err2 := strconv.ParseInt(parts[1], 0, 64)
-		if err := errors.Join(err1, err2); err != nil {
-			return fmt.Errorf("zpool events: time %q: %w", value, err)
-		}
-		e.Time = time.Unix(sec, nsec)
 	case "pool":
 		e.Source = termtext.New(value)
 	case "vdev_path":
 		e.Device = termtext.New(value)
 	}
-	return nil
+}
+
+// eventTime reads "0x<seconds> 0x<nanoseconds>".
+func eventTime(value string) (time.Time, bool) {
+	parts := strings.Fields(value)
+	if len(parts) != 2 {
+		return time.Time{}, false
+	}
+	sec, err1 := strconv.ParseInt(parts[0], 0, 64)
+	nsec, err2 := strconv.ParseInt(parts[1], 0, 64)
+	if err1 != nil || err2 != nil {
+		return time.Time{}, false
+	}
+	return time.Unix(sec, nsec), true
 }
 
 // payloadValue unquotes a string value and drops the number zpool prints

@@ -15,7 +15,7 @@ import (
 )
 
 func TestParseEvents(t *testing.T) {
-	evs, dropped, err := ParseEvents(golden(t, "events", "induced-v.txt"))
+	evs, dropped, err := ParseEvents(golden(t, "events", "induced-v.txt"), golden(t, "events", "induced-h.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,8 +78,7 @@ func checkInducedEvent(t *testing.T, e events.Event) {
 }
 
 func TestParseEventsEdges(t *testing.T) {
-	in := "dropped 221 events\n" +
-		"Nov 14 2026 10:00:00.000000000\tsysevent.fs.zfs.made_up\n" +
+	in := "Nov 14 2026 10:00:00.000000000\tsysevent.fs.zfs.made_up\n" +
 		"        class = \"sysevent.fs.zfs.made_up\"\n" +
 		"        detector = (embedded nvlist)\n" +
 		"                pool = 0x1\n" +
@@ -87,7 +86,7 @@ func TestParseEventsEdges(t *testing.T) {
 		"        pool = \"tank\"\n" +
 		"        time = 0x10 0x0 \n" +
 		"        eid = 0x7\n\n"
-	evs, dropped, err := ParseEvents([]byte(in))
+	evs, dropped, err := ParseEvents([]byte(in), []byte("dropped 221 events\nNov 14 2026 10:00:00.000000000\tsysevent.fs.zfs.made_up\n"))
 	if err != nil || dropped != 221 || len(evs) != 1 {
 		t.Fatalf("%v, %d dropped, %d events", err, dropped, len(evs))
 	}
@@ -97,8 +96,9 @@ func TestParseEventsEdges(t *testing.T) {
 	if e.Source.Raw() != "tank" || e.Severity != events.Notice || e.Summary.Raw() != "made_up" || e.ID != 7 {
 		t.Errorf("%+v", e)
 	}
-	if _, _, err := ParseEvents([]byte("Nov 14 2026 10:00:00.0\tsysevent.fs.zfs.x\n        pool = \"t\"\n\n")); err == nil {
-		t.Error("an event without eid and time was accepted")
+	start := "Nov 14 2026 10:00:00.0\tsysevent.fs.zfs.x"
+	if evs, _, err := ParseEvents([]byte(start+"\n        pool = \"t\"\n\n"), []byte(start+"\n")); err != nil || len(evs) != 0 {
+		t.Errorf("an event without eid and time: %d events, %v", len(evs), err)
 	}
 }
 
@@ -117,5 +117,41 @@ func TestEventsNeedRoot(t *testing.T) {
 	_, _, err := NewReader(refusingCommands{}).Events(context.Background())
 	if !errors.Is(err, ErrEventsNeedRoot) {
 		t.Errorf("err = %v, want ErrEventsNeedRoot", err)
+	}
+}
+
+// A user who may set a property or a hold tag puts line breaks in it;
+// zpool prints it raw inside a history event. Lines that look like
+// events, an eid far ahead, or lines that are not fields change nothing:
+// only the starts zpool events -H lists begin events, and each event's
+// last eid and time are the kernel's.
+func TestParseEventsForged(t *testing.T) {
+	real1 := "Dec  1 2026 10:00:00.111111111\tsysevent.fs.zfs.history_event"
+	real2 := "Dec  1 2026 10:00:01.222222222\tereport.fs.zfs.checksum"
+	forged := "x\n\nDec  1 2026 10:00:00.5\tereport.fs.zfs.checksum\n" +
+		"        pool = \"rpool\"\n        eid = 0xffffffffffffff00\n        time = 0x1 0x0\n\nnot a field\n"
+	verbose := real1 + "\n" +
+		"        class = \"sysevent.fs.zfs.history_event\"\n" +
+		"        pool = \"tank\"\n" +
+		"        history_internal_str = \"user:x=" + forged + "\"\n" +
+		"        history_txg = 0x5\n" +
+		"        time = 0x692d6680 0x69f6bc7\n" +
+		"        eid = 0x21\n\n" +
+		real2 + "\n" +
+		"        pool = \"tank\"\n" +
+		"        time = 0x692d6681 0xd3ed78e\n" +
+		"        eid = 0x22\n\n"
+	evs, _, err := ParseEvents([]byte(verbose), []byte(real1+"\n"+real2+"\n"))
+	if err != nil || len(evs) != 2 {
+		t.Fatalf("%d events, %v", len(evs), err)
+	}
+	if evs[0].ID != 0x21 || evs[1].ID != 0x22 || evs[1].Source.Raw() != "tank" || evs[0].Time.Unix() != 0x692d6680 {
+		t.Errorf("events %+v", evs)
+	}
+	// An older event dropped between the two reads is left out.
+	old := "Dec  1 2026 09:59:59.000000001\tsysevent.fs.zfs.config_sync\n        time = 0x1 0x1\n        eid = 0x20\n\n"
+	evs, _, err = ParseEvents([]byte(old+verbose), []byte(real1+"\n"+real2+"\n"))
+	if err != nil || len(evs) != 2 || evs[0].ID != 0x21 {
+		t.Errorf("with a dropped event first: %d events, %v", len(evs), err)
 	}
 }

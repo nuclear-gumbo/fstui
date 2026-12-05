@@ -48,6 +48,9 @@ func (r *recorded) Read(_ context.Context, a execute.Argv) (execute.Result, erro
 		string(execute.Zpool) + " events": {"events", "induced-v.txt"},
 	}
 	f, ok := files[cmd]
+	if cmd == string(execute.Zpool)+" events" && len(a.Options) == 2 { // events -H: the starts only
+		f = []string{"events", "induced-h.txt"}
+	}
 	if !ok {
 		r.t.Fatalf("unexpected command %q", cmd)
 	}

@@ -51,7 +51,7 @@ func FuzzTextParsers(f *testing.F) {
 		_, _ = ParseDestroyDryRun(b)
 		_, _, _ = ParseDiff(b)
 		_, _ = ParseAllow(b)
-		_, _, _ = ParseEvents(b)
+		_, _, _ = ParseEvents(b, b)
 		_, _ = ParseVersionText(b)
 		_, _ = ParseSendEstimate(b)
 		_, _ = ParseImportable(b)

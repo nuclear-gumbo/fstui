@@ -29,7 +29,11 @@ func capturedEvents(t *testing.T) []events.Event {
 	if err != nil {
 		t.Fatal(err)
 	}
-	evs, _, err := zfs.ParseEvents(b)
+	h, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "zfs", "2.3.9", "events", "induced-h.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	evs, _, err := zfs.ParseEvents(b, h)
 	if err != nil {
 		t.Fatal(err)
 	}

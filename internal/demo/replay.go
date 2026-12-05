@@ -187,6 +187,8 @@ func (c *Commands) answer(a execute.Argv) ([]byte, error) {
 		return res.Stdout, err
 	case cmd == "zpool events -H -v":
 		return c.file("events", "induced-v.txt")
+	case cmd == "zpool events -H":
+		return c.file("events", "induced-h.txt")
 	case cmd == "zpool history -i" && len(a.Operands) == 1:
 		for _, p := range pools {
 			if p.name == a.Operands[0] {
