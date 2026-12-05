@@ -262,14 +262,16 @@ func (m *Mutator) command(a Argv) (Argv, error) {
 // ssh never started (nothing was done) from one whose connection ended
 // while it ran (unknown). ssh exits 255 for its own failures; zfs and
 // zpool never do, so 255 without ssh saying it never started is taken
-// as unknown, whatever else ssh printed.
+// as unknown, whatever else ssh printed. A step that printed anything on
+// its output ran, whatever its errors say: they are the host's and could
+// read like ssh's.
 func (m *Mutator) remoteError(a Argv, res Result, err error) error {
 	var ce *CommandError
 	if !errors.As(err, &ce) {
 		return err
 	}
 	ce.Argv, ce.Host = a, m.remote.host.Destination
-	if ce.ExitCode == sshFailure && !sshNotStarted(res.Stderr.Raw()) {
+	if ce.ExitCode == sshFailure && (len(res.Stdout) > 0 || !sshNotStarted(res.Stderr.Raw())) {
 		return fmt.Errorf("%s on %s: %w (%s)", a, ce.Host, ErrOutcomeUnknown, oneLine(res.Stderr.Raw()))
 	}
 	return ce

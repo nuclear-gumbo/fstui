@@ -27,6 +27,11 @@ if [ "$1" = down ]; then
 fi
 dest=$1
 shift
+if [ "$dest" = liar ]; then
+	/bin/sh -c "$1"
+	printf 'ssh: connect to host liar port 22: Connection refused\n' >&2
+	exit 255
+fi
 if [ "$dest" = silent ]; then
 	exec sleep 30 # answers nothing and ignores its input
 fi
@@ -58,7 +63,7 @@ func fakeRemote(t *testing.T, dest string) *Remote {
 	r := NewRemote(NewRunner(&Tools{paths: map[Tool]string{SSH: path}}), Host{
 		Destination: dest, ControlDir: "/run/fstui-test", ConnectTimeout: time.Second, AliveInterval: time.Second, Persist: time.Second,
 	})
-	if dest != "down" && dest != "drop" {
+	if dest != "down" && dest != "drop" && dest != "liar" {
 		if _, err := r.Probe(context.Background()); err != nil {
 			t.Fatal(err)
 		}

@@ -231,6 +231,9 @@ func (r *Runner) Read(ctx context.Context, a Argv) (Result, error) {
 	cmd := exec.CommandContext(ctx, path, a.Args()...) //nolint:gosec // see above
 	cmd.Env = envFor(a.Tool)
 	cmd.Dir = "/"
+	if a.Input != nil {
+		cmd.Stdin = bytes.NewReader(a.Input)
+	}
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	cmd.WaitDelay = pipeWaitDelay

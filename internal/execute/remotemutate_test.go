@@ -102,3 +102,15 @@ func TestMutateStopsWhenModeEnds(t *testing.T) {
 		t.Errorf("report %+v", rep)
 	}
 }
+
+// A step that printed output ran, even if its errors then read like
+// ssh's "never connected": the outcome is unknown, not "not run".
+func TestRemoteMutateOutputMeansStarted(t *testing.T) {
+	r := fakeRemote(t, "liar")
+	r.host.Paths = map[Tool]string{ZFS: "/usr/bin/printf", RemoteEnv: "/usr/bin/env"}
+	var rec events
+	rep := NewRemoteMutator(r, writeMode(), &rec).Mutate(PlanRef{ID: 1}, []Argv{{Tool: ZFS, Options: []string{"made"}}}, nil)
+	if !errors.Is(rep.Err, ErrOutcomeUnknown) {
+		t.Errorf("report %+v", rep)
+	}
+}

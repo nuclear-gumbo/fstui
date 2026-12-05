@@ -143,11 +143,13 @@ func (l *RemoteLock) Lost() <-chan struct{} { return l.done }
 const syslogTimeout = 10 * time.Second
 
 // Syslog copies an audit record to the host's syslog, as a local fstui
-// copies its own: tag fstui, priority authpriv.notice.
+// copies its own: tag fstui, priority authpriv.notice. The record goes on
+// logger's input, not its command line, which any user here could read
+// in ssh's /proc/PID/cmdline (and any user there in logger's).
 func (r *Remote) Syslog(line string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), syslogTimeout)
 	defer cancel()
-	_, err := r.Read(ctx, Argv{Tool: Logger, Options: []string{"-t", "fstui", "-p", "authpriv.notice"}, Operands: []string{line}})
+	_, err := r.Read(ctx, Argv{Tool: Logger, Options: []string{"-t", "fstui", "-p", "authpriv.notice"}, Input: []byte(line + "\n")})
 	return err
 }
 
