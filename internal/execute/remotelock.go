@@ -12,6 +12,7 @@ import (
 	"io"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -42,8 +43,11 @@ type RemoteLock struct {
 // connection that ends releases the lock on the host too: Lost says so.
 func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 	// logger too: write mode there copies every record to its syslog.
-	if err := (Probe{Paths: r.host.Paths}).Require(Flock, Logger, Cat); err != nil {
+	if err := (Probe{Paths: r.host.Paths}).Require(Flock, Logger, Cat, Ls); err != nil {
 		return nil, fmt.Errorf("write mode on %s needs %w", r.host.Destination, err)
+	}
+	if err := r.privateLockFile(ctx, path); err != nil {
+		return nil, err
 	}
 	cat := r.host.Paths[Cat]
 	w, err := r.host.Wrap(Argv{Tool: Flock, Options: []string{"-n", "-E", strconv.Itoa(lockConflict), path, cat}})
@@ -72,6 +76,12 @@ func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("the lock on %s: %w", r.host.Destination, err)
 	}
+	return r.lockAnswer(ctx, cmd, stdin, stdout, &stderr)
+}
+
+// lockAnswer waits for the session started as cmd to say the lock is
+// held, or to end; the context bounds both.
+func (r *Remote) lockAnswer(ctx context.Context, cmd *exec.Cmd, stdin io.WriteCloser, stdout io.Reader, stderr *limitedBuffer) (*RemoteLock, error) {
 	l := &RemoteLock{stdin: stdin, done: make(chan struct{})}
 	held := make(chan bool, 1)
 	go func() {
@@ -95,14 +105,23 @@ func (r *Remote) Lock(ctx context.Context, path string) (*RemoteLock, error) {
 			return l, nil
 		}
 	case <-ctx.Done():
-		l.Release()
+		_ = cmd.Process.Kill() // whatever it held ends with the connection
 		return nil, fmt.Errorf("the lock on %s: %w", r.host.Destination, ctx.Err())
 	}
 	l.Release() // a session that said something else may still hold it
-	<-l.done
+	select {
+	case <-l.done:
+	case <-ctx.Done():
+		_ = cmd.Process.Kill() // ssh: the host's side ends with the connection
+		<-l.done
+		return nil, fmt.Errorf("%s did not confirm the lock: %w", r.host.Destination, ctx.Err())
+	}
 	code := cmd.ProcessState.ExitCode()
 	if code == lockConflict {
 		return nil, fmt.Errorf("%s: %w", r.host.Destination, ErrRemoteLockHeld)
+	}
+	if code == 0 {
+		return nil, fmt.Errorf("%s did not confirm the lock: %w", r.host.Destination, ErrProbeOutput)
 	}
 	return nil, &CommandError{Argv: Argv{Tool: Flock}, Host: r.host.Destination, ExitCode: code, Stderr: termtext.New(stderr.String())}
 }
@@ -130,4 +149,49 @@ func (r *Remote) Syslog(line string) error {
 	defer cancel()
 	_, err := r.Read(ctx, Argv{Tool: Logger, Options: []string{"-t", "fstui", "-p", "authpriv.notice"}, Operands: []string{line}})
 	return err
+}
+
+// ErrLockOpenToOthers is returned for a lock file on a host that others
+// there can open: any of them could hold it and keep every fstui out.
+var ErrLockOpenToOthers = errors.New("other users there can open it, so any of them could hold it; remove it when no fstui is in write mode")
+
+// privateLockFile makes sure the lock file at path is a regular file of
+// the login's that no one else can open, before flock uses it: flock(1)
+// would create it with the login's umask, readable by all. The file is
+// created with a private umask by the shell itself (no tool runs), then
+// checked with ls.
+func (r *Remote) privateLockFile(ctx context.Context, path string) error {
+	a, err := r.host.script(lockFileScript(path))
+	if err != nil {
+		return err
+	}
+	if _, err := r.run.Read(ctx, a); err != nil {
+		return r.named(Argv{Tool: SSH}, err)
+	}
+	res, err := r.Read(ctx, Argv{Tool: Ls, Options: []string{"-ldn"}, Operands: []string{path}})
+	if err != nil {
+		return err
+	}
+	// The last line: a login's start files may print before it.
+	out := strings.TrimSpace(string(res.Stdout))
+	e, _, ok := parseLs(out[strings.LastIndexByte(out, '\n')+1:])
+	if !ok {
+		return fmt.Errorf("%s: %w: %q", r.host.Destination, ErrProbeOutput, res.Stdout)
+	}
+	if !e.private(r.uid) {
+		return fmt.Errorf("%s on %s (%s): %w", path, r.host.Destination, e.mode, ErrLockOpenToOthers)
+	}
+	return nil
+}
+
+// lockFileScript creates path, if missing, readable by its owner only.
+// ">>" opens without truncating, so a lock held by another fstui is
+// untouched.
+func lockFileScript(path string) string { return "umask 077 && : >> " + shellQuote(path) }
+
+// private reports whether e is a regular file of uid that no one else
+// can open, with no ACL.
+func (e lsEntry) private(uid int) bool {
+	const modeLen = 10
+	return e.mode[0] == '-' && e.uid == uid && e.mode[4:modeLen] == "------" && (len(e.mode) == modeLen || e.mode[modeLen:] == ".")
 }

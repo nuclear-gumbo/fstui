@@ -82,14 +82,18 @@ var probeScript = func() string {
 	}, "; ")
 }()
 
-// ProbeArgv is the probe for the host: the only command fstui sends
-// that is not one tool's argv, and a constant.
-func (h Host) ProbeArgv() (Argv, error) {
+// ProbeArgv is the probe for the host: with the lock file's creation
+// (lockFileScript), the only commands fstui sends that are not one
+// tool's argv, both built from constants and quoted paths.
+func (h Host) ProbeArgv() (Argv, error) { return h.script(probeScript) }
+
+// script is ssh running s in the login shell of the host.
+func (h Host) script(s string) (Argv, error) {
 	opts, err := h.options()
 	if err != nil {
 		return Argv{}, err
 	}
-	return Argv{Tool: SSH, Options: opts, Operands: []string{h.Destination, probeScript}}, nil
+	return Argv{Tool: SSH, Options: opts, Operands: []string{h.Destination, s}}, nil
 }
 
 // ParseProbe reads the probe's output. It fails when the shell changed

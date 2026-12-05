@@ -15,6 +15,7 @@ import (
 type Remote struct {
 	run  *Runner
 	host Host
+	uid  int // the login's, from the probe
 }
 
 // NewRemote binds run to h. Probe must succeed before anything else is
@@ -39,7 +40,7 @@ func (r *Remote) Probe(ctx context.Context) (Probe, error) {
 	if err != nil {
 		return Probe{}, fmt.Errorf("%s: %w", r.host.Destination, err)
 	}
-	r.host.Paths = p.Paths
+	r.host.Paths, r.uid = p.Paths, p.UID
 	return p, nil
 }
 

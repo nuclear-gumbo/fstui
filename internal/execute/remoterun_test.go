@@ -27,6 +27,9 @@ if [ "$1" = down ]; then
 fi
 dest=$1
 shift
+if [ "$dest" = silent ]; then
+	exec sleep 30 # answers nothing and ignores its input
+fi
 if [ "$dest" = noisy ]; then
 	printf 'Welcome to a login whose start files talk\n'
 fi
