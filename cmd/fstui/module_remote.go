@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/spf13/pflag"
@@ -283,18 +284,28 @@ func hostsNotice(config.Config) string { return "" }
 // once, as that host's problem, and cleared when it is back.
 func remoteRuns(local check.Run, hosts []config.Host) ([]check.Run, []string) {
 	cfg := local.Config
-	var runs []check.Run
-	for _, h := range hosts {
+	runs := make([]check.Run, len(hosts))
+	rems := make([]*execute.Remote, len(hosts))
+	for i, h := range hosts {
 		rem, err := connect(cfg, execute.Host{Destination: h.Destination, IdentityFile: cfg.KeyFor(h)})
 		if err != nil {
 			return nil, []string{"not checking other hosts: " + err.Error()}
 		}
-		r := local
-		r.Host = h.Name
-		r.StateDir = filepath.Join(local.StateDir, "hosts", h.Name)
-		r.Source, r.Boot, r.ZED = hostSource(cfg, rem)
-		runs = append(runs, r)
+		rems[i] = rem
 	}
+	// All at once: a slow or unreachable host holds up this machine's
+	// own check by its own timeout, not by every host's in turn.
+	var wg sync.WaitGroup
+	for i, h := range hosts {
+		wg.Go(func() {
+			r := local
+			r.Host = h.Name
+			r.StateDir = filepath.Join(local.StateDir, "hosts", h.Name)
+			r.Source, r.Boot, r.ZED = hostSource(cfg, rems[i])
+			runs[i] = r
+		})
+	}
+	wg.Wait()
 	return runs, nil
 }
 
