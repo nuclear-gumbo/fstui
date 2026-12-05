@@ -121,3 +121,19 @@ func TestFirstLine(t *testing.T) {
 		}
 	}
 }
+
+// Characters that look blank or are invisible are escaped, and so is a
+// stack of combining marks past two; ordinary accents stay.
+func TestInvisibleAndStacked(t *testing.T) {
+	for _, r := range []rune{'\u3164', '\u115f', '\u1160', '\uffa0', '\u2800', '\u034f', '\ufe0f', '\U000E0100', '\u17b4'} {
+		if d := New("a" + string(r) + "b").Display(); d == "a"+string(r)+"b" {
+			t.Errorf("U+%04X shown as is", r)
+		}
+	}
+	if d := New("cafe\u0301 Vie\u0323\u0302t").Display(); d != "cafe\u0301 Vie\u0323\u0302t" {
+		t.Errorf("accents escaped: %q", d)
+	}
+	if d := New("x\u0301\u0301\u0301\u0301").Display(); d == "x\u0301\u0301\u0301\u0301" {
+		t.Error("a stack of four marks shown as is")
+	}
+}

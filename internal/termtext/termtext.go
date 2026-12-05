@@ -67,14 +67,20 @@ func (t Text) Segments() []Segment {
 		}
 	}
 	s := t.raw
+	marks := 0 // combining marks in a row on the same base
 	for len(s) > 0 {
 		r, size := utf8.DecodeRuneInString(s)
 		var piece string
 		escaped := false
+		if unicode.Is(unicode.Mn, r) {
+			marks++
+		} else {
+			marks = 0
+		}
 		switch {
 		case r == utf8.RuneError && size == 1:
 			piece, escaped = fmt.Sprintf(`\x%02x`, s[0]), true
-		case !printable(r):
+		case !printable(r), marks > maxMarks:
 			piece, escaped = escape(r), true
 		default:
 			piece = s[:size]
@@ -106,6 +112,15 @@ func (t Text) Display() string {
 // passed to a formatting function by mistake is still safe.
 func (t Text) String() string { return t.Display() }
 
+// maxMarks is how many combining marks in a row on one base are shown
+// as they are; more are escaped, so a stack cannot spill over the rows
+// around it. Real text needs two at most (Vietnamese).
+const maxMarks = 2
+
+// brailleBlank is U+2800, a Braille pattern with no dots: a blank that
+// unicode counts as a symbol.
+const brailleBlank = '\u2800'
+
 // printable reports whether r may be written to a terminal as-is.
 func printable(r rune) bool {
 	switch {
@@ -119,6 +134,12 @@ func printable(r rune) bool {
 	case unicode.IsSpace(r):
 		// Every space other than ASCII space: tabs, newlines, NBSP and other
 		// look-alike spaces, line and paragraph separators.
+		return false
+	case unicode.Is(unicode.Variation_Selector, r), unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r), r == brailleBlank:
+		// Invisible or blank though graphic: variation selectors, the
+		// combining grapheme joiner, Hangul fillers, Khmer inherent
+		// vowels, the blank Braille pattern. They make two names that
+		// differ look the same.
 		return false
 	default:
 		// IsGraphic excludes C0/C1 controls, DEL, private use and unassigned
