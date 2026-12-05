@@ -36,8 +36,9 @@ type Plan struct {
 	// changes; it refines the tier.
 	Property string
 	Steps    []execute.Argv
-	// Stdin is given to every step: a passphrase, never logged or
-	// shown. Run zeroes it after the steps return.
+	// Stdin is given to the step that reads it (Argv.Stdin): a
+	// passphrase, never logged or shown. Run zeroes it after the steps
+	// return.
 	Stdin   []byte
 	Flags   Flags
 	Preview Preview

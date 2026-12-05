@@ -19,13 +19,18 @@ const (
 )
 
 // harden runs before anything else. It keeps the umask at least 022, and
-// marks the process not dumpable: no core dump can hold a passphrase,
-// and processes of the same user cannot read fstui's memory with ptrace
-// (prctl(2), PR_SET_DUMPABLE).
+// marks the process not dumpable, so processes of the same user cannot
+// read fstui's memory with ptrace (prctl(2), PR_SET_DUMPABLE). The core
+// size limit is set to 0 too: with fs.suid_dumpable=2, as systemd-coredump
+// sets it, a process that is not dumpable still dumps core, and a core
+// could hold a passphrase.
 func harden() error {
 	syscall.Umask(syscall.Umask(0) | minUmask)
 	if _, _, errno := syscall.RawSyscall(syscall.SYS_PRCTL, prSetDumpable, 0, 0); errno != 0 {
 		return fmt.Errorf("prctl(PR_SET_DUMPABLE): %w", errno)
+	}
+	if err := syscall.Setrlimit(syscall.RLIMIT_CORE, &syscall.Rlimit{}); err != nil {
+		return fmt.Errorf("setrlimit(RLIMIT_CORE): %w", err)
 	}
 	return nil
 }

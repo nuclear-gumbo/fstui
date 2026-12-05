@@ -26,4 +26,8 @@ func TestHardenTightensUmaskAndDumpable(t *testing.T) {
 	if d, err := dumpable(); err != nil || d {
 		t.Errorf("dumpable = %v, %v; want false", d, err)
 	}
+	var core syscall.Rlimit
+	if err := syscall.Getrlimit(syscall.RLIMIT_CORE, &core); err != nil || core.Cur != 0 || core.Max != 0 {
+		t.Errorf("core limit %+v, %v; want 0", core, err)
+	}
 }
