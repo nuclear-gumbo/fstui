@@ -5,6 +5,7 @@ package statedir
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -38,5 +39,26 @@ func TestPrivate(t *testing.T) {
 	}
 	if err := Private(d); err == nil {
 		t.Error("a directory others can open was accepted")
+	}
+}
+
+// A private directory under one others can write (not sticky) is
+// refused: they could move it away and put theirs in its place.
+func TestPrivateUnderAnOpenParent(t *testing.T) {
+	open := filepath.Join(t.TempDir(), "open")
+	if err := os.Mkdir(open, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(open, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if err := Private(filepath.Join(open, "state")); err == nil {
+		t.Error("accepted under a directory anyone can write")
+	}
+	if err := os.Chmod(open, 0o777|os.ModeSticky); err != nil { // as /tmp
+		t.Fatal(err)
+	}
+	if err := Private(filepath.Join(open, "state2")); err != nil {
+		t.Errorf("under a sticky directory: %v", err)
 	}
 }
