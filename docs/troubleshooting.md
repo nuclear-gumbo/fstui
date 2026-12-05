@@ -40,6 +40,10 @@ The reason is next to it: a scrub to pause when none runs, a checkpoint that blo
 
 Only one fstui can be in write mode at a time. The other one holds `/run/fstui.lock` (`$XDG_RUNTIME_DIR/fstui.lock` for other users). Leave write mode there with `W`, or quit it.
 
+## `other users can open it, so any of them could hold it`
+
+The write-mode lock file (`/run/fstui.lock`, or `fstui.lock` in your runtime directory) can be opened by other users, so one of them could hold the lock and keep every fstui out of write mode. fstui 0.9.3 left such a file on hosts it changed over SSH. Once no fstui is in write mode, remove it (`rm /run/fstui.lock` as root on that host); fstui creates a private one. A local fstui replaces it by itself when no one holds it.
+
 ## `another fstui is in write mode on that host`
 
 The host's lock is held by an fstui running there, or by another one reaching it over SSH. As above: leave write mode in that one, or quit it ([remote.md](remote.md#changes-on-another-host)).

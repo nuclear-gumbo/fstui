@@ -5,7 +5,9 @@ package statedir
 import (
 	"errors"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -60,5 +62,34 @@ func TestPrivateUnderAnOpenParent(t *testing.T) {
 	}
 	if err := Private(filepath.Join(open, "state2")); err != nil {
 		t.Errorf("under a sticky directory: %v", err)
+	}
+}
+
+// A parent writable by the user's own private group (umask 002 on Debian
+// and Ubuntu) is accepted; one writable by a group others share is not.
+func TestPrivateUnderAGroupWritableParent(t *testing.T) {
+	parent := filepath.Join(t.TempDir(), "home")
+	if err := os.Mkdir(parent, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(parent, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	if !privateGroup(uint32(os.Getegid())) {
+		t.Skip("the user's primary group is not a private group here")
+	}
+	if err := Private(filepath.Join(parent, "state")); err != nil {
+		t.Errorf("under the user's private group: %v", err)
+	}
+	shared, err := user.LookupGroup("users")
+	if err != nil {
+		t.Skip("no users group")
+	}
+	gid, _ := strconv.Atoi(shared.Gid)
+	if err := os.Chown(parent, -1, gid); err != nil {
+		t.Skipf("cannot give the directory to group users: %v", err)
+	}
+	if err := Private(filepath.Join(parent, "state2")); err == nil {
+		t.Error("accepted under a directory a shared group can write")
 	}
 }

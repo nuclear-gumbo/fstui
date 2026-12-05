@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"syscall"
 )
 
@@ -100,10 +102,28 @@ func checkAbove(d string) error {
 		return fmt.Errorf("cannot read the owner of %s", d)
 	case int(st.Uid) != os.Geteuid() && st.Uid != 0:
 		return fmt.Errorf("%s above it belongs to uid %d", d, st.Uid)
-	case fi.Mode().Perm()&0o022 != 0 && fi.Mode()&fs.ModeSticky == 0:
+	case fi.Mode().Perm()&0o002 != 0 && fi.Mode()&fs.ModeSticky == 0:
 		return fmt.Errorf("%s above it can be written by others (mode %v)", d, fi.Mode().Perm())
+	case fi.Mode().Perm()&0o020 != 0 && fi.Mode()&fs.ModeSticky == 0 && !privateGroup(st.Gid):
+		return fmt.Errorf("%s above it can be written by its group (mode %v)", d, fi.Mode().Perm())
 	}
 	return nil
+}
+
+// privateGroup reports whether gid is the user's own group: the primary
+// group named after the user, as Debian and Ubuntu give each user (with
+// umask 002, so the user's directories are group-writable). No one else
+// is in it.
+func privateGroup(gid uint32) bool {
+	if int(gid) != os.Getegid() {
+		return false
+	}
+	u, err := user.Current()
+	if err != nil {
+		return false
+	}
+	g, err := user.LookupGroupId(strconv.FormatUint(uint64(gid), 10))
+	return err == nil && g.Name == u.Username && u.Uid != "0"
 }
 
 // WriteFile writes data to name in the private directory dir, atomically:

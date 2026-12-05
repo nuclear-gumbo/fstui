@@ -32,6 +32,7 @@ A security review of everything up to 0.9.3, its findings fixed. Tested with Ope
 ### Fixed
 
 - Setting a size property (quota, reservation, record size, volume size) showed the old value in bytes and the new one as typed ("from 536870912000 to 750G"). Both are now in the same units, as zfs reads them: "from 500 GiB to 750 GiB".
+- On a remote host that fstui 0.9.3 changed, its lock file can be opened by everyone; fstui 0.9.5 refuses it there until it is removed (`docs/troubleshooting.md`).
 - A notice arriving while a change ran, such as write mode ending on a remote host, replaced the change's window and its result was not shown.
 
 ## [0.9.3] - 2026-11-29
