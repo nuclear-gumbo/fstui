@@ -85,7 +85,7 @@ func (t propTable) render(disp ui.Display, sel *int, width, height int) string {
 // summary, the valid values, and the effect on existing data.
 func (t propTable) helpBlock(disp ui.Display, name string, width int) []string {
 	muted := disp.Palette.Style(theme.Muted)
-	label := lipgloss.NewStyle().Bold(true).Render(name) + "  "
+	label := lipgloss.NewStyle().Bold(true).Render(shown(name)) + "  "
 	var parts []string
 	switch h, ok := t.help(name); {
 	case ok:

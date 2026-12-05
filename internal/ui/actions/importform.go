@@ -260,7 +260,7 @@ func (f *importForm) details(d ui.Display, p zfs.Importable, iw int) []string {
 		out = append(out, warn.Render(fit("    "+s.Display(), iw)))
 	}
 	for _, dev := range p.Devices {
-		line := "    " + strings.Repeat("  ", dev.Depth) + dev.Name.Display() + "  " + dev.State
+		line := "    " + strings.Repeat("  ", dev.Depth) + dev.Name.Display() + "  " + termtext.New(dev.State).Display()
 		if !dev.Note.IsEmpty() {
 			line += "  " + dev.Note.Display()
 		}

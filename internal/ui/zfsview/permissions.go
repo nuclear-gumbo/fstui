@@ -37,11 +37,11 @@ func permissionLines(disp ui.Display, ds string, delegs []zfs.Delegation, width 
 		own := d.Dataset.Raw() == ds
 		for _, g := range d.Grants {
 			if applies := grantApplies(g.Scope, own, on); applies != "" {
-				lines = append(lines, row(grantee(g), strings.Join(g.Perms, ","), applies))
+				lines = append(lines, row(grantee(g), shown(strings.Join(g.Perms, ",")), applies))
 			}
 		}
 		for _, s := range d.Sets {
-			sets = append(sets, row(s.Name, strings.Join(s.Perms, ","), "set defined on "+on))
+			sets = append(sets, row(shown(s.Name), shown(strings.Join(s.Perms, ",")), "set defined on "+on))
 		}
 		if len(d.CreateTime) > 0 {
 			create = append(create, row("dataset creator", strings.Join(d.CreateTime, ","), "on what they create below "+on))

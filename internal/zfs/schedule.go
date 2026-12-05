@@ -61,7 +61,7 @@ func ParseScrubTimers(data []byte) (map[string]ScrubSchedule, error) {
 // timerSchedule is a timer's schedule; next is microseconds since 1970,
 // 0 when systemd has not computed it.
 func timerSchedule(by string, next uint64) ScrubSchedule {
-	s := ScrubSchedule{By: by}
+	s := ScrubSchedule{By: word(by)}
 	if next > 0 {
 		s.Next = time.UnixMicro(int64(next)) //nolint:gosec // microseconds since 1970
 	}

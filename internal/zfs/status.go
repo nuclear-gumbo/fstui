@@ -201,25 +201,25 @@ func (jp jsonPoolStatus) parse() (PoolStatus, error) {
 		return PoolStatus{}, fmt.Errorf("zpool status: pool %s: %w", termtext.New(jp.Name), err)
 	}
 	p := PoolStatus{
-		Name: pool, State: jp.State, GUID: jp.GUID, ErrorCount: jp.ErrorCount,
+		Name: pool, State: word(jp.State), GUID: jp.GUID, ErrorCount: jp.ErrorCount,
 		Status: lines(jp.Status), Action: lines(jp.Action),
 	}
 	if jp.ScanStats != nil {
 		p.Scan = jp.ScanStats.parse()
 	}
 	if c := jp.Checkpoint; c != nil {
-		p.Checkpoint = &Checkpoint{State: c.State, Taken: unixTime(c.StartTime), Space: c.Space}
+		p.Checkpoint = &Checkpoint{State: word(c.State), Taken: unixTime(c.StartTime), Space: c.Space}
 	}
 	if e := jp.Expansion; e != nil {
 		p.Expansion = &Expansion{
-			Vdev: e.Vdev, State: e.State, Start: unixTime(e.StartTime), ToReflow: e.ToReflow, Reflowed: e.Reflowed, Resilver: e.Waiting != 0,
+			Vdev: e.Vdev, State: word(e.State), Start: unixTime(e.StartTime), ToReflow: e.ToReflow, Reflowed: e.Reflowed, Resilver: e.Waiting != 0,
 		}
 		if e.EndTime != 0 {
 			p.Expansion.End = unixTime(e.EndTime)
 		}
 	}
 	if r := jp.Removal; r != nil {
-		p.Removal = &Removal{Vdev: r.Vdev, State: r.State, Start: unixTime(r.StartTime), ToCopy: r.ToCopy, Copied: r.Copied, Mapping: r.Mapping}
+		p.Removal = &Removal{Vdev: r.Vdev, State: word(r.State), Start: unixTime(r.StartTime), ToCopy: r.ToCopy, Copied: r.Copied, Mapping: r.Mapping}
 		if r.EndTime != 0 {
 			p.Removal.End = unixTime(r.EndTime)
 		}
@@ -245,7 +245,7 @@ func (jp jsonPoolStatus) parse() (PoolStatus, error) {
 
 func (s jsonScan) parse() *Scan {
 	sc := &Scan{
-		Function: s.Function, State: s.State,
+		Function: word(s.Function), State: word(s.State),
 		ToExamine: s.ToExamine, Examined: s.Examined, Issued: s.Issued,
 		Processed: s.Processed, Errors: s.Errors,
 		Start: unixTime(s.StartTime), End: unixTime(s.EndTime),
@@ -273,7 +273,7 @@ func parseVdevs(raw json.RawMessage) ([]Vdev, error) {
 			return nil, err
 		}
 		out = append(out, Vdev{
-			Name: termtext.New(jv.Name), Path: jv.Path, Alloc: jv.Alloc, Size: jv.Size, Type: jv.VdevType, Class: jv.Class, State: jv.State,
+			Name: termtext.New(jv.Name), Path: word(jv.Path), Alloc: jv.Alloc, Size: jv.Size, Type: word(jv.VdevType), Class: word(jv.Class), State: word(jv.State),
 			GUID: jv.GUID, ReadErrors: jv.ReadErrors, WriteErrors: jv.WriteErrors,
 			ChecksumErrors: jv.ChecksumErrors, SlowIOs: jv.SlowIOs, SelfHealed: jv.SelfHealed,
 			Children: children,
@@ -348,3 +348,9 @@ func unixTime(sec int64) time.Time {
 	}
 	return time.Unix(sec, 0)
 }
+
+// word is a word from zpool or zfs output (a state, a vdev type, a unit
+// name) as it may be kept and shown. On this machine these are plain
+// words; another host sends back whatever it likes, and these words end
+// up in views, problem texts and notifications.
+func word(s string) string { return termtext.New(s).Display() }

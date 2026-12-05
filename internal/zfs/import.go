@@ -72,7 +72,7 @@ func (p *Importable) add(key, v string) {
 	case "id":
 		p.ID = v
 	case "state":
-		p.State = v
+		p.State = word(v)
 	case "status":
 		p.Status = append(p.Status, termtext.New(v))
 	case "action":
@@ -91,7 +91,7 @@ func parseImportDevice(line string) ImportDevice {
 		d.Name = termtext.New(f[0])
 	}
 	if len(f) > 1 {
-		d.State = f[1]
+		d.State = word(f[1])
 	}
 	if len(f) > 2 {
 		d.Note = termtext.New(strings.Join(f[2:], " "))

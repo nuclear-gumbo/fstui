@@ -105,10 +105,10 @@ func ParseAllow(data []byte) ([]Delegation, error) {
 
 func addEntry(d *Delegation, section, entry string) error {
 	fields := strings.Fields(entry)
-	perms := func(s string) []string { return strings.Split(s, ",") }
+	perms := func(s string) []string { return strings.Split(word(s), ",") }
 	switch {
 	case section == setsHeading && len(fields) == 2:
-		d.Sets = append(d.Sets, PermissionSet{Name: fields[0], Perms: perms(fields[1])})
+		d.Sets = append(d.Sets, PermissionSet{Name: word(fields[0]), Perms: perms(fields[1])})
 	case section == createTimeHeading && len(fields) == 1:
 		d.CreateTime = perms(fields[0])
 	case allowSections[section] != 0 && len(fields) == 2 && fields[0] == "everyone":

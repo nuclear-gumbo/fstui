@@ -209,7 +209,7 @@ func deviceTree(d ui.Display, st zfs.PoolStatus, width int, sel string) ([]strin
 func deviceRow(d ui.Display, v zfs.Vdev, depth, nameCol int) string {
 	pal := d.Palette
 	nm := strings.Repeat(" ", depth*indent) + leftTrunc(v.Name.Display(), nameCol-depth*indent)
-	row := pad(nm, nameCol) + sp + pal.Style(stateToken(v.State)).Render(pad(v.State, stateCol))
+	row := pad(nm, nameCol) + sp + pal.Style(stateToken(v.State)).Render(pad(shown(v.State), stateCol))
 	for _, n := range []uint64{v.ReadErrors, v.WriteErrors, v.ChecksumErrors} {
 		tok := theme.Muted
 		if n > 0 {
@@ -239,7 +239,12 @@ func (p *Pools) scheduleLine(d ui.Display, o zfs.Overview) string {
 	case !scheduled:
 		return muted.Render("No scrub is scheduled: no OpenZFS scrub timer or Debian cron job covers this pool.")
 	case s.Next.IsZero():
-		return muted.Render("Scrubbed by " + s.By + ".")
+		return muted.Render("Scrubbed by " + shown(s.By) + ".")
 	}
-	return muted.Render("Scrubbed by "+s.By+", next ") + s.Next.In(p.opts.Now().Location()).Format("2006-01-02 15:04") + "."
+	return muted.Render("Scrubbed by "+shown(s.By)+", next ") + s.Next.In(p.opts.Now().Location()).Format("2006-01-02 15:04") + "."
 }
+
+// shown is a word from zpool or zfs output as it may be drawn: states,
+// property and permission names and unit names are plain words on this
+// machine, but another host sends back whatever it likes.
+func shown(s string) string { return termtext.New(s).Display() }

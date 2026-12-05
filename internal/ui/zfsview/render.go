@@ -184,7 +184,7 @@ func (p *Pools) row(d ui.Display, c columns, o zfs.Overview, selected bool) stri
 		marker = pal.Style(theme.Accent).Render(">") + " "
 		name = lipgloss.NewStyle().Bold(true).Render(name)
 	}
-	r := marker + name + sp + pal.Style(stateToken(o.Status.State)).Render(pad(o.Status.State, healthWidth)) + sp
+	r := marker + name + sp + pal.Style(stateToken(o.Status.State)).Render(pad(shown(o.Status.State), healthWidth)) + sp
 	if c.bar > 0 {
 		r += ui.Bar(d, pct, c.bar, th.CapacityWarn, th.CapacityError) + sp
 	}
@@ -259,7 +259,7 @@ func scanParts(o zfs.Overview, now func() time.Time) (word, state string) {
 	if sc == nil {
 		return "scrub", "never"
 	}
-	word = strings.ToLower(sc.Function)
+	word = strings.ToLower(shown(sc.Function))
 	pct := 0
 	if sc.ToExamine > 0 {
 		pct = int(sc.Issued * 100 / sc.ToExamine) //nolint:gosec // a percentage

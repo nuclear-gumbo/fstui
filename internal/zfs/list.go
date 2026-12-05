@@ -86,7 +86,7 @@ func parsePools(data []byte, command string) ([]Pool, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: pool %s: %w", command, pool, err)
 		}
-		out = append(out, Pool{Name: pool, State: jp.State, GUID: uint64(jp.GUID), Properties: props})
+		out = append(out, Pool{Name: pool, State: word(jp.State), GUID: uint64(jp.GUID), Properties: props})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name.String() < out[j].Name.String() })
 	return out, nil

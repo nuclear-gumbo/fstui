@@ -385,7 +385,7 @@ func (p *Pools) summary(d ui.Display, o zfs.Overview, width int) string {
 	if width >= ui.BarWidth+summaryText {
 		bar = ui.Bar(d, pct, ui.BarWidth, th.CapacityWarn, th.CapacityError) + sp
 	}
-	first := pal.Style(stateToken(o.Status.State)).Render(o.Status.State) + sp + bar +
+	first := pal.Style(stateToken(o.Status.State)).Render(shown(o.Status.State)) + sp + bar +
 		fmt.Sprintf("%d%%", pct) + word + sp + format.Size(o.Used, d.Exact) + " of " + format.Size(o.Used+o.Available, d.Exact)
 	muted := pal.Style(theme.Muted)
 	second := muted.Render("frag ") + fragText(o) + sp + muted.Render("dedup ") +
@@ -433,7 +433,7 @@ func loadingLines(d ui.Display, err termtext.Text, what string) []string {
 
 func propertyRow(d ui.Display, n string, v zfs.Property, nameCol, srcCol, width int, bytes map[string]bool) string {
 	pal := d.Palette
-	label := pad(strings.TrimPrefix(n, "feature@"), nameCol) + sp
+	label := pad(shown(strings.TrimPrefix(n, "feature@")), nameCol) + sp
 	if strings.HasPrefix(n, "feature@") {
 		switch v.Text.Raw() {
 		case "active":
