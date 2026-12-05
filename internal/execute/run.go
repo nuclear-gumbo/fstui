@@ -133,8 +133,9 @@ func (a Argv) Shell() string {
 }
 
 // shellSafe are the characters a POSIX shell gives no meaning to in a
-// word. ZFS names may also hold spaces and ':', which are quoted.
-const shellSafe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%+=,./_-"
+// word. ZFS names may also hold spaces and ':', which are quoted, and so
+// is '=': zsh expands a word starting with it (EQUALS).
+const shellSafe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%+,./_-"
 
 func shellQuote(s string) string {
 	if s != "" && strings.Trim(s, shellSafe) == "" {

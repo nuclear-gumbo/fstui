@@ -46,7 +46,10 @@ var probeTools = []Tool{RemoteEnv, ZFS, Zpool, Cat, Ls, Systemctl, Flock, Logger
 
 // quoteTest holds every character a shell treats specially in a word,
 // and a newline; shellQuote quotes it, and the shell must print it back.
-const quoteTest = "a b'c\"$x\\\n;y`z`&*~"
+// The backslashes before a quote, before a backslash and at the end catch
+// fish, which reads \' and \\ as escapes inside single quotes; =q catches
+// zsh's EQUALS, were it ever unquoted.
+const quoteTest = "a b'c\"$x\\\n;y`z`&*~ \\' \\\\ =q \\"
 
 const (
 	markQuote, markQuoteEnd  = "fstui-probe-quote", "fstui-probe-quote-end"

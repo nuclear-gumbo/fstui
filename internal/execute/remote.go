@@ -107,15 +107,20 @@ func CheckDestination(d string) error {
 
 // maxControlDir is the longest directory whose sockets fit: a Unix
 // socket path holds 107 bytes and a NUL on Linux, and ssh first creates
-// DIR/%C-KEYS.RANDOM, with 40 characters for %C, 9 for -KEYS and 16
-// random ones (mux.c, muxserver_listen), so 107-67 remain.
-const maxControlDir = 40
+// DIR/%C-KEYS.RANDOM, with 40 characters for %C, 17 for -KEYS and 16
+// random ones (mux.c, muxserver_listen), so 107-75 remain.
+const maxControlDir = 32
+
+// optionPathBad are characters a path given to ssh as an option value
+// must not hold: ssh would read a token (%, ~, ${), a quote or a space in
+// it as something other than part of the path.
+const optionPathBad = "%~$\"' \t\n"
 
 // checkControlDir refuses a directory that ssh would read as something
 // else in a ControlPath option: % starts a token, ~ a home directory,
 // and whitespace or quotes split or quote the value.
 func checkControlDir(dir string) error {
-	if !filepath.IsAbs(dir) || len(dir) > maxControlDir || strings.ContainsAny(dir, "%~\"' \t\n") {
+	if !filepath.IsAbs(dir) || len(dir) > maxControlDir || strings.ContainsAny(dir, optionPathBad) {
 		return fmt.Errorf("%q %w", dir, ErrOptionPath)
 	}
 	return nil
@@ -176,6 +181,14 @@ func (h Host) options() ([]string, error) {
 	}
 	return append([]string{
 		"-T", "-e", "none",
+		// Nothing of this machine is offered to the host: no agent, no
+		// X display, no port forwarding, whatever the user's config says
+		// for interactive logins; and no LocalCommand runs here.
+		"-a", "-x",
+		"-o", "ForwardAgent=no",
+		"-o", "ForwardX11=no",
+		"-o", "ClearAllForwardings=yes",
+		"-o", "PermitLocalCommand=no",
 		// No password, passphrase or host key question can appear
 		// inside the interface, and an unknown or changed host key is
 		// refused, never added.
@@ -199,7 +212,7 @@ func (h Host) keysTag() string {
 		return ""
 	}
 	sum := sha256.Sum256([]byte(h.IdentityFile + "\x00" + h.KnownHostsFile + "\x00" + h.HostKeyAlias))
-	return "-" + hex.EncodeToString(sum[:4])
+	return "-" + hex.EncodeToString(sum[:8])
 }
 
 // keyOptions are HostKeyAlias and the known-hosts file, checked like the
@@ -213,7 +226,7 @@ func (h Host) keyOptions() ([]string, error) {
 		out = append(out, "-o", "HostKeyAlias="+h.HostKeyAlias)
 	}
 	if h.KnownHostsFile != "" {
-		if !filepath.IsAbs(h.KnownHostsFile) || strings.ContainsAny(h.KnownHostsFile, "%~\"' \t\n") {
+		if !filepath.IsAbs(h.KnownHostsFile) || strings.ContainsAny(h.KnownHostsFile, optionPathBad) {
 			return nil, fmt.Errorf("known hosts file %q %w", h.KnownHostsFile, ErrOptionPath)
 		}
 		out = append(out, "-o", "UserKnownHostsFile="+h.KnownHostsFile, "-o", "GlobalKnownHostsFile=none")
@@ -232,7 +245,7 @@ func (h Host) keyOptions() ([]string, error) {
 // % token, quote or whitespace, which ssh would read as something else.
 func CheckKeyPath(p string) error {
 	rest, home := strings.CutPrefix(p, "~/")
-	if (!home && !filepath.IsAbs(p)) || rest == "" || strings.ContainsAny(rest, "%~\"' \t\n") {
+	if (!home && !filepath.IsAbs(p)) || rest == "" || strings.ContainsAny(rest, optionPathBad) {
 		return fmt.Errorf("key file %q %w", p, ErrOptionPath)
 	}
 	return nil

@@ -70,11 +70,13 @@ func TestWrapCommandLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"-T", "-e", "none", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+		"-T", "-e", "none", "-a", "-x", "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
+		"-o", "ClearAllForwardings=yes", "-o", "PermitLocalCommand=no",
+		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
 		"-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ControlMaster=auto",
 		"-o", "ControlPath=/run/user/1000/fstui/ssh/%C", "-o", "ControlPersist=60",
 		"--", "root@pve1",
-		"/usr/bin/env -i 'PATH=/usr/sbin:/usr/bin:/sbin:/bin' LC_ALL=C /usr/sbin/zfs list -j -- 'tank/a b'",
+		"/usr/bin/env -i 'PATH=/usr/sbin:/usr/bin:/sbin:/bin' 'LC_ALL=C' /usr/sbin/zfs list -j -- 'tank/a b'",
 	}
 	if w.Tool != SSH || !slices.Equal(w.Args(), want) {
 		t.Errorf("got %s %q\nwant ssh %q", w.Tool, w.Args(), want)
@@ -302,7 +304,54 @@ func TestKeysTag(t *testing.T) {
 		return ""
 	}
 	plain, a, b := path(""), path("/root/.ssh/a"), path("/root/.ssh/b")
-	if plain != "/run/user/1000/fstui/ssh/%C" || a == b || a == plain || len(a) != len(plain)+9 {
+	if plain != "/run/user/1000/fstui/ssh/%C" || a == b || a == plain || len(a) != len(plain)+17 {
 		t.Errorf("paths %q %q %q", plain, a, b)
+	}
+}
+
+// Whatever the user's ssh config says for interactive logins, fstui's
+// sessions forward nothing to the host and run no LocalCommand here:
+// checked with ssh's own reading of its options (ssh -G, no connection).
+func TestSSHForwardsNothing(t *testing.T) {
+	ssh := "/usr/bin/ssh"
+	if _, err := os.Stat(ssh); err != nil {
+		t.Skip("needs /usr/bin/ssh")
+	}
+	cfg := filepath.Join(t.TempDir(), "config")
+	if err := os.WriteFile(cfg, []byte("Host *\n  ForwardAgent yes\n  ForwardX11 yes\n  RemoteForward 9999 localhost:22\n  PermitLocalCommand yes\n  LocalCommand touch /tmp/x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts, err := testHost(nil).options()
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := append([]string{"-G", "-F", cfg}, opts...)
+	out, err := exec.CommandContext(t.Context(), ssh, append(args, "root@pve1")...).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(out)
+	for _, want := range []string{"forwardagent no\n", "forwardx11 no\n", "clearallforwardings yes\n", "permitlocalcommand no\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ssh -G lacks %q", want)
+		}
+	}
+	if strings.Contains(got, "remoteforward") {
+		t.Error("a remote forward survives")
+	}
+}
+
+// Words zsh or ssh would read as something else are quoted or refused.
+func TestQuotingEdges(t *testing.T) {
+	if q := shellQuote("=ls"); q != "'=ls'" {
+		t.Errorf("=ls quoted as %s", q)
+	}
+	if err := CheckKeyPath("/home/a/${HOME}/key"); !errors.Is(err, ErrOptionPath) {
+		t.Errorf("$ in a key path: %v", err)
+	}
+	for _, s := range []string{`\'`, `\\`, `=q`} {
+		if !strings.Contains(quoteTest, s) {
+			t.Errorf("the probe's quote test lacks %s", s)
+		}
 	}
 }
