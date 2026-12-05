@@ -11,6 +11,9 @@
 # Usage: integration.sh <path to integration.test> [go test flags...]
 
 set -eu
+# fstui raises its umask to at least 022 before anything else (harden);
+# the tests run as it does, or root's own umask decides what they see.
+umask 022
 
 if [ "$(id -u)" -ne 0 ]; then
 	echo "integration: must run as root (creates pools)" >&2
