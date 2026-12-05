@@ -18,10 +18,15 @@ const (
 	Ls  Tool = "ls"
 )
 
-// ReadFile reads a file on the host. A file that is not there is
-// fs.ErrNotExist, as os.ReadFile reports it locally.
+// maxRemoteFile is the most read of one file on a host: the files read
+// there (kstats, module parameters, zed.rc, the cluster's member list)
+// are a few KiB, and the host decides what it sends.
+const maxRemoteFile = 4 << 20
+
+// ReadFile reads a file on the host, up to maxRemoteFile. A file that is
+// not there is fs.ErrNotExist, as os.ReadFile reports it locally.
 func (r *Remote) ReadFile(path string) ([]byte, error) {
-	res, err := r.Read(context.Background(), Argv{Tool: Cat, Operands: []string{path}})
+	res, err := r.Read(context.Background(), Argv{Tool: Cat, Operands: []string{path}, MaxOutput: maxRemoteFile})
 	if err != nil {
 		return nil, notExist(err)
 	}
@@ -31,7 +36,7 @@ func (r *Remote) ReadFile(path string) ([]byte, error) {
 // ReadDir lists the names in a directory on the host, as the readers'
 // ReadDir seam takes them.
 func (r *Remote) ReadDir(path string) ([]string, error) {
-	res, err := r.Read(context.Background(), Argv{Tool: Ls, Options: []string{"-1A"}, Operands: []string{path}})
+	res, err := r.Read(context.Background(), Argv{Tool: Ls, Options: []string{"-1A"}, Operands: []string{path}, MaxOutput: maxRemoteFile})
 	if err != nil {
 		return nil, notExist(err)
 	}

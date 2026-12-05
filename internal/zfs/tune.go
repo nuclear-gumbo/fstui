@@ -30,7 +30,11 @@ type TuneSample struct {
 	ARC, DMUTx, ZIL, Zfetch Kstat
 }
 
-// ReadTuneSample reads pool's kstats and the global ones.
+// maxObjsets bounds the datasets one sample reads statistics for.
+const maxObjsets = 10000
+
+// ReadTuneSample reads pool's kstats and the global ones; of the
+// datasets, at most maxObjsets.
 func (r *Reader) ReadTuneSample(pool name.Pool, now time.Time) (TuneSample, error) {
 	s := TuneSample{At: now, Objsets: map[string]Kstat{}}
 	dir := path.Join(KstatDir, pool.String())
@@ -38,9 +42,15 @@ func (r *Reader) ReadTuneSample(pool name.Pool, now time.Time) (TuneSample, erro
 	if err != nil {
 		return TuneSample{}, fmt.Errorf("listing %s: %w", dir, err)
 	}
+	read := 0
 	for _, e := range entries {
 		if !strings.HasPrefix(e, "objset-0x") {
 			continue
+		}
+		// Each is a read, over ssh one round trip; another host decides
+		// how many names it lists.
+		if read++; read > maxObjsets {
+			break
 		}
 		k, err := r.kstat(path.Join(dir, e))
 		if err != nil {

@@ -65,6 +65,9 @@ type Argv struct {
 	// plan's: a value written with tee. It is not a secret and is
 	// shown in the confirmation.
 	Input []byte
+	// MaxOutput, if set, is the most a read keeps of the output, below
+	// maxReadOutput: reads of small files another host serves.
+	MaxOutput int
 	// Stdin marks the step that reads the plan's standard input (a
 	// passphrase). Other steps get none, so a passphrase reaches only
 	// the command that needs it.
@@ -224,7 +227,11 @@ func (r *Runner) Read(ctx context.Context, a Argv) (Result, error) {
 		defer cancel()
 	}
 
-	stdout := &limitedBuffer{max: maxReadOutput}
+	limit := maxReadOutput
+	if a.MaxOutput > 0 {
+		limit = min(a.MaxOutput, limit)
+	}
+	stdout := &limitedBuffer{max: limit}
 	stderr := &limitedBuffer{max: maxReadStderr}
 	// The path was verified by Resolve and the arguments are an argv vector;
 	// no shell is involved.
@@ -249,7 +256,7 @@ func (r *Runner) Read(ctx context.Context, a Argv) (Result, error) {
 		return res, fmt.Errorf("%s: %w after %s", a, ctxErr, res.Duration.Round(time.Millisecond))
 	}
 	if stdout.over {
-		return Result{}, fmt.Errorf("%s: %w (%d MiB)", a, ErrOutputTooLarge, maxReadOutput>>20)
+		return Result{}, fmt.Errorf("%s: %w (%d KiB)", a, ErrOutputTooLarge, limit>>10)
 	}
 	var exitErr *exec.ExitError
 	switch {

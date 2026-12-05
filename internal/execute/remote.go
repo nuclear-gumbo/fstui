@@ -142,7 +142,7 @@ func (h Host) Wrap(a Argv) (Argv, error) {
 	if err != nil {
 		return Argv{}, err
 	}
-	w.Done, w.Input, w.Stdin = a.Done, a.Input, a.Stdin
+	w.Done, w.Input, w.Stdin, w.MaxOutput = a.Done, a.Input, a.Stdin, a.MaxOutput
 	return w, nil
 }
 
