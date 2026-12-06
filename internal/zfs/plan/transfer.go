@@ -25,7 +25,7 @@ const TransferHold = "fstui-send"
 // same host: holds on what it sends, the streams (zfs send piped into
 // zfs receive -u, with -s where the pool keeps a stream cut off), and
 // the release of the holds once every stream is received. It never
-// overwrites dst (no receive -F); docs/design/send-receive.md.
+// overwrites dst (no receive -F); docs/changes.md, Sending snapshots.
 func (b Builder) Transfer(ctx context.Context, marked []string, dst string, o zfs.SendOptions) (*mutate.Plan, error) {
 	if err := parseSnapshots(marked); err != nil {
 		return nil, err
