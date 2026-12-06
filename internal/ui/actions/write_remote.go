@@ -6,7 +6,10 @@ package actions
 
 import (
 	"context"
+	"errors"
 	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/mutate"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -65,4 +68,42 @@ func (s *Session) watchLock(l *execute.RemoteLock) {
 // Watch implements ui.Watcher.
 func (s *Session) Watch() tea.Cmd {
 	return func() tea.Msg { return ui.WatchMsg{Then: <-s.events} }
+}
+
+// peer reaches a transfer's receiving host for as long as it runs: it
+// holds that host's write-mode lock, as a session there would, so no
+// other fstui changes it meanwhile, and copies each record of the steps
+// there to its syslog.
+func (s *Session) peer(hosts func(ctx context.Context, name string) (*execute.Remote, string, error)) func(context.Context, string) (mutate.Peer, error) {
+	return func(ctx context.Context, name string) (mutate.Peer, error) {
+		ctx, cancel := context.WithTimeout(ctx, remoteLockTimeout)
+		defer cancel()
+		rem, lockPath, err := hosts(ctx, name)
+		if err != nil {
+			return mutate.Peer{}, err
+		}
+		l, err := rem.Lock(ctx, lockPath)
+		if err != nil {
+			return mutate.Peer{}, err // it names the host
+		}
+		m := execute.NewRemoteMutator(rem, s.mode, peerRecorder{s: s, on: rem.Syslog})
+		return mutate.Peer{Mutator: m, Release: l.Release}, nil
+	}
+}
+
+// peerRecorder is the session's audit log, with each record also copied
+// to the syslog of the host the step runs on.
+type peerRecorder struct {
+	s  *Session
+	on func(string) error
+}
+
+func (r peerRecorder) Record(ev execute.StepEvent) error {
+	r.s.mu.Lock()
+	l := r.s.audit
+	r.s.mu.Unlock()
+	if l == nil {
+		return errors.New("the audit log is not open")
+	}
+	return l.RecordOn(ev, r.on)
 }

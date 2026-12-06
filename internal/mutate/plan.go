@@ -66,6 +66,9 @@ type Plan struct {
 	Streams  []Stream
 	After    []execute.Argv
 	Progress *Progress
+	// ReceiveHost, if set, is the host (by its name under hosts:) the
+	// streams' receiving side runs on; empty: the plan's own host.
+	ReceiveHost string
 }
 
 // Stream is one zfs send whose output fstui copies into one zfs receive.

@@ -157,6 +157,19 @@ func (l *Log) Record(ev execute.StepEvent) error {
 	return err
 }
 
+// RecordOn is Record, also copying the record to on: the syslog of the
+// host a step runs on, when that is not the session's own.
+func (l *Log) RecordOn(ev execute.StepEvent, on func(line string) error) error {
+	line, send, err := l.write(ev)
+	if err == nil {
+		if send != nil {
+			_ = send(string(line)) // best effort, as syslog
+		}
+		_ = on(string(line))
+	}
+	return err
+}
+
 // write appends the record to the file and syslog, and returns it with
 // where to copy it.
 func (l *Log) write(ev execute.StepEvent) ([]byte, func(string) error, error) {

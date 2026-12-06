@@ -37,6 +37,16 @@ func (e *StateChangedError) Error() string {
 type Pipeline struct {
 	Mode    *execute.Switch
 	Mutator *execute.Mutator
+	// Peers reaches the receiving host of a plan with ReceiveHost, for
+	// as long as its streams run; nil in a build that reaches no hosts.
+	Peers func(ctx context.Context, host string) (Peer, error)
+}
+
+// Peer is the receiving host of a transfer while it runs: changes there
+// go through Mutator, under that host's lock until Release.
+type Peer struct {
+	Mutator *execute.Mutator
+	Release func()
 }
 
 // CurrentMode returns the session's mode.
@@ -49,6 +59,9 @@ func (pl *Pipeline) Confirmable(p *Plan) error {
 	// mode would not help.
 	if len(p.Blocked) > 0 {
 		return fmt.Errorf("blocked: %s", strings.Join(p.Blocked, "; "))
+	}
+	if p.ReceiveHost != "" && pl.Peers == nil {
+		return errors.New("blocked: this fstui does not reach other hosts")
 	}
 	switch pl.Mode.Get() {
 	case execute.ReadOnly:
@@ -105,11 +118,22 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 	if prog == nil {
 		prog = new(Progress)
 	}
+	recv := pl.Mutator
+	if p.ReceiveHost != "" && pl.Mode.Get() != execute.DryRun {
+		peer, err := pl.Peers(ctx, p.ReceiveHost)
+		if err != nil {
+			rep.NotRun = append(rep.NotRun, p.after()...)
+			rep.Err = fmt.Errorf("%s: %w; the holds stay, nothing was sent", p.ReceiveHost, err)
+			return rep, rep.Err
+		}
+		defer peer.Release()
+		recv = peer.Mutator
+	}
 	step := len(p.Steps) + 1
 	for i, s := range p.Streams {
 		prog.Stream.Store(int32(i))
 		prog.Moved.Store(0)
-		pr := pl.Mutator.Pipe(ref, step, pl.Mutator, s.Send, s.Receive, &prog.Moved, ctx.Done())
+		pr := recv.Pipe(ref, step, pl.Mutator, s.Send, s.Receive, &prog.Moved, ctx.Done())
 		step += 2
 		prog.Done.Add(pr.Bytes)
 		rep.DryRun = rep.DryRun || pr.DryRun

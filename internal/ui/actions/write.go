@@ -124,6 +124,9 @@ type Config struct {
 	// SimulatedOn is the demo's node that simulated changes stand for
 	// (with Simulate): they are shown and recorded as made there.
 	SimulatedOn string
+	// Hosts connects to a host listed under hosts: by name, checked, for
+	// the receiving side of a transfer there; nil reaches none.
+	Hosts func(ctx context.Context, name string) (*execute.Remote, string, error)
 }
 
 // NewSession returns a read-only session.
@@ -143,6 +146,9 @@ func NewSession(c Config) *Session {
 		s.on = c.Remote.Destination()
 	}
 	s.pipeline = &mutate.Pipeline{Mode: s.mode, Mutator: mut}
+	if c.Hosts != nil {
+		s.pipeline.Peers = s.peer(c.Hosts)
+	}
 	s.auditEntries.Store(int64(c.AuditEntries))
 	return s
 }

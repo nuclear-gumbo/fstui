@@ -101,3 +101,56 @@ func TestRunStreamsNeedTheirTools(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 }
+
+// A plan for another host receives through that host's peer, which is
+// released when the streams end; an unreachable host sends nothing and
+// keeps the holds.
+func TestRunStreamsOnAPeer(t *testing.T) {
+	local, remote := new(stepRecorder), new(stepRecorder)
+	pl := simulated(local)
+	peer := simulated(remote).Mutator.OnHost("backup")
+	released := 0
+	pl.Peers = func(_ context.Context, host string) (Peer, error) {
+		if host != "backup" {
+			return Peer{}, errors.New("no such host")
+		}
+		return Peer{Mutator: peer, Release: func() { released++ }}, nil
+	}
+	p := transferPlan("pool/b")
+	p.ReceiveHost = "backup"
+	if _, err := pl.Run(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(remote.steps, " "); got != "2asend 3areceive 2rsend 3rreceive" || released != 1 {
+		t.Errorf("peer records %q, released %d", got, released)
+	}
+	if strings.Contains(strings.Join(local.steps, " "), "receive") {
+		t.Errorf("received locally: %v", local.steps)
+	}
+	local.steps = nil
+	p = transferPlan("pool/b")
+	p.ReceiveHost = "elsewhere"
+	rep, err := pl.Run(context.Background(), p)
+	if err == nil || len(rep.NotRun) != 3 || strings.Contains(strings.Join(local.steps, " "), "release") {
+		t.Errorf("unreachable: %+v, %v, %v", rep, err, local.steps)
+	}
+}
+
+// Without a way to reach hosts, a plan for another host is refused
+// before anything runs; a dry run does not connect.
+func TestRunStreamsNeedPeers(t *testing.T) {
+	pl, rec := pipeline(execute.Write)
+	p := transferPlan("pool/b")
+	p.ReceiveHost = "backup"
+	if err := pl.Confirmable(p); err == nil || !strings.Contains(err.Error(), "other hosts") {
+		t.Errorf("%v", err)
+	}
+	dry, drec := pipeline(execute.DryRun)
+	dry.Peers = func(context.Context, string) (Peer, error) {
+		t.Error("a dry run connected")
+		return Peer{}, errors.New("no")
+	}
+	if _, err := dry.Run(context.Background(), p); err != nil || drec.n != 8 || rec.n != 0 {
+		t.Errorf("dry run: %v, %d records", err, drec.n)
+	}
+}
