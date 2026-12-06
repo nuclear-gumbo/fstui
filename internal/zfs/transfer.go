@@ -129,10 +129,15 @@ func PlanTransfer(in TransferInput) Transfer {
 // blocked, when it cannot be resumed from this source.
 func (t *Transfer) resumeFirst(in TransferInput, tg *Target) bool {
 	r, ok := resumable(in)
-	if !ok {
+	if !ok || in.Options.Raw && !in.Resume.Raw {
 		why := "it continues a snapshot this source does not have"
-		if in.ResumeErr != nil {
+		switch {
+		case in.ResumeErr != nil:
 			why = in.ResumeErr.Error()
+		case ok:
+			// zfs send -t takes its options from the token: a stream that
+			// was not raw would carry the data decrypted.
+			why = "it was not sent raw, and resuming it would send the data decrypted"
 		}
 		t.Blocked = append(t.Blocked, fmt.Sprintf("%s holds a partly received stream that cannot be resumed from here: %s", tg.Name, why))
 		t.Abort = true
@@ -190,13 +195,15 @@ func splitAt(marked []GUIDPoint, txg uint64) (have []string, rest []GUIDPoint) {
 // maxTXG orders a resumed snapshot after every other the target has.
 const maxTXG = ^uint64(0)
 
-// resumable finds the source snapshot the target's token continues.
+// resumable finds the source snapshot the target's token continues: the
+// token comes from the receiving host, so both its GUID and its name
+// must be a snapshot of this source.
 func resumable(in TransferInput) (GUIDPoint, bool) {
 	if in.Resume == nil {
 		return GUIDPoint{}, false
 	}
 	for _, p := range in.SourcePoints {
-		if !p.Bookmark && p.GUID == in.Resume.ToGUID {
+		if !p.Bookmark && p.GUID == in.Resume.ToGUID && p.Name == in.Resume.ToName {
 			return p, true
 		}
 	}

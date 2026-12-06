@@ -1,0 +1,9 @@
+resume token contents:
+nvlist version: 0
+	object = 0x2
+	offset = 0x3c0000
+	bytes = 0x3e2fc8
+	toguid = 0x6b5753bb038eb834
+	toname = fstuitest_raw/secret@s1
+full	fstuitest_raw/secret@s1	63209128
+size	63209128

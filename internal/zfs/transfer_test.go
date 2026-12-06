@@ -184,3 +184,36 @@ func TestResumeStepArgv(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// zfs send -t takes its options from the token, which the receiving
+// host gives: with Raw chosen, a stream cut off that was not raw is not
+// resumed (it would leave decrypted), and a token naming another
+// dataset, even with a GUID of this one, is not trusted.
+func TestPlanTransferTrustsNoForeignToken(t *testing.T) {
+	src := recordedSource(t)
+	r, err := ParseResume(receiveRecording(t, "cut-full-resumes.txt"))
+	if err != nil || r.Raw {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	tg := recordedTarget(t, "cut-full")
+	tr := PlanTransfer(TransferInput{Marked: snaps(src, "s3"), SourcePoints: src, Target: tg, Resume: &r, Options: SendOptions{Raw: true}})
+	if !tr.Abort || len(tr.Steps) != 0 || !strings.Contains(tr.Blocked[0], "decrypted") {
+		t.Errorf("not raw: %+v", tr)
+	}
+	r.ToName = "fstuitest_recv/other@s3"
+	tr = PlanTransfer(TransferInput{Marked: snaps(src, "s3"), SourcePoints: src, Target: tg, Resume: &r})
+	if !tr.Abort || len(tr.Steps) != 0 {
+		t.Errorf("another name: %+v", tr)
+	}
+}
+
+func TestParseResumeRaw(t *testing.T) {
+	raw, err := ParseResume(receiveRecording(t, "raw-resumes.txt"))
+	if err != nil || !raw.Raw {
+		t.Errorf("raw: %+v, %v", raw, err)
+	}
+	plain, err := ParseResume(receiveRecording(t, "plain-resumes.txt"))
+	if err != nil || plain.Raw || plain.ToGUID != raw.ToGUID {
+		t.Errorf("plain: %+v, %v", plain, err)
+	}
+}

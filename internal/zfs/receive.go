@@ -160,6 +160,9 @@ type Resume struct {
 	ToGUID, FromGUID uint64
 	// Size is the estimate of what is left to send.
 	Size uint64
+	// Raw is set when the stream was raw (rawok): zfs send -t takes its
+	// options from the token, not from the command line.
+	Raw bool
 }
 
 // ParseResume reads zfs send -t TOKEN -n -v -P: the token's contents,
@@ -173,6 +176,8 @@ func ParseResume(data []byte) (Resume, error) {
 		switch {
 		case ok && key == "toname":
 			r.ToName = value
+		case ok && key == "rawok":
+			r.Raw = value == "1"
 		case ok && (key == "toguid" || key == "fromguid"):
 			n, err := strconv.ParseUint(strings.TrimPrefix(value, "0x"), 16, 64)
 			if err != nil {
