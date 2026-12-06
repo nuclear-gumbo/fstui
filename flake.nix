@@ -36,6 +36,10 @@
           env.CGO_ENABLED = "0";
           # buildGoModule already passes -trimpath.
           ldflags = [ "-X main.version=${version}" ];
+          nativeBuildInputs = [ pkgs.installShellFiles ];
+          postInstall = ''
+            installManPage docs/fstui.1
+          '';
           meta.license = pkgs.lib.licenses.gpl3Plus;
         };
 

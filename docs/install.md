@@ -58,7 +58,7 @@ make build
 sudo make install
 ```
 
-`make build` writes `bin/fstui`. `make install` copies it to `/usr/local/bin` and never compiles, so nothing is built as root. `PREFIX`, `DESTDIR` and a packager's `GOFLAGS` are honoured.
+`make build` writes `bin/fstui`. `make install` copies it to `/usr/local/bin`, and the manual page `fstui(1)` to `/usr/local/share/man/man1`; it never compiles, so nothing is built as root. `PREFIX`, `BINDIR`, `MANDIR`, `DESTDIR` and a packager's `GOFLAGS` are honoured.
 
 Distribution packages of OpenZFS 2.3: on Debian 13, `zfsutils-linux` and `zfs-dkms` in `contrib`, with Go 1.27 in `trixie-backports`; on Gentoo, `sys-fs/zfs` and `sys-fs/zfs-kmod` 2.3 or newer.
 

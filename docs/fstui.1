@@ -1,0 +1,187 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH FSTUI 1 2026-12-06 fstui "User Commands"
+.SH NAME
+fstui \- terminal UI for ZFS pools, datasets, snapshots and volumes
+.SH SYNOPSIS
+.B fstui
+.RI [ options ]
+.br
+.B fstui check
+.RB [ \-\-test
+.IR name ]
+.br
+.B fstui watch
+.SH DESCRIPTION
+.B fstui
+shows the ZFS pools of the machine it runs on, or of another host over SSH:
+their health, topology, I/O and capacity, datasets and their properties,
+snapshots, volumes, the ARC and the kernel's events.
+It reads with
+.BR zfs (8)
+and
+.BR zpool (8),
+run only from
+.IR /usr/sbin ,
+.IR /usr/bin ,
+.I /sbin
+or
+.IR /bin ,
+and only when they and every directory above them belong to root and no one
+else can write to them.
+.PP
+fstui starts read-only.
+In write mode (\fB\-\-write\fR, or \fBW\fR inside fstui) it offers changes:
+snapshots, holds, clones, rollbacks, datasets and volumes, properties,
+encryption keys, pools and their devices, checkpoints, scrubs, sending
+snapshots to a dataset here or on another host, and schedules.
+Each change is previewed with the exact commands and what they affect, and
+confirmed in proportion to what it can destroy.
+Just before running, fstui reads the system again and stops if anything it
+showed has changed.
+Every step is recorded in an audit log.
+Only one fstui per host is in write mode at a time.
+.PP
+.B "fstui check"
+looks at every pool once, sends the notifications the configuration calls
+for (\fBnotifications:\fR in \fIconfig.yaml\fR), prints what it found and
+exits.
+.B "fstui watch"
+does so every \fBnotifications.watch_interval\fR, and at once when the kernel
+reports an event worth sending, until stopped: for a service.
+The configuration is read again for every check, and
+.B SIGHUP
+checks at once.
+Neither changes a pool, and only one
+.B "fstui watch"
+runs per user.
+.SH OPTIONS
+.TP
+.BR \-V ", " \-\-version
+Print the version, the modules compiled in and the OpenZFS versions, then
+exit.
+.TP
+.B \-\-list\-themes
+List the themes fstui can use, then exit.
+.TP
+.B \-\-expert
+Hide advisory warnings; confirmations are never hidden.
+Also \fBexpert: true\fR in \fIconfig.yaml\fR.
+.TP
+.B \-\-dashboard
+Start on the dashboard (view 0), for a screen left on all day.
+.TP
+.BI \-\-host " name"
+Look at the pools of a host listed under \fBhosts:\fR in \fIconfig.yaml\fR,
+over SSH, with keys and \fIknown_hosts\fR only: fstui never asks for a
+password.
+.TP
+.B \-\-write
+Start in write mode.
+.TP
+.B \-\-dry\-run
+Plan and confirm changes, and record them in the audit log, without running
+them.
+.TP
+.BR \-h ", " \-\-help
+Print the options, then exit.
+.SS fstui check
+.TP
+.BI \-\-test " name"
+Send a test message to the notification channel
+.IR name ,
+then exit.
+.SH KEYS
+.B ?
+shows every key in the view at hand.
+.B 0
+to
+.B 9
+switch views,
+.B H
+lists other hosts,
+.B a
+lists the changes to what is selected,
+.B W
+switches write mode,
+.B q
+goes back and quits at the top, and
+.B ctrl+c
+quits.
+.SH FILES
+.TP
+.I /etc/fstui/config.yaml
+.TQ
+.I /etc/fstui/config.d/*.yaml
+Site settings.
+.TP
+.I $XDG_CONFIG_HOME/fstui/config.yaml
+.TQ
+.I $XDG_CONFIG_HOME/fstui/config.d/*.yaml
+The user's settings, by default under \fI~/.config/fstui\fR.
+They override the site's, key by key.
+A file another user could have written is not read.
+.TP
+.I $XDG_CONFIG_HOME/fstui/secrets.yaml
+.TQ
+.I /etc/fstui/secrets.yaml
+Notification passwords and tokens, next to \fIconfig.yaml\fR; the second
+for root only.
+.TP
+.I $XDG_CONFIG_HOME/fstui/themes/*.yaml
+.TQ
+.I /etc/fstui/themes/*.yaml
+Themes.
+.TP
+.I /var/log/fstui/audit.log
+The audit log of every change, for root; for other users
+\fI$XDG_STATE_HOME/fstui/audit.log\fR.
+Each step is also sent to syslog (facility authpriv, tag fstui).
+.TP
+.I /var/lib/fstui
+State between runs for root: saved plans, what was notified.
+For other users \fI$XDG_STATE_HOME/fstui\fR, by default
+\fI~/.local/state/fstui\fR.
+.TP
+.I /run/fstui.lock
+Write mode's lock for root; for other users
+\fI$XDG_RUNTIME_DIR/fstui.lock\fR.
+.SH ENVIRONMENT
+.TP
+.B XDG_CONFIG_HOME
+.TQ
+.B XDG_STATE_HOME
+.TQ
+.B XDG_RUNTIME_DIR
+Where the user's settings, state and lock are kept.
+fstui reads root's from the password database, so under
+.BR sudo (8)
+root's files apply.
+.TP
+.B NO_COLOR
+Turns colour off.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+fstui could not start, or stopped with an error;
+.B "fstui check"
+also when a notification channel failed.
+.TP
+.B 2
+Nothing useful can be done: bad options, no terminal, or no storage backend
+compiled in.
+.TP
+.B 3
+Writing to the standard output or error failed.
+.SH SEE ALSO
+.BR zfs (8),
+.BR zpool (8),
+.BR zfs\-send (8),
+.BR zfs\-allow (8),
+.BR ssh (1)
+.PP
+The documentation, from installing to every key and setting:
+.UR https://github.com/nuclear\-gumbo/fstui/tree/main/docs
+.UE

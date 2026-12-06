@@ -10,6 +10,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo unkn
 export FSTUI_VERSION := $(VERSION)
 PREFIX  ?= /usr/local
 BINDIR  ?= $(PREFIX)/bin
+MANDIR  ?= $(PREFIX)/share/man
 GO      ?= go
 GOFLAGS ?= -trimpath
 
@@ -37,6 +38,7 @@ build-demo:
 install:
 	@test -x $(BIN) || { echo "$(BIN) does not exist; run make build first (as your user, not root)"; exit 1; }
 	install -Dm0755 $(BIN) $(DESTDIR)$(BINDIR)/fstui
+	install -Dm0644 docs/fstui.1 $(DESTDIR)$(MANDIR)/man1/fstui.1
 
 check: fmt-check text release-policy vet staticcheck lint shellcheck vuln test test-variants
 
