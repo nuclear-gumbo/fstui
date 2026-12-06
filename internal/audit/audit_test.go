@@ -82,6 +82,24 @@ func TestRecordsAttemptAndResult(t *testing.T) {
 	}
 }
 
+// A stream the user stopped is recorded as stopped, on its result only.
+func TestRecordsAStoppedStream(t *testing.T) {
+	l, path := open(t)
+	a := execute.Argv{Tool: execute.ZFS, Options: []string{"receive", "-u", "-s"}, Operands: []string{"tank/b"}}
+	ev := execute.StepEvent{Mode: execute.Write, Plan: execute.PlanRef{ID: 1, Op: "transfer"}, Step: 3, Phase: execute.Attempt, Argv: a, Stopped: true}
+	if err := l.Record(ev); err != nil {
+		t.Fatal(err)
+	}
+	ev.Phase, ev.ExitCode = execute.Outcome, 1
+	if err := l.Record(ev); err != nil {
+		t.Fatal(err)
+	}
+	rs := lines(t, path)
+	if len(rs) != 2 || rs[0].Stopped || !rs[1].Stopped {
+		t.Errorf("records %+v", rs)
+	}
+}
+
 func TestRefusesAfterAFailedWrite(t *testing.T) {
 	l, _ := open(t)
 	_ = l.file.Close() // every write now fails

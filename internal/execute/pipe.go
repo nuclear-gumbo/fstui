@@ -79,10 +79,9 @@ func (m *Mutator) Pipe(plan PlanRef, step int, from *Mutator, send, receive Argv
 		sendErr, recvErr = m.pipe(&rep, from, send, receive, moved, stop)
 	}
 	rep.Send.Argv, rep.Receive.Argv = send, receive
-	auditErr := errors.Join(
-		m.audit.Record(outcome(sendEv, rep.Send.Result)),
-		m.audit.Record(outcome(recvEv, rep.Receive.Result)),
-	)
+	sendOut, recvOut := outcome(sendEv, rep.Send.Result), outcome(recvEv, rep.Receive.Result)
+	sendOut.Stopped, recvOut.Stopped = rep.Stopped, rep.Stopped
+	auditErr := errors.Join(m.audit.Record(sendOut), m.audit.Record(recvOut))
 	switch {
 	case rep.Stopped:
 		rep.Err = ErrStopped

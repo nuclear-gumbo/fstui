@@ -116,8 +116,8 @@ func TestPipeStops(t *testing.T) {
 	if got := received(t, f); int64(got) != rep.Bytes {
 		t.Errorf("received %d of the %d bytes copied", got, rep.Bytes)
 	}
-	if len(rec.events) != 4 {
-		t.Errorf("audit %d events", len(rec.events))
+	if len(rec.events) != 4 || !rec.events[2].Stopped || !rec.events[3].Stopped || rec.events[0].Stopped {
+		t.Errorf("audit %+v", rec.events)
 	}
 }
 

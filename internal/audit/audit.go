@@ -54,6 +54,9 @@ type Record struct {
 	ExitCode   *int     `json:"exit_code,omitempty"`
 	DurationMS *int64   `json:"duration_ms,omitempty"`
 	Stderr     string   `json:"stderr,omitempty"`
+	// Stopped is set on the results of a transfer's stream the user
+	// stopped; zfs receive's stderr then gives the resume token.
+	Stopped bool `json:"stopped,omitempty"`
 }
 
 // Log appends records to the audit file and to syslog.
@@ -199,6 +202,7 @@ func (l *Log) record(ev execute.StepEvent) Record {
 			s = s[:maxStderr]
 		}
 		r.Stderr = s
+		r.Stopped = ev.Stopped
 	}
 	return r
 }

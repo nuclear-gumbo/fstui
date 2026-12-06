@@ -102,7 +102,7 @@ Passphrases are typed into fields that show stars and are cleared after use. The
 
 ## Audit log
 
-Every step is recorded before it runs and after, as one JSON line, in `/var/log/fstui/audit.log` (readable by root only; for other users `$XDG_STATE_HOME/fstui/audit.log`) and in syslog (facility authpriv, tag `fstui`). Under `sudo`, the record names the invoking user. If the log cannot be written, fstui refuses to change anything. Plans (view 8) shows the log in its second tab; `/` filters it.
+Every step is recorded before it runs and after, as one JSON line, in `/var/log/fstui/audit.log` (readable by root only; for other users `$XDG_STATE_HOME/fstui/audit.log`) and in syslog (facility authpriv, tag `fstui`). Under `sudo`, the record names the invoking user. If the log cannot be written, fstui refuses to change anything. Plans (view 8) shows the log in its second tab, with each step's result (success, failed, or stopped for a transfer's stream stopped with `s`, whose record has `"stopped": true` and the resume token in zfs's message); `/` filters it.
 
 ## Without root
 

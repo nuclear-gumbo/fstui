@@ -82,6 +82,9 @@ type StepEvent struct {
 	ExitCode int           // result only
 	Duration time.Duration // result only
 	Stderr   termtext.Text // result only
+	// Stopped marks the result of a stream the user stopped (Pipe):
+	// not a failure, and resumable where the receiving side kept it.
+	Stopped bool
 }
 
 // Recorder keeps the audit trail. A step runs only after its attempt

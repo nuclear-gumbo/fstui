@@ -153,12 +153,14 @@ func command(r audit.Record) string {
 	return c
 }
 
-// result is how a step ended: success, failed, or n/a for the record
-// written before it ran.
+// result is how a step ended: success, failed, stopped (a transfer's
+// stream the user stopped), or n/a for the record written before it ran.
 func result(r audit.Record) string {
 	switch {
 	case r.ExitCode == nil:
 		return "n/a"
+	case r.Stopped:
+		return "stopped"
 	case *r.ExitCode == 0:
 		return "success"
 	}
