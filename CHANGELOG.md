@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-05
+
+A dataset's properties get a window of their own, and release tags are now signed. Interface labels use Title Case, and the Nix package builds again. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine; built with Nix and offline as Debian and Gentoo build it.
+
 ### Security
 
 - Release tags are annotated and signed with OpenPGP by a maintainer listed in `MAINTAINERS.md`, whose public keys are in `.github/release_keys`. The release workflow publishes only a tag whose signature it verified, with the list and the verifier taken from the default branch, and checks that the tag is unchanged before publishing. `docs/install.md` shows how to check a tag.
@@ -17,6 +21,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 ### Fixed
 
 - In a container or build sandbox, fstui refused its state directory and skipped its config files because `/` showed as owned by uid 65534, the kernel's stand-in for an owner outside the user namespace; the Nix package's tests failed the same way. That owner is accepted inside a user namespace. On the host, uid 65534 is the user nobody and is still refused, and `zfs` and `zpool` must still belong to root everywhere.
+- The terminal is restored in more cases when fstui stops on an error, and text fields keep the cursor in place with wide characters (Bubble Tea 2.1.2, Bubbles 2.2.2).
 
 ## [0.9.5] - 2026-12-03
 
@@ -345,7 +350,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...HEAD
+[0.9.6]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...v0.9.5
 [0.9.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.1...v0.9.2
