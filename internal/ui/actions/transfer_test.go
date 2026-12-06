@@ -58,7 +58,7 @@ func TestConfirmStopsATransfer(t *testing.T) {
 	if !m.Busy() || !strings.Contains(render(m), "Stream 1 of 1: 512 MiB of about 2.0 GiB") || !strings.Contains(render(m), "s stops it") {
 		t.Fatalf("running:\n%s", render(m))
 	}
-	m, _ = press(t, m, "s")
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	if !strings.Contains(render(m), "Stopping") {
 		t.Errorf("stopping:\n%s", render(m))
 	}

@@ -203,7 +203,9 @@ func (c *Confirm) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	k := msg.String()
 	switch c.stage {
 	case running:
-		if c.stop != nil && k == "s" && !c.stopping {
+		// Quitting while a transfer runs stops it first: what arrived is
+		// kept, and quitting works once it has stopped.
+		if c.stop != nil && (k == "s" || key.Matches(msg, keys.Get(keys.Quit))) && !c.stopping {
 			c.stopping = true
 			c.stop()
 		}

@@ -207,7 +207,7 @@ func (c *Confirm) progress(d ui.Display, w int) []string {
 	if c.stopping {
 		return append(out, d.Palette.Style(theme.Warn).Render(fit("Stopping. What arrived is kept and can be resumed.", w)))
 	}
-	return append(out, muted.Render(fit("s stops it; what arrived is kept, and sending again resumes it", w)))
+	return append(out, muted.Render(fit("s stops it, as quitting does; what arrived is kept, and sending again resumes it", w)))
 }
 
 // footer is the fixed part: the mode, and how to confirm.
