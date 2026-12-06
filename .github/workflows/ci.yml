@@ -35,6 +35,8 @@ jobs:
         run: make test
       - name: Build every module combination
         run: sh scripts/test-build-variants.sh
+      - name: Check the release signing policy
+        run: make release-policy
 
   lint:
     runs-on: ubuntu-24.04

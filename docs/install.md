@@ -24,6 +24,15 @@ The checksum protects the download. That the files were built by this repository
 gh attestation verify fstui-$v-linux-amd64 --repo nuclear-gumbo/fstui
 ```
 
+From 0.9.6 on, each release tag is signed with OpenPGP by a maintainer listed in [`MAINTAINERS.md`](../MAINTAINERS.md). To check one in a clone:
+
+```sh
+gpg --import .github/release_keys/*.asc
+git tag -v v$v
+```
+
+`git tag -v` reports a good signature from Graham Cashin. Compare the primary key fingerprint it shows with `MAINTAINERS.md`.
+
 ## Go
 
 ```sh
