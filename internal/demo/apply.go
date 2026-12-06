@@ -23,6 +23,14 @@ func (c *Commands) Apply(a execute.Argv, stdin []byte) (execute.Result, error) {
 	if res, ok, err := c.applyTopology(a); ok {
 		return res, err
 	}
+	if a.Tool == execute.ZFS && len(a.Options) > 0 {
+		switch a.Options[0] {
+		case "send":
+			return c.send(a)
+		case "receive":
+			return c.receive(a, stdin)
+		}
+	}
 	switch a.Tool { //nolint:exhaustive // zfs changes below
 	case execute.Zpool:
 		return c.applyPool(a)

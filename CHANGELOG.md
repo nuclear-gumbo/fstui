@@ -6,7 +6,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ### Added
 
-- Snapshots view and a dataset's Snapshots tab: Send to a Dataset (`s` in the change menu of a snapshot, or of several marked snapshots of one dataset) sends them into another dataset on the same machine: in full into a new dataset, or from the newest snapshot both have. It never overwrites the target: one that changed since that snapshot is refused, naming the rollback that would allow it. While it runs, the window shows how much has been copied, the rate and the time left; `s`, or quitting, stops it, keeping what arrived, and sending again resumes it. The snapshots are held with the tag `fstui-send` until they are received (`docs/changes.md`, Sending snapshots).
+- Snapshots view and a dataset's Snapshots tab: Send to a Dataset (`s` in the change menu of a snapshot, or of several marked snapshots of one dataset) sends them into another dataset on the same machine: in full into a new dataset, or from the newest snapshot both have. It never overwrites the target: one that changed since that snapshot is refused, naming the rollback that would allow it. While it runs, the window shows how much has been copied, the rate and the time left; `s`, or quitting, stops it, keeping what arrived, and sending again resumes it. The snapshots are held with the tag `fstui-send` until they are received (`docs/changes.md`, Sending snapshots). The demo sends between its own datasets and pools.
 - Filesystems and volumes: Abort a Partial Receive (`A`) deletes what arrived of a stream cut off (`zfs receive -A`), so another can be received; offered where there is one.
 
 ### Fixed

@@ -39,16 +39,26 @@ func (c *Commands) textAnswer(a execute.Argv) ([]byte, bool, error) {
 		return c.points(a.Operands)
 	case "zfs holds -H -p":
 		return c.holdRows(a.Operands)
+	case "zfs list -H -p -d 1 -t snapshot,bookmark -s createtxg -o name,type,guid,createtxg":
+		return c.guidPoints(a.Operands)
+	case "zfs list -H -p -t filesystem,volume -o name,type,guid,createtxg,receive_resume_token,written,mountpoint,canmount":
+		return c.target(a.Operands)
 	}
 	switch {
 	case strings.HasPrefix(cmd, "zfs get -H -p -o name,property,value "):
 		props := strings.Split(a.Options[len(a.Options)-1], ",")
+		st, err := c.load()
+		if err != nil {
+			return nil, true, err
+		}
 		return c.rows(a.Operands, true, func(e *entry) []string {
 			var out []string
 			for _, p := range props {
 				v := "-"
 				if pv, ok := e.Properties[p]; ok {
 					v = pv.Value
+				} else if snap, ok := strings.CutPrefix(p, "written@"); ok {
+					v = st.writtenSince(e, snap)
 				}
 				out = append(out, e.Name+"\t"+p+"\t"+v)
 			}

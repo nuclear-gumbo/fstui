@@ -16,6 +16,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/disks"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
@@ -53,6 +54,22 @@ func (x *replica) run(p *mutate.Plan, err error) {
 		x.t.Fatalf("%s blocked: %v", p.Summary, p.Blocked)
 	}
 	for _, s := range p.Steps {
+		if _, err := x.h.simulate(s, nil); err != nil {
+			x.t.Fatalf("%s: %s: %v", p.Summary, s, err)
+		}
+	}
+	// A transfer's streams, as the pipeline runs them: what each send
+	// writes is its receive's input; then the steps after them.
+	for _, s := range p.Streams {
+		sent, err := x.h.simulate(s.Send, nil)
+		if err != nil {
+			x.t.Fatalf("%s: %s: %v", p.Summary, s.Send, err)
+		}
+		if _, err := x.h.simulate(s.Receive, sent.Stdout); err != nil {
+			x.t.Fatalf("%s: %s: %v", p.Summary, s.Receive, err)
+		}
+	}
+	for _, s := range p.After {
 		if _, err := x.h.simulate(s, nil); err != nil {
 			x.t.Fatalf("%s: %s: %v", p.Summary, s, err)
 		}
@@ -113,6 +130,7 @@ func (x *replica) pools() []string {
 func TestDemoPoolChanges(t *testing.T) {
 	x := newReplica(t)
 	x.createAndAdd()
+	x.sendToNewPool()
 	x.attachDetachReplace()
 	x.exportImport()
 	x.rewindAndRemove()
@@ -132,6 +150,36 @@ func (x *replica) createAndAdd() {
 	if got := x.leaves("lab"); len(got) != 4 {
 		t.Errorf("after add: %v", got)
 	}
+}
+
+// sendToNewPool sends tank/home's snapshots into lab, which createAndAdd
+// made; the views see the copy and its snapshots.
+func (x *replica) sendToNewPool() {
+	t := x.t
+	pts, err := x.r.GUIDPoints(x.ctx, "tank/home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var snaps []string
+	for _, p := range pts {
+		if !p.Bookmark {
+			snaps = append(snaps, p.Name)
+		}
+	}
+	x.run(x.b.Transfer(x.ctx, snaps, "lab/home", zfs.SendOptions{Compressed: true}))
+	got, err := x.r.DatasetSnapshots(x.ctx, mustDataset(t, "lab/home"))
+	if err != nil || len(got) != len(snaps) {
+		t.Errorf("lab/home has %+v, %v", got, err)
+	}
+}
+
+func mustDataset(t *testing.T, s string) name.Dataset {
+	t.Helper()
+	ds, err := name.ParseDataset(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ds
 }
 
 func (x *replica) attachDetachReplace() {
