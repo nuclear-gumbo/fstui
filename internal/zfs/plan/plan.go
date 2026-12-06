@@ -35,6 +35,11 @@ type Reader interface {
 	Holds(ctx context.Context, snaps []string) (map[string][]string, error)
 	DestroyDryRun(ctx context.Context, opts []string, target string) (zfs.DestroyPreview, error)
 	PointsOf(ctx context.Context, ds string) ([]zfs.Point, error)
+	// The reads of a transfer (zfs.TransferSource, zfs.TransferTarget).
+	GUIDPoints(ctx context.Context, ds string) ([]zfs.GUIDPoint, error)
+	Resume(ctx context.Context, token string) (zfs.Resume, error)
+	EstimateSend(ctx context.Context, s zfs.SendStep, o zfs.SendOptions) (zfs.SendEstimate, error)
+	Target(ctx context.Context, ds string) (zfs.Target, error)
 	PoolActivity(ctx context.Context, pool string) (zfs.Activity, error)
 	PoolTopology(ctx context.Context, pool string) (zfs.PoolStatus, error)
 	ARCLimits() (zfs.ARCLimits, error)
@@ -236,6 +241,10 @@ func (b Builder) Build(ctx context.Context, op mutate.Op, params map[string]stri
 		return b.ARCPersist(ctx, p["max"], p["min"])
 	case mutate.KeyLoad, mutate.KeyChange:
 		return nil, mutate.ErrSecretNotSaved
+	case mutate.Transfer:
+		return b.Transfer(ctx, splitList(p["snapshots"]), p["target"], zfs.SendOptions{
+			Compressed: p["compressed"] == "true", Raw: p["raw"] == "true", Intermediates: p["intermediates"] == "true",
+		})
 	}
 	return b.buildPool(ctx, op, p)
 }

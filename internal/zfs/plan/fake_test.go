@@ -6,6 +6,7 @@ package plan
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
@@ -34,6 +35,35 @@ type fakeReader struct {
 	params    map[string]uint64 // module parameters
 	poolProps map[string]string // more pool properties, as zpool get prints them
 	compat    map[string]bool   // what a compatibility value other than off allows
+	// A transfer's reads: points with GUIDs, receiving datasets (missing
+	// ones do not exist), what a token resumes, every stream's estimate.
+	guidPoints map[string][]zfs.GUIDPoint
+	targets    map[string]zfs.Target
+	resumes    map[string]zfs.Resume
+	estimate   uint64
+}
+
+func (f *fakeReader) GUIDPoints(_ context.Context, ds string) ([]zfs.GUIDPoint, error) {
+	return f.guidPoints[ds], nil
+}
+
+func (f *fakeReader) Resume(_ context.Context, token string) (zfs.Resume, error) {
+	r, ok := f.resumes[token]
+	if !ok {
+		return zfs.Resume{}, errors.New("cannot resume send: no such token")
+	}
+	return r, nil
+}
+
+func (f *fakeReader) EstimateSend(context.Context, zfs.SendStep, zfs.SendOptions) (zfs.SendEstimate, error) {
+	return zfs.SendEstimate{Total: f.estimate}, nil
+}
+
+func (f *fakeReader) Target(_ context.Context, ds string) (zfs.Target, error) {
+	if t, ok := f.targets[ds]; ok {
+		return t, nil
+	}
+	return zfs.Target{Name: ds}, nil
 }
 
 func (f *fakeReader) PoolProperties(_ context.Context, pool name.Pool) (zfs.Pool, error) {
@@ -41,7 +71,7 @@ func (f *fakeReader) PoolProperties(_ context.Context, pool name.Pool) (zfs.Pool
 	if v == "" {
 		v = "enabled"
 	}
-	props := zfs.Properties{"feature@zpool_checkpoint": {Text: termtext.New(v)}, "feature@raidz_expansion": {Text: termtext.New(v)}}
+	props := zfs.Properties{"feature@zpool_checkpoint": {Text: termtext.New(v)}, "feature@raidz_expansion": {Text: termtext.New(v)}, "feature@extensible_dataset": {Text: termtext.New(v)}}
 	for k, val := range f.poolProps {
 		props[k] = zfs.Property{Text: termtext.New(val)}
 	}
