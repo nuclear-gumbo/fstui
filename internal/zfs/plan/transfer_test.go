@@ -181,3 +181,24 @@ func TestTransferToAnotherHost(t *testing.T) {
 		t.Errorf("same name elsewhere: %v", err)
 	}
 }
+
+// Without root, the target (or its parent) must grant receive, or
+// receive:append, with create and mount.
+func TestTransferNeedsDelegatedReceive(t *testing.T) {
+	grants := map[string]bool{"create": true, "mount": true}
+	b := Builder{R: transferReader(), Unprivileged: true, Permits: func(_ context.Context, ds string) (map[string]bool, error) {
+		if ds != "tank" {
+			t.Errorf("permissions read on %s", ds)
+		}
+		return grants, nil
+	}}
+	p, err := b.Transfer(t.Context(), []string{"tank/a@s1"}, "tank/b", zfs.SendOptions{})
+	if err != nil || len(p.Blocked) != 1 || !strings.Contains(p.Blocked[0], "delegated receive on tank") {
+		t.Errorf("without receive: %v, %v", p.Blocked, err)
+	}
+	grants["receive:append"] = true
+	p, err = b.Transfer(t.Context(), []string{"tank/a@s1"}, "tank/b", zfs.SendOptions{})
+	if err != nil || len(p.Blocked) != 0 {
+		t.Errorf("with receive:append: %v, %v", p.Blocked, err)
+	}
+}

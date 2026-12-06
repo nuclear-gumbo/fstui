@@ -64,6 +64,11 @@ func (b Builder) TransferTo(ctx context.Context, marked []string, host, dst stri
 	if err := b.transferEncryption(ctx, p, src, o); err != nil {
 		return nil, err
 	}
+	if host == "" {
+		if err := b.checkReceive(ctx, p, rep.Target); err != nil {
+			return nil, err
+		}
+	}
 	if len(rep.Steps) > 0 {
 		if err := b.transferStreams(ctx, p, rep, dst, o); err != nil {
 			return nil, err
@@ -201,6 +206,40 @@ func describeTransfer(p *mutate.Plan, rep zfs.TransferReport, o zfs.SendOptions)
 		}
 		p.Blocked = append(p.Blocked, fix)
 	}
+}
+
+// checkReceive blocks a transfer the user's delegated permissions on
+// this host do not allow (zfs-allow(8)): receive, or receive:append,
+// with create and mount, on the target or, for a new one, its parent.
+// On another host the receive runs as fstui's login there, whose rights
+// zfs checks.
+func (b Builder) checkReceive(ctx context.Context, p *mutate.Plan, t zfs.Target) error {
+	if b.Permits == nil {
+		return nil
+	}
+	where := t.Name
+	if !t.Exists {
+		i := strings.LastIndex(where, "/")
+		if i < 0 {
+			return nil // a pool: refused already
+		}
+		where = where[:i]
+	}
+	perms, err := b.Permits(ctx, where)
+	if err != nil {
+		return err
+	}
+	var miss []string
+	if !perms["receive"] && !perms["receive:append"] {
+		miss = append(miss, "receive")
+	}
+	for _, n := range []string{"create", "mount"} {
+		if !perms[n] {
+			miss = append(miss, n)
+		}
+	}
+	blockIf(p, len(miss) > 0, "needs root or delegated "+strings.Join(miss, ", ")+" on "+show(where))
+	return nil
 }
 
 // transferEncryption refuses a send of an encrypted dataset whose key is
