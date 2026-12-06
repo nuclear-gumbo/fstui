@@ -26,7 +26,7 @@ func pipeBetween(t *testing.T, src, m *Mutator, send, receive Argv, moved *atomi
 	t.Helper()
 	from := func(*Mutator) *Mutator { return src }
 	done := make(chan PipeReport, 1)
-	go func() { done <- m.Pipe(PlanRef{ID: 7}, from(m), send, receive, moved, stop) }()
+	go func() { done <- m.Pipe(PlanRef{ID: 7}, 1, from(m), send, receive, moved, stop) }()
 	select {
 	case rep := <-done:
 		return rep

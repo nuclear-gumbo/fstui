@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sync/atomic"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
@@ -58,6 +59,28 @@ type Plan struct {
 	// saved, since a saved plan is a file and cannot be applied without
 	// its secret.
 	Secret bool
+	// Streams run after Steps: each copies a zfs send into a zfs receive
+	// (a transfer). After runs once every stream has ended well, such as
+	// releasing the holds Steps placed; after a stream that failed or was
+	// stopped it is not run, so what protects a resume stays.
+	Streams  []Stream
+	After    []execute.Argv
+	Progress *Progress
+}
+
+// Stream is one zfs send whose output fstui copies into one zfs receive.
+type Stream struct {
+	Send, Receive execute.Argv
+	// Estimate is the stream's size as zfs estimated it.
+	Estimate uint64
+}
+
+// Progress is how far a plan's streams have come, read by the window
+// that runs it while Run writes it.
+type Progress struct {
+	Stream atomic.Int32 // the stream running, from 0
+	Moved  atomic.Int64 // bytes of it copied so far
+	Done   atomic.Int64 // bytes of the streams before it
 }
 
 // Flags are the options that change a plan's tier.

@@ -88,6 +88,7 @@ const (
 	PoolImport
 	PoolUpgrade
 	ScheduleSet
+	Transfer
 	opEnd // not an operation: one past the last
 )
 
@@ -196,6 +197,9 @@ var table = map[Op]row{
 	PoolUpgrade: {name: "pool-upgrade", base: High},
 	// Writes system files and enables units that run as root.
 	ScheduleSet: {name: "schedule-set", base: Medium},
+	// Creates datasets and snapshots on the target and destroys nothing
+	// (never zfs receive -F); a stream can run for hours.
+	Transfer: {name: "transfer", base: Medium},
 	PoolAdd: {name: "pool-add", base: Medium, refine: func(p *Plan) Tier {
 		if p.Params["data"] != "" || p.Params["special"] != "" {
 			return High

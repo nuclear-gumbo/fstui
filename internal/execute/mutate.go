@@ -190,6 +190,12 @@ const maxMutateOutput = 1 << 20
 // first failure stops the plan. stdin, if any, is given only to steps
 // marked Stdin; the caller zeroes it after return.
 func (m *Mutator) Mutate(plan PlanRef, steps []Argv, stdin []byte) Report {
+	return m.MutateFrom(plan, 1, steps, stdin)
+}
+
+// MutateFrom is Mutate with the steps numbered from first in the audit
+// log: the steps after a plan's streams.
+func (m *Mutator) MutateFrom(plan PlanRef, first int, steps []Argv, stdin []byte) Report {
 	mode := m.mode.Get()
 	if mode == ReadOnly {
 		return Report{NotRun: steps, Err: ErrReadOnly}
@@ -200,7 +206,7 @@ func (m *Mutator) Mutate(plan PlanRef, steps []Argv, stdin []byte) Report {
 			rep.NotRun, rep.Err = steps[i:], ErrModeEnded
 			return rep
 		}
-		ev := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: i + 1, Phase: Attempt, Argv: a}
+		ev := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: first + i, Phase: Attempt, Argv: a}
 		if err := m.audit.Record(ev); err != nil {
 			rep.NotRun, rep.Err = steps[i:], fmt.Errorf("audit log: %w; nothing more was run", err)
 			return rep

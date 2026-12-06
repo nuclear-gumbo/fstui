@@ -43,9 +43,10 @@ type PipeReport struct {
 // bytes copied while it runs. A value on stop, or stop closed, ends the
 // sending side (ErrStopped): the one way a started change is cut short,
 // for a stream the receiving side can resume. Either side ending early
-// ends the other. Both are audit steps of plan, recorded before they
-// start and after both have ended; nothing is retried.
-func (m *Mutator) Pipe(plan PlanRef, from *Mutator, send, receive Argv, moved *atomic.Int64, stop <-chan struct{}) PipeReport {
+// ends the other. Both are audit steps of plan, numbered step and
+// step+1, recorded before they start and after both have ended; nothing
+// is retried.
+func (m *Mutator) Pipe(plan PlanRef, step int, from *Mutator, send, receive Argv, moved *atomic.Int64, stop <-chan struct{}) PipeReport {
 	mode := m.mode.Get()
 	if mode == ReadOnly {
 		return PipeReport{NotRun: true, Err: ErrReadOnly}
@@ -57,8 +58,8 @@ func (m *Mutator) Pipe(plan PlanRef, from *Mutator, send, receive Argv, moved *a
 			return rep
 		}
 	}
-	sendEv := StepEvent{Host: from.host, Mode: mode, Plan: plan, Step: 1, Phase: Attempt, Argv: send}
-	recvEv := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: 2, Phase: Attempt, Argv: receive}
+	sendEv := StepEvent{Host: from.host, Mode: mode, Plan: plan, Step: step, Phase: Attempt, Argv: send}
+	recvEv := StepEvent{Host: m.host, Mode: mode, Plan: plan, Step: step + 1, Phase: Attempt, Argv: receive}
 	for _, ev := range []StepEvent{sendEv, recvEv} {
 		if err := m.audit.Record(ev); err != nil {
 			rep.NotRun, rep.Err = true, fmt.Errorf("audit log: %w; nothing was run", err)
