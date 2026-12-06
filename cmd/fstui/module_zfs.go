@@ -67,7 +67,7 @@ func zfsScreens(cfg config.Config) (opened, error) {
 	}
 	reader := newReader(run, cfg)
 	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: os.Geteuid() == 0, arc: zfs.ReadARCStats, hosts: hostLister(config.LocalHost)})
-	o.write = zfsWrite(reader, tools)
+	o.write = zfsWrite(reader, tools, cfg)
 	o.scheduleTasks = func(ctx context.Context) ([]schedule.Task, []schedule.Job, error) {
 		zpool, _ := tools.Path(execute.Zpool)
 		return reader.ScheduleTasks(ctx, zpool)

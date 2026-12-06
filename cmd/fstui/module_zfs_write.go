@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nuclear-gumbo/fstui/internal/config"
+
 	"github.com/nuclear-gumbo/fstui/internal/disks"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
@@ -23,8 +25,9 @@ import (
 
 // zfsWrite gives the write module the ZFS changes. As root every change
 // is offered; otherwise the menu checks the delegated permissions.
-func zfsWrite(r *zfs.Reader, tools *execute.Tools) writeHooks {
-	b := plan.Builder{R: r, Unprivileged: os.Geteuid() != 0}
+func zfsWrite(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHooks {
+	peers := newPeerHosts(cfg, "")
+	b := plan.Builder{R: r, Unprivileged: os.Geteuid() != 0, Hosts: peers.reader}
 	if _, ok := tools.Path(execute.Lsblk); ok {
 		src := disks.Source{
 			Run: execute.NewRunner(tools), ByIDDir: "/dev/disk/by-id", SysBlock: "/sys/class/block", PoolDevices: r.PoolDevices,
@@ -34,7 +37,7 @@ func zfsWrite(r *zfs.Reader, tools *execute.Tools) writeHooks {
 	if b.Unprivileged {
 		b.Permits = permits(r, currentUser)
 	}
-	h := writeHooks{tools: tools, offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build}
+	h := writeHooks{tools: tools, offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, hosts: peers.remote}
 	if b.Unprivileged {
 		h.perms = delegated(r, currentUser)
 	}

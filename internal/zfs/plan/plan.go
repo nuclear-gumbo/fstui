@@ -70,6 +70,9 @@ type Builder struct {
 	Devices func(ctx context.Context) ([]disks.Device, error)
 	// NoDevices, if set, is why Devices is nil other than lsblk.
 	NoDevices string
+	// Hosts reads another host, by its name under hosts:, as the
+	// receiving side of a transfer; nil reaches none.
+	Hosts func(ctx context.Context, name string) (zfs.TransferTarget, error)
 }
 
 // checkParent blocks p when the user lacks a delegated permission on
@@ -244,7 +247,7 @@ func (b Builder) Build(ctx context.Context, op mutate.Op, params map[string]stri
 	case mutate.ReceiveAbort:
 		return b.ReceiveAbort(ctx, p["dataset"])
 	case mutate.Transfer:
-		return b.Transfer(ctx, splitList(p["snapshots"]), p["target"], zfs.SendOptions{
+		return b.TransferTo(ctx, splitList(p["snapshots"]), p["target_host"], p["target"], zfs.SendOptions{
 			Compressed: p["compressed"] == "true", Raw: p["raw"] == "true", Intermediates: p["intermediates"] == "true",
 		})
 	}

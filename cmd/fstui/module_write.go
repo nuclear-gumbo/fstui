@@ -70,6 +70,9 @@ type writeHooks struct {
 	remote      *execute.Remote
 	remoteLock  string
 	simulatedOn string
+	// hosts reaches the other hosts listed under hosts:, for the
+	// receiving side of a transfer.
+	hosts func(ctx context.Context, name string) (*execute.Remote, string, error)
 }
 
 // viaSSH is what saved plans name a host shown over ssh by: the name
@@ -138,7 +141,7 @@ func startWrite(wf *writeFlags, h writeHooks, auditEntries int) (ui.Actions, []u
 	s := actions.NewSession(actions.Config{
 		Tools: h.tools, Paths: paths, Offers: h.offers, Rebuild: h.rebuild, Permissions: h.perms, Simulate: h.simulate,
 		Host: host, Version: buildVersion(), Now: time.Now, AuditEntries: auditEntries,
-		Remote: h.remote, RemoteLock: h.remoteLock, SimulatedOn: h.simulatedOn,
+		Remote: h.remote, RemoteLock: h.remoteLock, SimulatedOn: h.simulatedOn, Hosts: h.hosts,
 	})
 	var notices []string
 	switch {

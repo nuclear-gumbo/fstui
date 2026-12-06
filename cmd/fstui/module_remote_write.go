@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nuclear-gumbo/fstui/internal/config"
+
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
@@ -17,15 +19,17 @@ import (
 // remoteWrite gives the write module the ZFS changes on a host shown
 // over ssh, run as the login the probe found there. The host's disks
 // are not listed, so changes that pick disks are disabled.
-func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string) writeHooks {
+func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string, cfg config.Config) writeHooks {
 	as := func() (string, []string, error) { return p.User, p.Groups, nil }
-	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices}
+	peers := newPeerHosts(cfg, name)
+	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices, Hosts: peers.reader}
 	if b.Unprivileged {
 		b.Permits = permits(r, as)
 	}
 	h := writeHooks{
 		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build,
 		remote: rem, remoteLock: remoteLock(p.UID), host: viaSSH(name, rem.Destination()),
+		hosts: peers.remote,
 	}
 	if b.Unprivileged {
 		h.perms = delegated(r, as)

@@ -5,6 +5,8 @@
 package plan
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -145,5 +147,37 @@ func TestReceiveAbort(t *testing.T) {
 	again, err := Builder{R: r}.Build(t.Context(), mutate.ReceiveAbort, p.Params)
 	if err != nil || mutate.TierOf(again) != mutate.High {
 		t.Errorf("from params: %+v, %v", again, err)
+	}
+}
+
+// Into another host: the target is read there, the plan names the host
+// it receives on, and a saved plan keeps it.
+func TestTransferToAnotherHost(t *testing.T) {
+	there := &fakeReader{targets: map[string]zfs.Target{"backup": {Name: "backup", Exists: true}}, props: map[string]map[string]string{"backup": {"available": "10737418240"}}}
+	b := Builder{R: transferReader()}
+	if _, err := b.TransferTo(t.Context(), []string{"tank/a@s1"}, "nas", "backup/a", zfs.SendOptions{}); err == nil {
+		t.Error("a host without Hosts")
+	}
+	b.Hosts = func(_ context.Context, name string) (zfs.TransferTarget, error) {
+		if name != "nas" {
+			return nil, errors.New("no host " + name)
+		}
+		return there, nil
+	}
+	p, err := b.TransferTo(t.Context(), []string{"tank/a@s1"}, "nas", "backup/a", zfs.SendOptions{})
+	if err != nil || len(p.Blocked) != 0 || p.ReceiveHost != "nas" || !strings.Contains(p.Summary, "on nas") ||
+		!strings.Contains(preview(p), "write-mode lock") || p.Streams[0].Receive.String() != "zfs receive -u -s -- backup/a" {
+		t.Fatalf("%+v, %v", p, err)
+	}
+	if _, ok := p.Baseline["backup/a"]; ok {
+		t.Error("the target is identified on the sending host")
+	}
+	again, err := b.Build(t.Context(), mutate.Transfer, p.Params)
+	if err != nil || again.ReceiveHost != "nas" {
+		t.Errorf("from params: %+v, %v", again, err)
+	}
+	// The same name as the source is fine on another host.
+	if _, err := b.TransferTo(t.Context(), []string{"tank/a@s1"}, "nas", "tank/a", zfs.SendOptions{}); err != nil {
+		t.Errorf("same name elsewhere: %v", err)
 	}
 }

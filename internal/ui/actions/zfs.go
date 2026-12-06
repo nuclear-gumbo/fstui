@@ -219,12 +219,13 @@ func transferOffer(b plan.Builder, snaps []string) Offer {
 		Key: "s", Op: mutate.Transfer, Need: needs("send", "hold", "release"), Name: "Send to a Dataset",
 		Fields: []Field{
 			{Name: "target", Label: "Target Dataset (created if missing)"},
+			{Name: "host", Label: "Target Host (empty: the host shown; else a name under hosts:)", Optional: true},
 			{Name: "compressed", Label: "Compressed Stream (-c)", Default: "true", Switch: true},
 			{Name: "raw", Label: "Raw, Encrypted Data Stays Encrypted (-w)", Default: "false", Switch: true},
 			{Name: "intermediates", Label: "Every Snapshot Between (-I)", Default: "false", Switch: true},
 		},
 		Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
-			return b.Transfer(ctx, snaps, v["target"], zfs.SendOptions{
+			return b.TransferTo(ctx, snaps, v["host"], v["target"], zfs.SendOptions{
 				Compressed: v["compressed"] == "true", Raw: v["raw"] == "true", Intermediates: v["intermediates"] == "true",
 			})
 		},

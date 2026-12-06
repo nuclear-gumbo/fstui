@@ -5,11 +5,12 @@
 package main
 
 import (
+	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
 // remoteWrite has nothing to give in builds without the write module.
-func remoteWrite(*zfs.Reader, *execute.Remote, execute.Probe, string) writeHooks {
+func remoteWrite(*zfs.Reader, *execute.Remote, execute.Probe, string, config.Config) writeHooks {
 	return writeHooks{}
 }

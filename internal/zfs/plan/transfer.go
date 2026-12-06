@@ -28,29 +28,37 @@ const TransferHold = "fstui-send"
 // the release of the holds once every stream is received. It never
 // overwrites dst (no receive -F); docs/changes.md, Sending snapshots.
 func (b Builder) Transfer(ctx context.Context, marked []string, dst string, o zfs.SendOptions) (*mutate.Plan, error) {
-	if err := parseSnapshots(marked); err != nil {
-		return nil, err
-	}
-	src, _, _ := strings.Cut(marked[0], "@")
-	for _, m := range marked[1:] {
-		if ds, _, _ := strings.Cut(m, "@"); ds != src {
-			return nil, errors.New("the marked snapshots belong to more than one dataset; send one dataset at a time")
-		}
-	}
-	if _, err := name.ParseDataset(dst); err != nil {
-		return nil, err
-	}
-	if dst == src {
-		return nil, errors.New("the target is the dataset the snapshots belong to")
-	}
-	rep, err := zfs.ReadTransfer(ctx, b.R, b.R, src, marked, dst, o)
+	return b.TransferTo(ctx, marked, "", dst, o)
+}
+
+// TransferTo is Transfer into dst on host, a host listed under hosts:
+// (empty: the same host). The receiving side runs there over ssh, under
+// that host's write-mode lock while the streams run.
+func (b Builder) TransferTo(ctx context.Context, marked []string, host, dst string, o zfs.SendOptions) (*mutate.Plan, error) {
+	src, err := transferSource(marked, host, dst)
 	if err != nil {
 		return nil, err
 	}
-	p := newPlan(mutate.Transfer, transferSummary(rep, dst), []string{dst}, map[string]string{
-		"snapshots": joinList(marked), "target": dst,
+	to, err := b.targetReader(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	rep, err := zfs.ReadTransfer(ctx, b.R, to, src, marked, dst, o)
+	if err != nil {
+		return nil, err
+	}
+	where := dst
+	if host != "" {
+		where = dst + " on " + host
+	}
+	p := newPlan(mutate.Transfer, transferSummary(rep, where), []string{dst}, map[string]string{
+		"snapshots": joinList(marked), "target": dst, "target_host": host,
 		"compressed": boolParam(o.Compressed), "raw": boolParam(o.Raw), "intermediates": boolParam(o.Intermediates),
 	})
+	p.ReceiveHost = host
+	if host != "" {
+		affects(p, "receives on "+show(host)+" over ssh: fstui holds "+show(host)+"'s write-mode lock while the streams run, and records them in its syslog too")
+	}
 	p.Blocked = append(p.Blocked, rep.Blocked...)
 	describeTransfer(p, rep, o)
 	if err := b.transferEncryption(ctx, p, src, o); err != nil {
@@ -61,17 +69,54 @@ func (b Builder) Transfer(ctx context.Context, marked []string, dst string, o zf
 			return nil, err
 		}
 	}
-	watched := append(slices.Clone(marked), dst)
+	watched := slices.Clone(marked)
+	if host == "" {
+		watched = append(watched, dst)
+	}
 	return p, b.watchWith(ctx, p, watched, func(ctx context.Context) (mutate.Fingerprint, error) {
-		t, err := b.R.Target(ctx, dst)
+		t, err := to.Target(ctx, dst)
 		if err != nil {
 			return nil, err
 		}
 		return mutate.Fingerprint{
+			dst + " exists":       fmt.Sprint(t.Exists),
+			dst + " guid":         fmt.Sprint(t.GUID),
 			dst + " resume token": t.ResumeToken,
 			dst + " written":      fmt.Sprint(t.Written),
 		}, nil
 	})
+}
+
+// transferSource is the one dataset the marked snapshots belong to,
+// checked against the target.
+func transferSource(marked []string, host, dst string) (string, error) {
+	if err := parseSnapshots(marked); err != nil {
+		return "", err
+	}
+	src, _, _ := strings.Cut(marked[0], "@")
+	for _, m := range marked[1:] {
+		if ds, _, _ := strings.Cut(m, "@"); ds != src {
+			return "", errors.New("the marked snapshots belong to more than one dataset; send one dataset at a time")
+		}
+	}
+	if _, err := name.ParseDataset(dst); err != nil {
+		return "", err
+	}
+	if dst == src && host == "" {
+		return "", errors.New("the target is the dataset the snapshots belong to")
+	}
+	return src, nil
+}
+
+// targetReader reads the receiving side: the host shown, or host.
+func (b Builder) targetReader(ctx context.Context, host string) (zfs.TransferTarget, error) {
+	if host == "" {
+		return b.R, nil
+	}
+	if b.Hosts == nil {
+		return nil, errors.New("this fstui reaches no other hosts")
+	}
+	return b.Hosts(ctx, host)
 }
 
 func transferSummary(rep zfs.TransferReport, dst string) string {
