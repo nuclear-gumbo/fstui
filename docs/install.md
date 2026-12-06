@@ -62,6 +62,42 @@ sudo make install
 
 Distribution packages of OpenZFS 2.3: on Debian 13, `zfsutils-linux` and `zfs-dkms` in `contrib`, with Go 1.27 in `trixie-backports`; on Gentoo, `sys-fs/zfs` and `sys-fs/zfs-kmod` 2.3 or newer.
 
+## Debian
+
+On Debian 13 (trixie), OpenZFS is in `contrib`, and Go 1.27 in `trixie-backports`. Enable both in `/etc/apt/sources.list.d/`, then:
+
+```sh
+sudo apt install linux-headers-amd64 zfs-dkms zfsutils-linux
+sudo apt install -t trixie-backports golang-go
+sudo apt install make xz-utils curl
+```
+
+The release binary (above) needs none of the Go tools. To build from the release's source, which carries its Go dependencies, offline and as your user:
+
+```sh
+v=0.9.6
+curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v.tar.xz
+curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xJf fstui-$v.tar.xz
+cd fstui-$v
+GOFLAGS="-mod=vendor -trimpath" make build VERSION=$v
+sudo make install
+```
+
+## Gentoo
+
+fstui is in the [nuclear-gumbo overlay](https://github.com/nuclear-gumbo/gentoo-overlays) as `sys-fs/fstui`, keyworded `~amd64`:
+
+```sh
+eselect repository add nuclear-gumbo git https://github.com/nuclear-gumbo/gentoo-overlays.git
+emaint sync -r nuclear-gumbo
+echo "sys-fs/fstui ~amd64" >> /etc/portage/package.accept_keywords/fstui
+emerge --ask sys-fs/fstui
+```
+
+The USE flags `remote` and `write`, both on by default, leave out other hosts and changes to storage (below). The ebuild builds from the release's source with its vendored modules and runs the tests with `FEATURES=test`.
+
 ## Without the code that changes storage
 
 ```sh
