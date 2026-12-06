@@ -87,7 +87,7 @@ func (s *Session) peer(hosts func(ctx context.Context, name string) (*execute.Re
 			return mutate.Peer{}, err // it names the host
 		}
 		m := execute.NewRemoteMutator(rem, s.mode, peerRecorder{s: s, on: rem.Syslog})
-		return mutate.Peer{Mutator: m, Release: l.Release}, nil
+		return mutate.Peer{Mutator: m, Release: l.Release, Lost: l.Lost()}, nil
 	}
 }
 

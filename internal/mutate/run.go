@@ -43,10 +43,13 @@ type Pipeline struct {
 }
 
 // Peer is the receiving host of a transfer while it runs: changes there
-// go through Mutator, under that host's lock until Release.
+// go through Mutator, under that host's lock until Release. Lost, if
+// set, closes when the lock is lost: another fstui may then change the
+// host, so the stream running is stopped.
 type Peer struct {
 	Mutator *execute.Mutator
 	Release func()
+	Lost    <-chan struct{}
 }
 
 // CurrentMode returns the session's mode.
@@ -118,7 +121,8 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 	if prog == nil {
 		prog = new(Progress)
 	}
-	recv := pl.Mutator
+	recv, stop := pl.Mutator, ctx.Done()
+	var lost <-chan struct{}
 	if p.ReceiveHost != "" && pl.Mode.Get() != execute.DryRun {
 		peer, err := pl.Peers(ctx, p.ReceiveHost)
 		if err != nil {
@@ -127,13 +131,14 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 			return rep, rep.Err
 		}
 		defer peer.Release()
-		recv = peer.Mutator
+		recv, lost = peer.Mutator, peer.Lost
+		stop = either(ctx.Done(), lost)
 	}
 	step := len(p.Steps) + 1
 	for i, s := range p.Streams {
 		prog.Stream.Store(int32(i))
 		prog.Moved.Store(0)
-		pr := recv.Pipe(ref, step, pl.Mutator, s.Send, s.Receive, &prog.Moved, ctx.Done())
+		pr := recv.Pipe(ref, step, pl.Mutator, s.Send, s.Receive, &prog.Moved, stop)
 		step += 2
 		prog.Done.Add(pr.Bytes)
 		rep.DryRun = rep.DryRun || pr.DryRun
@@ -143,21 +148,52 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 			rep.Err = pr.Err
 			return rep, rep.Err
 		}
-		send, recv := pr.Send, pr.Receive
+		send, recvd := pr.Send, pr.Receive
+		if pr.Stopped && closed(lost) {
+			pr.Err = fmt.Errorf("%w: the write-mode lock on %s was lost, so another fstui could change it", execute.ErrStopped, p.ReceiveHost)
+		}
 		if pr.Err != nil {
 			rep.Ran = append(rep.Ran, send)
-			rep.Failed = &recv
+			rep.Failed = &recvd
 			rep.NotRun = append(rep.NotRun, p.streamArgv(i+1)...)
 			rep.NotRun = append(rep.NotRun, p.After...)
 			rep.Err = pr.Err
 			return rep, rep.Err
 		}
-		rep.Ran = append(rep.Ran, send, recv)
+		rep.Ran = append(rep.Ran, send, recvd)
 	}
 	after := pl.Mutator.MutateFrom(ref, step, p.After, nil)
 	rep.Ran = append(rep.Ran, after.Ran...)
 	rep.Failed, rep.NotRun, rep.Err = after.Failed, after.NotRun, after.Err
 	return rep, rep.Err
+}
+
+// either closes when a or b does (a nil channel never does).
+func either(a, b <-chan struct{}) <-chan struct{} {
+	if b == nil {
+		return a
+	}
+	out := make(chan struct{})
+	go func() {
+		select {
+		case <-a:
+		case <-b:
+		}
+		close(out)
+	}()
+	return out
+}
+
+func closed(c <-chan struct{}) bool {
+	if c == nil {
+		return false
+	}
+	select {
+	case <-c:
+		return true
+	default:
+		return false
+	}
 }
 
 // streamArgv lists the commands of the streams from i on.
