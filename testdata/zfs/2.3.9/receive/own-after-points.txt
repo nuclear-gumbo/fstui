@@ -1,0 +1,3 @@
+fstuitest_recv/dst/own@s1	snapshot	12314716366014213882	22
+fstuitest_recv/dst/own@mine	snapshot	10813241373982773214	23
+fstuitest_recv/dst/own@s2	snapshot	4081355970733479409	25

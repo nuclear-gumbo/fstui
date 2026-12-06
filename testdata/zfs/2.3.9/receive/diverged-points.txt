@@ -1,0 +1,2 @@
+fstuitest_recv/dst/diverged@s1	snapshot	12314716366014213882	28
+fstuitest_recv/dst/diverged@mine	snapshot	7231781136208475558	30

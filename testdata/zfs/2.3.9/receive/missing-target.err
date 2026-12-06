@@ -1,0 +1,2 @@
+cannot open 'fstuitest_recv/dst/none': dataset does not exist
+exit 1

@@ -1,0 +1,2 @@
+cannot open 'fstuitest_recv/dst/cutnos': dataset does not exist
+exit 1

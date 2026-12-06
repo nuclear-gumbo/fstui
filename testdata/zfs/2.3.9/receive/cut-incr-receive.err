@@ -1,0 +1,5 @@
+cannot receive incremental stream: checksum mismatch or incomplete stream.
+Partially received snapshot is saved.
+A resuming stream can be generated on the sending system by running:
+    zfs send -t 1-e5d163c4f-e8-789c636064000310a501c49c50360710a715e5e7a69766a63040c1afbcef2f3d573e5ba50064b323a9cb4fca4a4d2e61606086aac3904f4b2b4e2d01c9d8c0e5d990e4932a4b528b81f4067d3bacfa4bf221ae50bbd7c834af402fdd00499e132c9f97989b0a746f71496926d0a892f8a2d4e432fde2a264876263a89b00e72d2376
+exit 1

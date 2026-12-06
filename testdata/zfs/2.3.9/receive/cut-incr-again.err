@@ -1,0 +1,2 @@
+cannot receive incremental stream: destination fstuitest_recv/dst/cutincr contains partially-complete state from "zfs receive -s".
+exit 1

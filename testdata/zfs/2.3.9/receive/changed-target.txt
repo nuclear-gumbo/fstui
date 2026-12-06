@@ -1,0 +1,1 @@
+fstuitest_recv/dst/changed	filesystem	3308786578149680493	31	-	4212736	/var/tmp/fstui-test/mnt/fstuitest_recv/changed	on

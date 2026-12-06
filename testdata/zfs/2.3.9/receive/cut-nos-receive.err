@@ -1,0 +1,2 @@
+cannot receive new filesystem stream: incomplete stream
+exit 1

@@ -1,0 +1,2 @@
+fstuitest_recv/dst/cutincr@s1	snapshot	12314716366014213882	40
+fstuitest_recv/dst/cutincr@s3	snapshot	7435003858784476710	47

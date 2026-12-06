@@ -1,0 +1,4 @@
+fstuitest_recv/src@s1	snapshot	12314716366014213882	13
+fstuitest_recv/src#b1	bookmark	12314716366014213882	13
+fstuitest_recv/src@s2	snapshot	4081355970733479409	14
+fstuitest_recv/src@s3	snapshot	7435003858784476710	15

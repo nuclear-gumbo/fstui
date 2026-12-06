@@ -1,0 +1,9 @@
+resume token contents:
+nvlist version: 0
+	object = 0x2
+	offset = 0x3c0000
+	bytes = 0x3e2fc8
+	toguid = 0x672e709e0281de26
+	toname = fstuitest_recv/src@s3
+full	fstuitest_recv/src@s3	71568552
+size	71568552

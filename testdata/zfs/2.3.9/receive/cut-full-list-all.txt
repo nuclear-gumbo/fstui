@@ -1,0 +1,14 @@
+fstuitest_recv/dst	filesystem
+fstuitest_recv/dst/a	filesystem
+fstuitest_recv/dst/a@s1	snapshot
+fstuitest_recv/dst/a@s2	snapshot
+fstuitest_recv/dst/changed	filesystem
+fstuitest_recv/dst/changed@s1	snapshot
+fstuitest_recv/dst/cutfull	filesystem
+fstuitest_recv/dst/diverged	filesystem
+fstuitest_recv/dst/diverged@s1	snapshot
+fstuitest_recv/dst/diverged@mine	snapshot
+fstuitest_recv/dst/own	filesystem
+fstuitest_recv/dst/own@s1	snapshot
+fstuitest_recv/dst/own@mine	snapshot
+fstuitest_recv/dst/own@s2	snapshot

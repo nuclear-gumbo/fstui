@@ -37,9 +37,11 @@ func (o SendOptions) flags() []string {
 
 // SendStep is one stream: a full stream of To when From is empty, else an
 // incremental one from From (a snapshot or bookmark of the same
-// dataset) to To.
+// dataset) to To. With Token it resumes a receive cut off before, which
+// ends at To.
 type SendStep struct {
 	From, To string
+	Token    string
 }
 
 // Argv is the command that sends the step. With dryRun it only reports
@@ -49,6 +51,10 @@ func (s SendStep) Argv(o SendOptions, dryRun bool) execute.Argv {
 	opts = append(opts, "send")
 	if dryRun {
 		opts = append(opts, "-n", "-P")
+	}
+	if s.Token != "" {
+		// The token carries the stream's options; zfs send -t takes no others.
+		return execute.Argv{Tool: execute.ZFS, Options: append(opts, "-t", s.Token)}
 	}
 	opts = append(opts, o.flags()...)
 	if s.From != "" {

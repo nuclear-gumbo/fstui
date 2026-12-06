@@ -1,0 +1,5 @@
+cannot receive new filesystem stream: checksum mismatch or incomplete stream.
+Partially received snapshot is saved.
+A resuming stream can be generated on the sending system by running:
+    zfs send -t 1-bfe1ad8d9-c0-789c636064000310a500c4ec50360710e72765a52697303030419460caa7a515a79680646ce0f26c48f2499525a9c540fa84be1d56fd25f9e9a599290c0c6af71a99e615e8a51b20c97382e5f31273531918d28a4b4a33814695c417a52697e91717253b141b43dd0400edd01a2c
+exit 1

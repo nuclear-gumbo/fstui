@@ -1,0 +1,1 @@
+fstuitest_recv/dst/diverged	filesystem	15525319592356777068	26	-	0	/var/tmp/fstui-test/mnt/fstuitest_recv/diverged	on

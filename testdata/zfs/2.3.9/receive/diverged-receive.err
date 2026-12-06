@@ -1,0 +1,3 @@
+cannot receive incremental stream: destination fstuitest_recv/dst/diverged has been modified
+since most recent snapshot
+exit 1

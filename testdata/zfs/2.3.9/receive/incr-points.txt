@@ -1,0 +1,2 @@
+fstuitest_recv/dst/a@s1	snapshot	12314716366014213882	18
+fstuitest_recv/dst/a@s2	snapshot	4081355970733479409	20
