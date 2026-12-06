@@ -71,11 +71,24 @@ A checkpoint keeps the whole pool as it was, so a change to its devices can be u
 - `L` exports the pool and imports it read-only as it was at the checkpoint, to look before deciding. While it is read-only, every other change to it is listed as unavailable with the way back. Exporting and importing it again (`x`, then `I`) returns to the present, with the checkpoint.
 - `w` rewinds: the pool is exported and imported at the checkpoint. Everything written since is lost, and the confirmation lists the filesystems, volumes and snapshots created since. A pool that holds the running system's `/` cannot be exported, so it cannot be rewound from that system.
 
+## Sending snapshots
+
+Send to a Dataset (`s` on a snapshot, or on several marked snapshots of one dataset) copies them into another dataset on the same machine: `zfs send` piped into `zfs receive`, with fstui copying the stream between the two and counting it. The target is created if it does not exist; otherwise the transfer continues from the newest snapshot both have, and skips the marked snapshots the target already has.
+
+- **Never overwritten.** fstui never passes `zfs receive -F`. A target that shares no snapshot with the source is refused. So is one changed since the snapshot both have, even if it took a snapshot of its own afterwards: ZFS refuses that stream too. The confirmation names the rollback that would allow it, and the snapshots that rollback would destroy; it is a change of its own. Snapshots the target took with nothing changed in them are kept.
+- **Not mounted.** The receive uses `-u`: a new dataset is not mounted, and takes its mountpoint from the dataset above it.
+- **Held while sent.** The snapshots a transfer sends are held with the tag `fstui-send`, and released once everything is received.
+- **Stopping and resuming.** While the streams run, the window shows how much has been copied, the rate and the time left; `s` stops it. What arrived is kept (`zfs receive -s`, where the pool's `extensible_dataset` feature is enabled), the holds stay, and the audit log records the stream as stopped. Sending the same snapshots to the same target again resumes it first. A partly received stream that this source cannot continue blocks the transfer until it is aborted.
+- **Encryption.** "Raw" (`-w`) sends an encrypted dataset as it is on disk: it stays encrypted and the target needs no key. Without it, the data is sent decrypted, which needs the key loaded.
+- **Options.** "Compressed" (`-c`, on by default) sends blocks as they are compressed on disk. "Every snapshot between" (`-I`) also sends the snapshots between the marked ones.
+
+As a user with delegated rights, sending needs `send`, `hold` and `release` on the source, and the target needs `receive` (or `receive:append`), `create` and `mount`.
+
 ## Running
 
 Just before running, fstui reads the system again and checks that what it showed is unchanged: the same dataset, not destroyed and recreated, with the property not changed by someone else. If anything differs, nothing runs and the window says what changed.
 
-Commands run one at a time, without a time limit, and stop at the first failure. The result lists what ran, what failed with ZFS's message, and what did not run.
+Commands run one at a time, without a time limit, and stop at the first failure. The result lists what ran, what failed with ZFS's message, and what did not run. A started change cannot be stopped part way, with one exception: the streams of a transfer, whose receiving side keeps what arrived (Sending snapshots).
 
 ## Saved plans
 

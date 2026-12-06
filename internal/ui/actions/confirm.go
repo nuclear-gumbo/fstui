@@ -71,6 +71,11 @@ type Confirm struct {
 	// back, if set, is the window closing returns to (the properties
 	// window it was opened from), instead of none.
 	back func() (ui.Modal, tea.Cmd)
+	// stop cancels a plan's streams while they run (s); started is when
+	// they began, for the rate.
+	stop     context.CancelFunc
+	stopping bool
+	started  time.Time
 }
 
 // NewConfirm opens the preview of p.
@@ -105,6 +110,10 @@ func (c *Confirm) Keys() []key.Binding {
 	switch {
 	case c.stage == finished && c.changed && c.rebuild != nil:
 		return []key.Binding{keyRebuild, keys.As(keys.Back, "close")}
+	case c.stage == running && c.stop != nil && !c.stopping:
+		return []key.Binding{keyStop}
+	case c.stage == running:
+		return nil
 	case c.stage != reviewing:
 		return []key.Binding{keys.As(keys.Back, "close")}
 	case c.blocked() != nil:
@@ -125,6 +134,7 @@ func (c *Confirm) Keys() []key.Binding {
 
 var (
 	keySave         = key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "save for later"))
+	keyStop         = key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "stop, can be resumed"))
 	keyRebuild      = key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "look again"))
 	keyScroll       = key.NewBinding(key.WithKeys("up", "down", "pgup", "pgdown"), key.WithHelp("↑/↓", "scroll"))
 	keyTypeName     = key.NewBinding(key.WithKeys(""), key.WithHelp("type", "the words shown"))
@@ -142,19 +152,11 @@ func (c *Confirm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 	switch msg := msg.(type) {
 	case ranMsg:
 		if msg.plan == c.plan {
-			c.stage, c.report, c.err = finished, msg.report, msg.err
-			var sc *mutate.StateChangedError
-			c.changed = errors.As(msg.err, &sc)
-			word := modeWord(c.run.CurrentMode())
-			if msg.err == nil && len(c.plan.Steps) == 0 {
-				// Nothing to report, such as switching to write mode: the
-				// status bar shows the result.
-				return nil, func() tea.Msg { return ui.ModeMsg{Mode: word} }
-			}
-			return c, tea.Batch(
-				func() tea.Msg { return ui.ChangedMsg{} },
-				func() tea.Msg { return ui.ModeMsg{Mode: word} },
-			)
+			return c.ran(msg)
+		}
+	case progressMsg:
+		if msg.c == c && c.stage == running {
+			return c, c.tick()
 		}
 	case rebuiltMsg:
 		if msg.was == c.plan {
@@ -180,10 +182,31 @@ func (c *Confirm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 	return c, nil
 }
 
+// ran shows the result of the run.
+func (c *Confirm) ran(msg ranMsg) (ui.Modal, tea.Cmd) {
+	c.stage, c.report, c.err = finished, msg.report, msg.err
+	var sc *mutate.StateChangedError
+	c.changed = errors.As(msg.err, &sc)
+	word := modeWord(c.run.CurrentMode())
+	if msg.err == nil && len(c.plan.Steps) == 0 && len(c.plan.Streams) == 0 {
+		// Nothing to report, such as switching to write mode: the status
+		// bar shows the result.
+		return nil, func() tea.Msg { return ui.ModeMsg{Mode: word} }
+	}
+	return c, tea.Batch(
+		func() tea.Msg { return ui.ChangedMsg{} },
+		func() tea.Msg { return ui.ModeMsg{Mode: word} },
+	)
+}
+
 func (c *Confirm) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	k := msg.String()
 	switch c.stage {
 	case running:
+		if c.stop != nil && k == "s" && !c.stopping {
+			c.stopping = true
+			c.stop()
+		}
 		return c, nil
 	case finished:
 		if c.changed && c.rebuild != nil && k == "r" {
@@ -305,10 +328,28 @@ func (c *Confirm) matches() bool { return c.expected() != "" && c.typed == c.exp
 func (c *Confirm) start() tea.Cmd {
 	c.stage = running
 	p, run := c.plan, c.run
-	return func() tea.Msg {
-		rep, err := run.Run(context.Background(), p)
-		return ranMsg{plan: p, report: rep, err: err}
+	ctx := context.Background()
+	var tick tea.Cmd
+	if len(p.Streams) > 0 {
+		ctx, c.stop = context.WithCancel(ctx)
+		c.started = c.now()
+		tick = c.tick()
 	}
+	stop := c.stop
+	return tea.Batch(func() tea.Msg {
+		rep, err := run.Run(ctx, p)
+		if stop != nil {
+			stop()
+		}
+		return ranMsg{plan: p, report: rep, err: err}
+	}, tick)
+}
+
+// progressMsg redraws a running transfer's progress.
+type progressMsg struct{ c *Confirm }
+
+func (c *Confirm) tick() tea.Cmd {
+	return tea.Tick(time.Second, func(time.Time) tea.Msg { return progressMsg{c: c} })
 }
 
 func (c *Confirm) startRebuild() tea.Cmd {

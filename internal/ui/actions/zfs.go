@@ -19,6 +19,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/tune"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
@@ -191,6 +192,26 @@ func snapshotOffers(b plan.Builder, snap string) []Offer {
 		{Key: "d", Op: mutate.SnapshotDestroy, Need: needs("destroy", "mount"), Name: "Destroy", Fields: []Field{recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.SnapshotDestroy(ctx, one, v["recursive"] == "true")
 		}},
+		transferOffer(b, one),
+	}
+}
+
+// transferOffer sends snapshots of one dataset into another dataset
+// (docs/changes.md, Sending snapshots).
+func transferOffer(b plan.Builder, snaps []string) Offer {
+	return Offer{
+		Key: "s", Op: mutate.Transfer, Need: needs("send", "hold", "release"), Name: "Send to a Dataset",
+		Fields: []Field{
+			{Name: "target", Label: "Target Dataset (created if missing)"},
+			{Name: "compressed", Label: "Compressed Stream (-c)", Default: "true", Switch: true},
+			{Name: "raw", Label: "Raw, Encrypted Data Stays Encrypted (-w)", Default: "false", Switch: true},
+			{Name: "intermediates", Label: "Every Snapshot Between (-I)", Default: "false", Switch: true},
+		},
+		Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
+			return b.Transfer(ctx, snaps, v["target"], zfs.SendOptions{
+				Compressed: v["compressed"] == "true", Raw: v["raw"] == "true", Intermediates: v["intermediates"] == "true",
+			})
+		},
 	}
 }
 
@@ -545,6 +566,7 @@ func batchOffers(b plan.Builder, t ui.Target, now func() time.Time) (string, []O
 				return b.SnapshotDestroy(ctx, names, v["recursive"] == "true")
 			},
 		},
+		transferOffer(b, names),
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -75,9 +76,16 @@ func (c *Confirm) body(d ui.Display, w int) []string {
 	if len(p.Blocked) == 0 { // nothing happens to a blocked change
 		section("Cannot be undone", st(theme.Warn), p.Irreversible)
 	}
-	cmds := make([]string, len(p.Steps))
-	for i, a := range p.Steps {
-		cmds[i] = a.String()
+	cmds := make([]string, 0, len(p.Steps)+len(p.Streams)+len(p.After))
+	for _, a := range p.Steps {
+		cmds = append(cmds, a.String())
+	}
+	// A stream's two sides, with fstui copying between them.
+	for _, s := range p.Streams {
+		cmds = append(cmds, s.Send.String()+" | "+s.Receive.String())
+	}
+	for _, a := range p.After {
+		cmds = append(cmds, a.String())
 	}
 	heading := "Command"
 	if len(cmds) > 1 {
@@ -121,6 +129,8 @@ func (c *Confirm) result(d ui.Display, w int) []string {
 			out = append(out, fit("  "+safe(l), w))
 		}
 		return out
+	case errors.Is(c.err, execute.ErrStopped):
+		return wrapStyled(d.Palette.Style(theme.Warn), "Stopped. What arrived is kept where the receiving pool allows it, and the snapshots stay held: sending the same snapshots to the same target again resumes it.", w)
 	case c.err == nil && r.DryRun:
 		return []string{ok.Render(fit("Dry run: written to the audit log, nothing changed.", w))}
 	case c.err == nil && r.Simulated:
@@ -172,11 +182,42 @@ func sentence(s string) string {
 // names, property values and command output, which are untrusted.
 func safe(s string) string { return termtext.New(s).Display() }
 
+// progress is a running transfer's footer: the stream, how much of it
+// has been copied, the rate, and how to stop.
+func (c *Confirm) progress(d ui.Display, w int) []string {
+	muted, accent := d.Palette.Style(theme.Muted), d.Palette.Style(theme.Accent)
+	pr, streams := c.plan.Progress, c.plan.Streams
+	i := min(int(pr.Stream.Load()), len(streams)-1)
+	moved := uint64(max(pr.Moved.Load(), 0))
+	done := uint64(max(pr.Done.Load(), 0)) + moved
+	var total uint64
+	for _, s := range streams {
+		total += s.Estimate
+	}
+	out := []string{accent.Render(fit(fmt.Sprintf("Stream %d of %d: %s of about %s", i+1, len(streams),
+		format.Size(moved, false), format.Size(streams[i].Estimate, false)), w))}
+	if secs := c.now().Sub(c.started).Seconds(); secs >= 1 && done > 0 {
+		rate := float64(done) / secs
+		line := format.Size(uint64(rate), false) + "/s"
+		if total > done {
+			line += ", about " + format.Age(time.Duration(float64(total-done)/rate)*time.Second) + " left"
+		}
+		out = append(out, muted.Render(fit(line, w)))
+	}
+	if c.stopping {
+		return append(out, d.Palette.Style(theme.Warn).Render(fit("Stopping. What arrived is kept and can be resumed.", w)))
+	}
+	return append(out, muted.Render(fit("s stops it; what arrived is kept, and sending again resumes it", w)))
+}
+
 // footer is the fixed part: the mode, and how to confirm.
 func (c *Confirm) footer(d ui.Display, w int) []string {
 	muted, warn := d.Palette.Style(theme.Muted), d.Palette.Style(theme.Warn)
 	switch c.stage {
 	case running:
+		if c.stop != nil {
+			return c.progress(d, w)
+		}
 		return []string{warn.Render("Running. This cannot be stopped part way; wait for the result.")}
 	case finished:
 		if c.changed && c.rebuild != nil {

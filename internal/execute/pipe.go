@@ -20,7 +20,7 @@ import (
 // ErrStopped is returned by Pipe when the caller stopped it: the sending
 // side was ended, and the receiving side kept what it had received if
 // it was told to (zfs receive -s).
-var ErrStopped = errors.New("stopped before the end of the stream")
+var ErrStopped = errors.New("stopped before the end of the stream; what arrived is kept where the receiving pool allows it, and sending again resumes it")
 
 // pipeBuffer is how much is copied at a time between the two sides.
 const pipeBuffer = 1 << 20

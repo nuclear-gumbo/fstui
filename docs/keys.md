@@ -147,6 +147,7 @@ With several filesystems marked, `s` creates one snapshot of each.
 | `r` | Rename |
 | `R` | Roll Back to This Snapshot |
 | `d` | Destroy |
+| `s` | Send to a Dataset |
 
 With several snapshots marked:
 
@@ -155,6 +156,7 @@ With several snapshots marked:
 | `h` | Hold All |
 | `u` | Release a Hold on All |
 | `d` | Destroy All |
+| `s` | Send to a Dataset |
 
 ### Tune tab
 

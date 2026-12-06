@@ -124,7 +124,7 @@ func TestBatchMenuOffersOnlyWhatAppliesToSeveral(t *testing.T) {
 	for _, o := range list {
 		keys = append(keys, o.Key)
 	}
-	if title != "2 snapshots" || strings.Join(keys, "") != "hud" {
+	if title != "2 snapshots" || strings.Join(keys, "") != "huds" {
 		t.Fatalf("title %q, offers %q", title, keys)
 	}
 	title, list = ZFSOffers(plan.Builder{}, time.Now)(ui.Target{Backend: "zfs", Kind: "filesystem", Names: []string{"tank/a", "tank/b"}})
