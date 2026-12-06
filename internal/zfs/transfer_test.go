@@ -138,6 +138,11 @@ func TestPlanTransferResumes(t *testing.T) {
 		if steps(tr) != "resume>s3" || tr.ResumeToken == "" || tr.Steps[0].Token != tr.ResumeToken || len(tr.Blocked) != 0 {
 			t.Errorf("%s: %s, blocked %v", c.prefix, steps(tr), tr.Blocked)
 		}
+		// The incremental stream cut off started at s1: it is named, so
+		// its hold is released once the resume is received.
+		if want := map[string]string{"cut-full": "", "cut-incr": "fstuitest_recv/src@s1"}[c.prefix]; tr.Steps[0].From != want {
+			t.Errorf("%s: resumed from %q, want %q", c.prefix, tr.Steps[0].From, want)
+		}
 	}
 }
 

@@ -139,10 +139,26 @@ func (t *Transfer) resumeFirst(in TransferInput, tg *Target) bool {
 		return false
 	}
 	t.ResumeToken = tg.ResumeToken
-	t.Steps = append(t.Steps, SendStep{Token: tg.ResumeToken, To: r.Name})
+	// From is the source of an incremental stream cut off: zfs send -t
+	// does not name it, but it was held for the resume, and is released
+	// with the rest once the stream is received.
+	t.Steps = append(t.Steps, SendStep{Token: tg.ResumeToken, From: snapshotByGUID(in.SourcePoints, in.Resume.FromGUID), To: r.Name})
 	tg.Points = append(slices.Clone(tg.Points), GUIDPoint{Name: tg.Name + "@" + r.Short(), GUID: r.GUID, CreateTXG: maxTXG})
 	tg.Exists = true
 	return true
+}
+
+// snapshotByGUID names the snapshot of points with guid, or "".
+func snapshotByGUID(points []GUIDPoint, guid uint64) string {
+	if guid == 0 {
+		return ""
+	}
+	for _, p := range points {
+		if !p.Bookmark && p.GUID == guid {
+			return p.Name
+		}
+	}
+	return ""
 }
 
 // snapshotsAfter names the snapshots of points after the one named.

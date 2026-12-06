@@ -38,7 +38,8 @@ func (o SendOptions) flags() []string {
 // SendStep is one stream: a full stream of To when From is empty, else an
 // incremental one from From (a snapshot or bookmark of the same
 // dataset) to To. With Token it resumes a receive cut off before, which
-// ends at To.
+// ends at To; From is then the source of the stream cut off, if it was
+// incremental, and not part of the command.
 type SendStep struct {
 	From, To string
 	Token    string
