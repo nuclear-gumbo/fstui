@@ -38,6 +38,11 @@ json) printf '{"a":1}\n' ;;
 jsonfail) printf '{"a":' ; printf 'dataset does not exist\n' >&2; exit 1 ;;
 mark) printf x > "$2" ;;
 made) printf 'made, but it may only be mounted by root\n' >&2; exit 1 ;;
+produce) i=0; while [ $i -lt "$2" ]; do printf 0123456789abcdef; i=$((i+1)); done ;;
+produceforever) while :; do printf 0123456789abcdef; done ;;
+producefail) printf partial; printf 'snapshot gone\n' >&2; exit 1 ;;
+consume) IFS= read -r l; printf '%%d' "${#l}" > "$2" ;;
+consumefail) printf 'cannot receive: destination exists\n' >&2; exit 1 ;;
 esac
 `
 
