@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- A rewind to a checkpoint could leave a filesystem, volume or snapshot out of the list of what it destroys if its creation time was not a number or was too large to read as a date. Such objects are now listed as created since the checkpoint. Dates read from ZFS and systemd that large are shown as the latest date instead of wrapping to before 1970.
+
 ## [0.9.6] - 2026-12-05
 
 A dataset's properties get a window of their own, and release tags are now signed. Interface labels use Title Case, and the Nix package builds again. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine; built with Nix and offline as Debian and Gentoo build it.

@@ -6,6 +6,7 @@ package format
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -62,6 +63,24 @@ func Age(d time.Duration) string {
 		return fmt.Sprintf("%dh", int(d/time.Hour))
 	}
 	return fmt.Sprintf("%dd", int(d/day))
+}
+
+// Unix is a time in seconds since 1970, as zfs and systemd print it. A
+// value past the end of time.Time's range is held at its end.
+func Unix(sec uint64) time.Time {
+	if sec > math.MaxInt64 {
+		sec = math.MaxInt64
+	}
+	return time.Unix(int64(sec), 0)
+}
+
+// UnixMicro is a time in microseconds since 1970, held at the end of
+// time.Time's range as Unix is.
+func UnixMicro(us uint64) time.Time {
+	if us > math.MaxInt64 {
+		us = math.MaxInt64
+	}
+	return time.UnixMicro(int64(us))
 }
 
 // Plural is one when n is 1, else many: "1 pool", "3 pools".

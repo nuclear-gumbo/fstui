@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/format"
 )
 
 // ScrubSchedule is when a pool will next be scrubbed, and what will do it.
@@ -63,7 +64,7 @@ func ParseScrubTimers(data []byte) (map[string]ScrubSchedule, error) {
 func timerSchedule(by string, next uint64) ScrubSchedule {
 	s := ScrubSchedule{By: word(by)}
 	if next > 0 {
-		s.Next = time.UnixMicro(int64(next)) //nolint:gosec // microseconds since 1970
+		s.Next = format.UnixMicro(next)
 	}
 	return s
 }

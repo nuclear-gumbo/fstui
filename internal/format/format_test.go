@@ -3,6 +3,7 @@
 package format
 
 import (
+	"math"
 	"testing"
 	"time"
 )
@@ -35,5 +36,19 @@ func TestAge(t *testing.T) {
 		if got := Age(d); got != want {
 			t.Errorf("Age(%v) = %s, want %s", d, got, want)
 		}
+	}
+}
+
+// Times past time.Time's range are held at its end, never wrapped to
+// before 1970.
+func TestUnixHeld(t *testing.T) {
+	if got := Unix(1700000000); got.Unix() != 1700000000 {
+		t.Errorf("Unix: %v", got)
+	}
+	if got := Unix(math.MaxUint64); got.Unix() != math.MaxInt64 {
+		t.Errorf("Unix(max): %v", got.Unix())
+	}
+	if got := UnixMicro(math.MaxUint64); got.UnixMicro() != math.MaxInt64 {
+		t.Errorf("UnixMicro(max): %v", got.UnixMicro())
 	}
 }

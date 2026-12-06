@@ -22,6 +22,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/format"
 )
 
 // Files fstui writes, and where it reads what is enabled.
@@ -266,7 +267,7 @@ func micros(us uint64) time.Time {
 	if us == 0 {
 		return time.Time{}
 	}
-	return time.UnixMicro(int64(us)) //nolint:gosec // microseconds since 1970
+	return format.UnixMicro(us)
 }
 
 // manager is what fstui uses for timed work here: systemd if it runs,

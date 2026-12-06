@@ -410,7 +410,7 @@ func shortSnap(full string) string {
 func snapshotRow(disp ui.Display, s zfs.SnapshotRow, label string, nameCol int, now time.Time) string {
 	pal := disp.Palette
 	used, refer, holds := s.Used, s.Referenced, s.Holds
-	when := time.Unix(int64(s.Creation), 0).In(now.Location()).Format("2006-01-02 15:04") //nolint:gosec // seconds since 1970
+	when := format.Unix(s.Creation).In(now.Location()).Format("2006-01-02 15:04")
 	holdText := pal.Style(theme.Muted).Render(lpad("0", len("HOLDS")))
 	if holds > 0 {
 		holdText = pal.Style(theme.Warn).Render(lpad(fmt.Sprint(holds), len("HOLDS")))

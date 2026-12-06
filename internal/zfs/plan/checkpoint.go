@@ -134,6 +134,17 @@ func featureBlock(p *mutate.Plan, props zfs.Pool, feature string) {
 		"the "+feature+" feature of "+show(props.Name.String())+" is "+orDash(v)+"; enabling it (zpool upgrade, or its compatibility setting) comes first")
 }
 
+// createdAfter reports whether creation, in seconds since 1970, is after
+// t. A creation time that is not a number counts as after: the preview
+// must not leave out what the rewind destroys.
+func createdAfter(creation zfs.Property, t time.Time) bool {
+	if !creation.IsNumber {
+		return true
+	}
+	taken := t.Unix()
+	return taken < 0 || creation.Number > uint64(taken)
+}
+
 // rewindPreview lists what the rewind loses and blocks it for a pool
 // that holds the running system's root, which cannot be exported.
 func (b Builder) rewindPreview(ctx context.Context, p *mutate.Plan, pool name.Pool, st zfs.PoolStatus) error {
@@ -145,7 +156,7 @@ func (b Builder) rewindPreview(ctx context.Context, p *mutate.Plan, pool name.Po
 	var since []string
 	for _, o := range objs {
 		// The root dataset is made with the pool, before any checkpoint.
-		if c := st.Checkpoint; c != nil && o.Name != pool.String() && o.Properties["creation"].IsNumber && int64(o.Properties["creation"].Number) > c.Taken.Unix() { //nolint:gosec // a Unix time
+		if c := st.Checkpoint; c != nil && o.Name != pool.String() && createdAfter(o.Properties["creation"], c.Taken) {
 			since = append(since, o.Name)
 		}
 	}

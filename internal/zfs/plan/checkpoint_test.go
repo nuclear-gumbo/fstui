@@ -5,6 +5,7 @@
 package plan
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -87,6 +88,30 @@ func TestCheckpointRewind(t *testing.T) {
 		lost = append(lost, d.Raw())
 	}
 	if strings.Join(lost, ",") != "tank/new,tank@later" {
+		t.Errorf("lost %v", lost)
+	}
+}
+
+// A creation time too large for a signed number, or one that is not a
+// number, still counts as after the checkpoint: the preview must not
+// leave out what the rewind destroys.
+func TestCheckpointRewindListsOddCreationTimes(t *testing.T) {
+	f := checkpointed(true)
+	f.objects["tank"] = append(
+		f.objects["tank"],
+		zfs.Dataset{Name: "tank@huge", Properties: zfs.Properties{"creation": {Number: math.MaxUint64, IsNumber: true}}},
+		zfs.Dataset{Name: "tank@unknown", Properties: zfs.Properties{"creation": {Text: termtext.New("-")}}},
+		zfs.Dataset{Name: "tank@before", Properties: zfs.Properties{"creation": {Number: uint64(taken.Add(-time.Hour).Unix()), IsNumber: true}}}, // a test time
+	)
+	p, err := Builder{R: f}.Checkpoint(t.Context(), mutate.CheckpointRewind, "tank")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lost []string
+	for _, d := range p.Preview.Destroys {
+		lost = append(lost, d.Raw())
+	}
+	if strings.Join(lost, ",") != "tank/new,tank@huge,tank@later,tank@unknown" {
 		t.Errorf("lost %v", lost)
 	}
 }

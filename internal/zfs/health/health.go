@@ -64,7 +64,7 @@ func poolProblems(o zfs.Overview, opt Options) []problem.Problem {
 		}
 		ps = append(ps, p)
 	}
-	if frag, ok := o.Pool.Properties.Number("fragmentation"); ok && int(frag) >= th.FragmentationWarn { //nolint:gosec // a percentage
+	if frag, ok := o.Pool.Properties.Number("fragmentation"); ok && (th.FragmentationWarn <= 0 || frag >= uint64(th.FragmentationWarn)) {
 		ps = append(ps, problem.Problem{Key: "fragmentation:" + name, State: "over", Severity: problem.Warning, Text: fmt.Sprintf("free space in %s is %d%% fragmented; writes may slow down", name, frag), Advisory: true})
 	}
 	if sc := o.Status.Scan; sc != nil && sc.Function == "SCRUB" && !sc.End.IsZero() {

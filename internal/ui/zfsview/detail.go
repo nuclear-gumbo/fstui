@@ -479,7 +479,7 @@ func propertyValue(d ui.Display, n string, v zfs.Property, bytes map[string]bool
 	case ratioProperties[n]:
 		return text + "x"
 	case timeProperties[n]:
-		return time.Unix(int64(v.Number), 0).Local().Format("2006-01-02 15:04") //nolint:gosec // seconds since 1970
+		return format.Unix(v.Number).Local().Format("2006-01-02 15:04")
 	}
 	return text
 }
