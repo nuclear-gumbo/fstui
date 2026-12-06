@@ -13,6 +13,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/format"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
@@ -176,4 +177,41 @@ func (b Builder) transferEncryption(ctx context.Context, p *mutate.Plan, src str
 	}
 	affects(p, show(src)+" is encrypted: without a raw send its data arrives decrypted")
 	return nil
+}
+
+// ReceiveAbort plans "zfs receive -A ds": deleting what arrived of a
+// stream cut off, so another can be received. After a full stream the
+// dataset holds nothing else and is destroyed with it.
+func (b Builder) ReceiveAbort(ctx context.Context, ds string) (*mutate.Plan, error) {
+	if err := parseDS(ds); err != nil {
+		return nil, err
+	}
+	t, err := b.R.Target(ctx, ds)
+	if err != nil {
+		return nil, err
+	}
+	whole := t.Exists && len(t.Points) == 0
+	p := newPlan(mutate.ReceiveAbort, "Abort the Partial Receive into "+show(ds), []string{ds},
+		map[string]string{"dataset": ds, "dataset_destroyed": boolParam(whole)},
+		zfsArgv([]string{"receive", "-A"}, ds))
+	switch {
+	case !t.Exists:
+		p.Blocked = append(p.Blocked, show(ds)+" does not exist")
+	case t.ResumeToken == "":
+		p.Blocked = append(p.Blocked, show(ds)+" has no partly received stream")
+	case whole:
+		p.Preview.Destroys = append(p.Preview.Destroys, termtext.New(ds))
+		p.Irreversible = []string{"The dataset was created by a full stream cut off, and holds only what arrived of it; it is destroyed."}
+	default:
+		p.Preview.Destroys = append(p.Preview.Destroys, termtext.New(ds+"/%recv"))
+		affects(p, "deletes what arrived of the stream cut off; "+show(ds)+" and its snapshots stay as they are")
+	}
+	affects(p, "snapshots held with tag "+TransferHold+" on the sending side stay held; release them there (Release a Hold)")
+	return p, b.watchWith(ctx, p, []string{ds}, func(ctx context.Context) (mutate.Fingerprint, error) {
+		t, err := b.R.Target(ctx, ds)
+		if err != nil {
+			return nil, err
+		}
+		return mutate.Fingerprint{ds + " resume token": t.ResumeToken}, nil
+	})
 }

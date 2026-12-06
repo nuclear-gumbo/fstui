@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/testpool"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
@@ -159,5 +160,57 @@ func TestIntegrationTransferRefusesAChangedTarget(t *testing.T) {
 	tr, err = b.Transfer(t.Context(), []string{src + "@s2"}, dst, zfs.SendOptions{})
 	if err != nil || len(tr.Streams) != 0 || len(tr.Blocked) == 0 {
 		t.Errorf("streams %v, blocked %v, %v", tr.Streams, tr.Blocked, err)
+	}
+}
+
+// stopAt runs tr and stops it once stream i has copied 4 MiB.
+func stopAt(t *testing.T, pl interface {
+	Run(context.Context, *mutate.Plan) (execute.Report, error)
+}, tr *mutate.Plan, i int32,
+) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() {
+		for tr.Progress.Stream.Load() < i || tr.Progress.Moved.Load() < 4<<20 {
+			time.Sleep(time.Millisecond)
+		}
+		cancel()
+	}()
+	if _, err := pl.Run(ctx, tr); !errors.Is(err, execute.ErrStopped) {
+		t.Fatalf("stopped: %v", err)
+	}
+}
+
+// Aborting a full stream cut off destroys the dataset it created; an
+// incremental one only what arrived of it.
+func TestIntegrationReceiveAbort(t *testing.T) {
+	p, src := transferSource(t, 160<<20)
+	b, pl, _, _ := writeSetup(t)
+	full := p.Name + "/full"
+	tr, err := b.Transfer(t.Context(), []string{src + "@s2"}, full, zfs.SendOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopAt(t, pl, tr, 0)
+	ab, err := b.ReceiveAbort(t.Context(), full)
+	if err == nil && mutate.TierOf(ab) != mutate.High {
+		t.Errorf("tier %v", mutate.TierOf(ab))
+	}
+	mustRun(t, pl, ab, err)
+	if gone, err := b.R.Target(t.Context(), full); err != nil || gone.Exists {
+		t.Errorf("after aborting a full stream: %+v, %v", gone, err)
+	}
+
+	incr := p.Name + "/incr"
+	tr, err = b.Transfer(t.Context(), []string{src + "@s1", src + "@s2"}, incr, zfs.SendOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopAt(t, pl, tr, 1)
+	ab, err = b.ReceiveAbort(t.Context(), incr)
+	mustRun(t, pl, ab, err)
+	kept, err := b.R.Target(t.Context(), incr)
+	if err != nil || !kept.Exists || kept.ResumeToken != "" || len(kept.Points) != 1 {
+		t.Errorf("after aborting an incremental stream: %+v, %v", kept, err)
 	}
 }

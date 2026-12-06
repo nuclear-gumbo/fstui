@@ -114,6 +114,7 @@ With no pool imported, the Pools view offers `N` and `I` only.
 | `E` | Create Encrypted Filesystem Below |
 | `v` | Create Volume Below |
 | `p` | Promote Clone |
+| `A` | Abort a Partial Receive |
 | `m` | Rename |
 | `e` | Properties |
 | `o` | Mount |
@@ -132,6 +133,7 @@ With several filesystems marked, `s` creates one snapshot of each.
 | `s` | Create Snapshot |
 | `z` | Resize |
 | `p` | Promote Clone |
+| `A` | Abort a Partial Receive |
 | `m` | Rename |
 | `e` | Properties |
 | `D` | Destroy |

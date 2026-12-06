@@ -241,6 +241,8 @@ func (b Builder) Build(ctx context.Context, op mutate.Op, params map[string]stri
 		return b.ARCPersist(ctx, p["max"], p["min"])
 	case mutate.KeyLoad, mutate.KeyChange:
 		return nil, mutate.ErrSecretNotSaved
+	case mutate.ReceiveAbort:
+		return b.ReceiveAbort(ctx, p["dataset"])
 	case mutate.Transfer:
 		return b.Transfer(ctx, splitList(p["snapshots"]), p["target"], zfs.SendOptions{
 			Compressed: p["compressed"] == "true", Raw: p["raw"] == "true", Intermediates: p["intermediates"] == "true",

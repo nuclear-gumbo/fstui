@@ -89,6 +89,7 @@ const (
 	PoolUpgrade
 	ScheduleSet
 	Transfer
+	ReceiveAbort
 	opEnd // not an operation: one past the last
 )
 
@@ -200,6 +201,14 @@ var table = map[Op]row{
 	// Creates datasets and snapshots on the target and destroys nothing
 	// (never zfs receive -F); a stream can run for hours.
 	Transfer: {name: "transfer", base: Medium},
+	// Deletes what arrived of a stream cut off; after a full stream that
+	// is the dataset itself, whose name is typed.
+	ReceiveAbort: {name: "receive-abort", base: Medium, refine: func(p *Plan) Tier {
+		if p.Params["dataset_destroyed"] == "true" {
+			return High
+		}
+		return Medium
+	}},
 	PoolAdd: {name: "pool-add", base: Medium, refine: func(p *Plan) Tier {
 		if p.Params["data"] != "" || p.Params["special"] != "" {
 			return High
@@ -286,7 +295,7 @@ func Range(o Op) (least, most Tier) {
 	}
 	least, most = r.base, r.base
 	switch o { //nolint:exhaustive // the ones whose tier depends on the details
-	case SnapshotDestroy, Rollback, DeviceOffline, VolumeResize, Unmount:
+	case SnapshotDestroy, Rollback, DeviceOffline, VolumeResize, Unmount, ReceiveAbort:
 		most = High
 	case PropertySet, PropertyInherit, SnapshotCreate, SnapshotHold, SnapshotRelease:
 		most = max(most, Medium) // layout properties; several targets

@@ -123,3 +123,27 @@ func TestTransferFromParams(t *testing.T) {
 		t.Errorf("%+v, %v", again, err)
 	}
 }
+
+func TestReceiveAbort(t *testing.T) {
+	r := transferReader()
+	r.targets["tank/b"] = zfs.Target{Name: "tank/b", Exists: true}
+	p, err := Builder{R: r}.ReceiveAbort(t.Context(), "tank/b")
+	if err != nil || len(p.Blocked) != 1 || !strings.Contains(p.Blocked[0], "no partly received stream") {
+		t.Errorf("nothing to abort: %v, %v", p.Blocked, err)
+	}
+	r.targets["tank/b"] = zfs.Target{Name: "tank/b", Exists: true, ResumeToken: "1-ab-cd-ef", Points: []zfs.GUIDPoint{{Name: "tank/b@s1", GUID: 11}}}
+	p, err = Builder{R: r}.ReceiveAbort(t.Context(), "tank/b")
+	if err != nil || len(p.Blocked) != 0 || p.Steps[0].String() != "zfs receive -A -- tank/b" ||
+		p.Preview.Destroys[0].Raw() != "tank/b/%recv" || mutate.TierOf(p) != mutate.Medium {
+		t.Errorf("incremental: %+v, %v", p, err)
+	}
+	r.targets["tank/c"] = zfs.Target{Name: "tank/c", Exists: true, ResumeToken: "1-ab-cd-ef"}
+	p, err = Builder{R: r}.ReceiveAbort(t.Context(), "tank/c")
+	if err != nil || p.Preview.Destroys[0].Raw() != "tank/c" || mutate.TierOf(p) != mutate.High {
+		t.Errorf("full: %+v, %v", p, err)
+	}
+	again, err := Builder{R: r}.Build(t.Context(), mutate.ReceiveAbort, p.Params)
+	if err != nil || mutate.TierOf(again) != mutate.High {
+		t.Errorf("from params: %+v, %v", again, err)
+	}
+}

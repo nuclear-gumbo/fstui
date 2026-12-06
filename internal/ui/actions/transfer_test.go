@@ -51,6 +51,9 @@ func TestConfirmStopsATransfer(t *testing.T) {
 	}
 	done := make(chan tea.Msg, 1)
 	go func() { done <- batch[0]() }()
+	for p.Progress.Moved.Load() == 0 { // the run has started copying
+		time.Sleep(time.Millisecond)
+	}
 	clk.wait(4 * time.Second)
 	if !strings.Contains(render(m), "zfs send -- tank/a@1 | zfs receive -u -s -- tank/b") {
 		t.Errorf("the stream is not among the commands:\n%s", render(m))

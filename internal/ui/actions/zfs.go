@@ -196,6 +196,22 @@ func snapshotOffers(b plan.Builder, snap string) []Offer {
 	}
 }
 
+// receiveAbort deletes a partly received stream; offered only where
+// there is one.
+func receiveAbort(b plan.Builder, ds string) Offer {
+	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.ReceiveAbort(ctx, ds) }
+	return Offer{
+		Key: "A", Op: mutate.ReceiveAbort, Need: needs("receive"), Name: "Abort a Partial Receive", Build: build,
+		Check: func(ctx context.Context) string { // most datasets have none
+			p, err := build(ctx, nil)
+			if err != nil {
+				return err.Error()
+			}
+			return strings.Join(p.Blocked, "; ")
+		},
+	}
+}
+
 // transferOffer sends snapshots of one dataset into another dataset
 // (docs/changes.md, Sending snapshots).
 func transferOffer(b plan.Builder, snaps []string) Offer {
@@ -237,6 +253,7 @@ func createChild(b plan.Builder, parent string) Offer {
 func datasetOffers(b plan.Builder, ds string, fs bool) []Offer {
 	out := []Offer{
 		promote(b, ds),
+		receiveAbort(b, ds),
 		{
 			Key: "m", Op: mutate.DatasetRename, Need: needs("rename", "create", "mount"), Name: "Rename", Fields: []Field{{Name: "new", Label: "New Name", Default: ds}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
