@@ -49,6 +49,11 @@ var Metrics = []Metric{
 	{"read_wait", "ms", "read wait", "how long reads wait on average, over one second", "64", ""},
 	{"write_wait", "ms", "write wait", "how long writes wait on average, over one second", "64", ""},
 	{"versions_differ", "count", "version mismatch", "whether the zfs commands and the kernel module are different versions", "1", " (userland 2.3.9, kernel module 2.3.8)"},
+	{"btrfs_missing", "count", "Btrfs devices missing", "devices a Btrfs filesystem is missing; 1 for one mounted degraded", "1", ": device 2 missing"},
+	{"btrfs_device_errors", "count", "Btrfs device errors", "write, read, flush, corruption and generation errors counted on a Btrfs filesystem's devices", "3", " (device 2: 3 read errors)"},
+	{"btrfs_metadata_room", "bytes", "room for new metadata", "a Btrfs filesystem's unallocated space per device plus two, measured over 50 GiB; upstream asks for 1G", "800M", ""},
+	{"btrfs_parity_metadata", "count", "RAID5 or RAID6 metadata", "whether a Btrfs filesystem's metadata is RAID5 or RAID6", "1", ""},
+	{"btrfs_profiles", "count", "unfinished conversion", "types of a Btrfs filesystem with two profiles, a conversion that did not finish", "1", ""},
 	{"events", "events", "kernel events", "kernel events at or above a severity: info, notice, warn or error", "error", "tank: checksum error (sda); ereport.fs.zfs.checksum"},
 }
 
@@ -88,11 +93,12 @@ type Template struct {
 }
 
 // Categories order the built-in templates in the Alerts tab.
-var Categories = []string{"Pool health", "Space", "Maintenance", "Performance", "System"}
+var Categories = []string{"Pool health", "Space", "Maintenance", "Performance", "System", "Btrfs"}
 
 // Placeholders are what a template's text can name.
 var Placeholders = map[string]string{
-	"{pool}":      "the pool, or \"the system\"",
+	"{pool}":      "the pool or Btrfs filesystem, or \"the system\"",
+	"{name}":      "the same as {pool}",
 	"{value}":     "the measured value, with its unit",
 	"{threshold}": "the threshold it crossed",
 	"{metric}":    "the measure's name",
@@ -156,6 +162,26 @@ var BuiltinTemplates = []Template{
 		Text: "the ZFS userland and kernel module differ{detail}; reboot or reload the module", ResolvedText: "the userland and kernel module versions match",
 	},
 	{
+		Name: "btrfs-device-missing", About: "A Btrfs filesystem is missing a device, or was mounted degraded to work without one. RAID1 and the like keep working on what is left; one more failure can lose data. Replace the device, or add one and remove the missing one.", Category: "Btrfs", Desc: "A device is missing", Metric: "btrfs_missing", Op: ">", Value: "0", Severity: "error",
+		Text: "{name} is missing a device{detail}", ResolvedText: "{name} has every device again",
+	},
+	{
+		Name: "btrfs-device-errors", About: "A device of a Btrfs filesystem had write, read, flush, checksum or generation errors. The counters are kept on disk, so this repeats until they are reset (btrfs device stats --reset) once the cause is dealt with; a count that grows is sent again at once.", Category: "Btrfs", Desc: "A device reports errors", Metric: "btrfs_device_errors", Op: ">", Value: "0", Severity: "warning",
+		Text: "{name}: {value} device errors{detail}", ResolvedText: "{name}: device error counts are back to zero",
+	},
+	{
+		Name: "btrfs-low-unallocated", About: "Btrfs allocates space in large block groups. With too little left unallocated, new metadata may not fit and the filesystem can turn read-only while it still has free space. Upstream asks for 1G times the devices plus two on filesystems over 50 GiB. A balance with usage filters frees some.", Category: "Btrfs", Desc: "Little space left to allocate", Metric: "btrfs_metadata_room", Op: "<", Value: "1G", Severity: "warning",
+		Text: "{name} is running out of room for new metadata: {value} unallocated per device (upstream asks for {threshold})", ResolvedText: "{name} has room for new metadata again",
+	},
+	{
+		Name: "btrfs-raid56-metadata", About: "Upstream says never to use RAID5 or RAID6 for Btrfs metadata: a crash while writing can damage it. Convert metadata to raid1 or raid1c3 with a balance.", Category: "Btrfs", Desc: "Metadata is RAID5 or RAID6", Metric: "btrfs_parity_metadata", Op: ">", Value: "0", Severity: "error",
+		Text: "{name} keeps its metadata in RAID5 or RAID6; upstream says to use raid1 or raid1c3", ResolvedText: "{name} no longer keeps metadata in RAID5 or RAID6",
+	},
+	{
+		Name: "btrfs-unfinished-conversion", About: "A Btrfs filesystem has two profiles for the same type of data, which happens when a balance converting it stopped part way. Run the conversion again to finish it.", Category: "Btrfs", Desc: "A conversion did not finish", Metric: "btrfs_profiles", Op: ">", Value: "0", Severity: "warning",
+		Text: "{name} has two profiles for the same data: a conversion did not finish", ResolvedText: "{name} has one profile for each type of data again",
+	},
+	{
 		Name: "kernel-events", About: "ZFS reports events as they happen, such as a checksum error on a disk or an I/O error. This sends those of the chosen severity or worse.", Category: "System", Desc: "The kernel reports events", Metric: "events", Op: ">=", Value: "error", Severity: "warning",
 		Text: "{detail}",
 	},
@@ -211,6 +237,11 @@ func (c Config) ActiveAlerts() []Alert {
 		{Template: "checkpoint-held", Value: fmtDuration(th.CheckpointAge)},
 		{Template: "version-mismatch"},
 		{Template: "kernel-events", Value: c.Notifications.EventsMin, Severity: "error"},
+		{Template: "btrfs-device-missing"},
+		{Template: "btrfs-device-errors"},
+		{Template: "btrfs-low-unallocated", Value: strconv.Itoa(max(th.BtrfsUnallocated, 1)) + "G"},
+		{Template: "btrfs-raid56-metadata"},
+		{Template: "btrfs-unfinished-conversion"},
 	}
 }
 
@@ -586,7 +617,7 @@ func (t Template) Fill(text, subject, value, detail string) string {
 		subject = "the system"
 	}
 	return strings.NewReplacer(
-		"{pool}", subject, "{value}", value, "{threshold}", FormatThreshold(t.Metric, t.Value),
+		"{pool}", subject, "{name}", subject, "{value}", value, "{threshold}", FormatThreshold(t.Metric, t.Value),
 		"{metric}", t.Metric, "{severity}", t.Severity, "{detail}", detail,
 	).Replace(text)
 }

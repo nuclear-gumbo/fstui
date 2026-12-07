@@ -686,6 +686,11 @@
                   "read_wait",
                   "write_wait",
                   "versions_differ",
+                  "btrfs_missing",
+                  "btrfs_device_errors",
+                  "btrfs_metadata_room",
+                  "btrfs_parity_metadata",
+                  "btrfs_profiles",
                   "events"
                 ]
               },

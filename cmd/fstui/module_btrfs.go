@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
+	"github.com/nuclear-gumbo/fstui/internal/check"
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/format"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
@@ -33,6 +34,16 @@ func describeBtrfs(ctx context.Context) string {
 		return err.Error()
 	}
 	return fmt.Sprintf("%d %s mounted", len(fss), format.Plural(len(fss), "filesystem", "filesystems"))
+}
+
+// btrfsCheckSource is fstui check on this machine's Btrfs filesystems;
+// nil when the kernel has no Btrfs.
+func btrfsCheckSource() check.Source {
+	r := btrfs.NewReader()
+	if !r.Supported() {
+		return nil
+	}
+	return btrfs.CheckSource{Reader: r}
 }
 
 // btrfsScreens are the Btrfs views of this machine, and whether it has a

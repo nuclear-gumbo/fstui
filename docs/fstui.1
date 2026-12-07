@@ -1,7 +1,7 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
 .TH FSTUI 1 2026-12-06 fstui "User Commands"
 .SH NAME
-fstui \- terminal UI for ZFS pools, datasets, snapshots and volumes
+fstui \- terminal UI for ZFS pools and Btrfs filesystems
 .SH SYNOPSIS
 .B fstui
 .RI [ options ]
@@ -16,6 +16,8 @@ fstui \- terminal UI for ZFS pools, datasets, snapshots and volumes
 shows the ZFS pools of the machine it runs on, or of another host over SSH:
 their health, topology, I/O and capacity, datasets and their properties,
 snapshots, volumes, the ARC and the kernel's events.
+With Btrfs, it shows the mounted filesystems, their subvolumes and
+snapshots, devices and space, from the kernel's own records.
 It reads with
 .BR zfs (8)
 and
@@ -42,7 +44,7 @@ Every step is recorded in an audit log.
 Only one fstui per host is in write mode at a time.
 .PP
 .B "fstui check"
-looks at every pool once, sends the notifications the configuration calls
+looks at every pool and Btrfs filesystem once, sends the notifications the configuration calls
 for (\fBnotifications:\fR in \fIconfig.yaml\fR), prints what it found and
 exits.
 .B "fstui watch"

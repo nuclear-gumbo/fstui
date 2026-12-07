@@ -101,7 +101,7 @@ notifications:
       resolved: false
 ```
 
-Without `alerts:`, fstui sends what it sent before alerts existed: `pool-unhealthy`, `data-errors`, `capacity`, `fragmentation`, `scrub-overdue` and `checkpoint-held` at the [thresholds](configuration.md#thresholds), `version-mismatch`, and `kernel-events` at `events_min`. Once the file lists alerts, only those are sent. The Alerts tab shows the defaults ticked and writes them out with your first change.
+Without `alerts:`, fstui sends what it sent before alerts existed: `pool-unhealthy`, `data-errors`, `capacity`, `fragmentation`, `scrub-overdue` and `checkpoint-held` at the [thresholds](configuration.md#thresholds), `version-mismatch`, `kernel-events` at `events_min`, and the five Btrfs templates (`btrfs-low-unallocated` at `thresholds.btrfs_unallocated`). Once the file lists alerts, only those are sent. The Alerts tab shows the defaults ticked and writes them out with your first change.
 
 The built-in templates:
 
@@ -120,6 +120,11 @@ The built-in templates:
 | `slow-reads`, `slow-writes` | reads or writes wait more than 50 ms on average | warning |
 | `version-mismatch` | the userland and kernel module versions differ | warning |
 | `kernel-events` | the kernel reports an event of `error` or worse | the event's |
+| `btrfs-device-missing` | a Btrfs filesystem is missing a device, or is mounted degraded | error |
+| `btrfs-device-errors` | a Btrfs device's error counters are above zero; they stay until reset with `btrfs device stats --reset` | warning |
+| `btrfs-low-unallocated` | over 50 GiB, less than 1 GiB per device plus two is unallocated, upstream's room for new metadata | warning |
+| `btrfs-raid56-metadata` | Btrfs metadata is RAID5 or RAID6 | error |
+| `btrfs-unfinished-conversion` | a Btrfs filesystem has two profiles for the same data, and no balance runs | warning |
 
 The measures a template can compare, and how its `value` is written:
 
@@ -134,5 +139,8 @@ The measures a template can compare, and how its `value` is written:
 | `checkpoint_age` | a duration: `24h` |
 | `read_wait`, `write_wait` | milliseconds, averaged over one second of `zpool iostat`, read only when an alert uses them |
 | `events` | `info`, `notice`, `warn` or `error`, with `>=` |
+| `btrfs_missing`, `btrfs_device_errors`, `btrfs_profiles` | a count |
+| `btrfs_parity_metadata` | 1 or 0 |
+| `btrfs_metadata_room` | a size: the unallocated space per device plus two, measured on Btrfs filesystems over 50 GiB |
 
-`op` is one of `>`, `>=`, `<`, `<=`, `==`, `!=`. A message can include `{pool}`, `{value}` (as measured, with its unit), `{threshold}`, `{metric}`, `{severity}` and `{detail}` (what fstui adds, such as `: 1 device OFFLINE`). A pool the backend cannot measure something of is never sent an alert about it.
+`op` is one of `>`, `>=`, `<`, `<=`, `==`, `!=`. A message can include `{pool}` (or `{name}`: the pool or Btrfs filesystem), `{value}` (as measured, with its unit), `{threshold}`, `{metric}`, `{severity}` and `{detail}` (what fstui adds, such as `: 1 device OFFLINE`). A pool or filesystem the backend cannot measure something of is never sent an alert about it. A Btrfs filesystem is named by its label, or its UUID without one.

@@ -12,6 +12,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - Without the ZFS tools, fstui shows Btrfs alone and says why ZFS is missing.
 - `refresh.btrfs` and `refresh.btrfs_subvolumes` set how often the Btrfs views read.
 - Btrfs device sizes and unallocated space, for every user. Over 50 GiB, a filesystem with less unallocated space than upstream advises is a warning (`thresholds.btrfs_unallocated`).
+- `fstui check` and `fstui watch` look at Btrfs too, with five new alerts. They cover a missing device, device errors, little space left to allocate, RAID5 or RAID6 metadata, and an unfinished conversion (`docs/notifications.md`). `{name}` is another way to write `{pool}` in a message.
 - A build tag `fstui_nobtrfs` leaves out Btrfs.
 
 ## [0.10.0] - 2026-12-06
