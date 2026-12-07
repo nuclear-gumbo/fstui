@@ -7,6 +7,7 @@ package actions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -220,6 +221,24 @@ func TestSavedPlanSaysWhere(t *testing.T) {
 	for _, k := range conf.Keys() {
 		if k.Help().Key == "ctrl+s" {
 			t.Error("the key bar still offers to save")
+		}
+	}
+}
+
+// A preview taller than the room scrolls inside the window: the frame
+// stays whole, with the footer inside it, at any height.
+func TestConfirmFitsItsHeight(t *testing.T) {
+	p := testPlan(mutate.SnapshotCreate, "tank/a")
+	for i := range 20 {
+		p.Preview.Affects = append(p.Preview.Affects, termtext.New(fmt.Sprintf("line %d of what it does", i)))
+	}
+	m := NewConfirm(p, &fakeRunner{mode: execute.Write}, nil, func() time.Time { return time.Unix(0, 0) })
+	d := ui.Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil)}
+	for height := 6; height <= 30; height++ {
+		lines := strings.Split(ansi.Strip(m.Render(d, 100, height)), "\n")
+		last := lines[len(lines)-1]
+		if len(lines) > height || !strings.HasPrefix(last, "╰") || !strings.Contains(lines[len(lines)-2], "y or enter") {
+			t.Fatalf("height %d: %d lines, ending %q, %q", height, len(lines), lines[len(lines)-2], last)
 		}
 	}
 }

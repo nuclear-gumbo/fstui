@@ -34,7 +34,7 @@ func (c *Confirm) Render(d ui.Display, width, height int) string {
 	iw, _ := ui.Inner(w, height)
 	body := c.body(d, iw)
 	foot := c.footer(d, iw)
-	room := max(height-2-len(foot), 1)
+	room := max(height-3-len(foot), 1) // the border, and a blank line above the footer
 	c.scroll = min(c.scroll, max(len(body)-room, 0))
 	shown := body[c.scroll:min(len(body), c.scroll+room)]
 	lines := append(append(shown, ""), foot...)
