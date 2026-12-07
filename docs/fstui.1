@@ -70,6 +70,12 @@ Also \fBexpert: true\fR in \fIconfig.yaml\fR.
 .B \-\-dashboard
 Start on the dashboard (view 0), for a screen left on all day.
 .TP
+.BI \-\-storage " zfs|btrfs|auto"
+With both ZFS and Btrfs, open on the ZFS or the Btrfs views;
+.B auto
+takes the first with something to show, ZFS first.
+Also \fBui.storage\fR in \fIconfig.yaml\fR.
+.TP
 .BI \-\-host " name"
 Look at the pools of a host listed under \fBhosts:\fR in \fIconfig.yaml\fR,
 over SSH, with keys and \fIknown_hosts\fR only: fstui never asks for a
@@ -97,6 +103,10 @@ shows every key in the view at hand.
 to
 .B 9
 switch views,
+.B Z
+and
+.B B
+show the ZFS and the Btrfs views,
 .B H
 lists other hosts,
 .B a

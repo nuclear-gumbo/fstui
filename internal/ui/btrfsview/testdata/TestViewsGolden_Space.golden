@@ -1,0 +1,16 @@
+  FILESYSTEM                                                             TYPE      PROFILE   ALLOCATED        USED   USE
+> fstuitest_capraid1                                                     data      raid1       102 MiB    48.0 MiB   46%
+  fstuitest_capraid1                                                     metadata  raid1       102 MiB     256 KiB    0%
+  fstuitest_capraid1                                                     system    raid1       8.0 MiB    16.0 KiB    0%
+  fstuitest_capraid1                                                     reserve   -           5.5 MiB         0 B    0%
+  fstuitest_capsingle                                                    data      single      8.0 MiB         0 B    0%
+  fstuitest_capsingle                                                    metadata  dup        51.2 MiB     128 KiB    0%
+  fstuitest_capsingle                                                    system    dup         8.0 MiB    16.0 KiB    0%
+  fstuitest_capsingle                                                    reserve   -           5.5 MiB         0 B    0%
+  fstuitest_capdegraded                                                  data      raid1       102 MiB         0 B    0%
+  fstuitest_capdegraded                                                  metadata  raid1       102 MiB     128 KiB    0%
+  fstuitest_capdegraded                                                  system    raid1       8.0 MiB    16.0 KiB    0%
+  fstuitest_capdegraded                                                  reserve   -           5.5 MiB         0 B    0%
+  fstuitest_capraid5meta                                                 data      raid5       205 MiB         0 B    0%
+  fstuitest_capraid5meta                                                 metadata  raid5       171 MiB     128 KiB    0%
+  fstuitest_capraid5meta                                                 system    raid5      16.0 MiB    16.0 KiB    0%

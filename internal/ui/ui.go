@@ -10,6 +10,7 @@
 package ui
 
 import (
+	"slices"
 	"sync/atomic"
 	"time"
 	"unicode"
@@ -223,23 +224,34 @@ type Options struct {
 	StartView int              // view number to show first (fstui --dashboard: 10); 0 for the first
 	NoBlink   bool             // a typing cursor does not blink (config: ui.cursor_blink)
 	Actions   Actions          // the write module's changes; nil without it
-	Hosts     *HostLister      // the other hosts H lists; nil without the remote module
-	Config    config.Config    // the settings fstui started with; saved ones replace them
+	// Sets are the backends' views (ZFS, Btrfs), one shown at a time;
+	// the screens given to New are shared by every set (Plans, Config).
+	// Empty: the screens are the only views.
+	Sets []Set
+	// StartSet is the set shown first.
+	StartSet int
+	Hosts    *HostLister   // the other hosts H lists; nil without the remote module
+	Config   config.Config // the settings fstui started with; saved ones replace them
 }
 
 // Model is the root Bubble Tea model.
 type Model struct {
 	session Session
-	screens []Screen
-	active  int
-	width   int
-	height  int
-	help    bool
-	opts    Options
-	display Display
-	dark    bool // the terminal's background, once it has answered
-	modal   Modal
-	next    *HostEntry // the host to show next, once the program ends
+	// screens are the views shown: the active set's, then the shared
+	// ones from sharedAt. The other sets' screens wait in sets.
+	screens  []Screen
+	sets     [][]Screen
+	set      int
+	sharedAt int
+	active   int
+	width    int
+	height   int
+	help     bool
+	opts     Options
+	display  Display
+	dark     bool // the terminal's background, once it has answered
+	modal    Modal
+	next     *HostEntry // the host to show next, once the program ends
 }
 
 // switchHost ends the program so that it starts again on the chosen
@@ -261,16 +273,32 @@ func (m Model) Next() (HostEntry, bool) {
 	return *m.next, true
 }
 
+// Set is one backend's views, shown together and reached with Key.
+type Set struct {
+	Name    string // "ZFS", "Btrfs"
+	Key     keys.Action
+	Screens []Screen
+}
+
 // New returns the root model. Until the terminal reports its background,
 // dark values are used.
 func New(s Session, screens []Screen, o Options) Model {
+	m := Model{
+		session: s, opts: o, dark: true,
+		display: Display{Palette: theme.Resolve(o.Theme, true, o.Profile, o.Overrides), Exact: o.Exact, ASCII: o.ASCII},
+	}
+	if len(o.Sets) > 0 {
+		m.set = min(max(o.StartSet, 0), len(o.Sets)-1)
+		for _, set := range o.Sets {
+			m.sets = append(m.sets, slices.Clone(set.Screens))
+		}
+		m.sharedAt = len(m.sets[m.set])
+		screens = slices.Concat(m.sets[m.set], screens)
+	}
 	if len(screens) > maxScreens {
 		screens = screens[:maxScreens]
 	}
-	m := Model{
-		session: s, screens: screens, opts: o, dark: true,
-		display: Display{Palette: theme.Resolve(o.Theme, true, o.Profile, o.Overrides), Exact: o.Exact, ASCII: o.ASCII},
-	}
+	m.screens = screens
 	if o.StartView > 0 {
 		if i := m.screenFor(o.StartView); i >= 0 {
 			m.active = i
@@ -285,6 +313,13 @@ func (m Model) Init() tea.Cmd {
 	cmds := []tea.Cmd{tea.RequestBackgroundColor, clock(), blink()}
 	for _, s := range m.screens {
 		cmds = append(cmds, s.Init())
+	}
+	for j, set := range m.sets {
+		if j != m.set {
+			for _, s := range set {
+				cmds = append(cmds, s.Init())
+			}
+		}
 	}
 	if len(m.screens) > 0 {
 		if a, ok := m.screens[m.active].(Activator); ok {
@@ -405,7 +440,70 @@ func (m Model) broadcast(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.screens[i], cmd = s.Update(msg)
 		cmds = append(cmds, cmd)
 	}
+	// The sets not shown keep reading: their replies and ticks arrive
+	// here too, so switching back shows them current.
+	for j := range m.sets {
+		if j == m.set {
+			continue
+		}
+		for i, s := range m.sets[j] {
+			var cmd tea.Cmd
+			m.sets[j][i], cmd = s.Update(msg)
+			cmds = append(cmds, cmd)
+		}
+	}
 	return m, tea.Batch(cmds...)
+}
+
+func (m Model) isSetKey(msg tea.KeyPressMsg) bool {
+	_, ok := m.setKey(msg)
+	return ok
+}
+
+// switchSet shows set j's views, on the same view number where it has
+// one (the shared views keep theirs), else its first.
+func (m Model) switchSet(j int) (tea.Model, tea.Cmd) {
+	if j == m.set || j >= len(m.sets) {
+		return m, nil
+	}
+	number := m.number(m.active)
+	var cmds []tea.Cmd
+	if d, ok := m.screens[m.active].(Deactivator); ok {
+		cmds = append(cmds, d.Deactivate())
+	}
+	m.sets[m.set] = slices.Clone(m.screens[:m.sharedAt])
+	shared := slices.Clone(m.screens[m.sharedAt:])
+	m.set, m.sharedAt = j, len(m.sets[j])
+	m.screens = slices.Concat(m.sets[j], shared)
+	if len(m.screens) > maxScreens {
+		m.screens = m.screens[:maxScreens]
+	}
+	m.active = max(m.screenFor(number), 0)
+	if a, ok := m.screens[m.active].(Activator); ok {
+		cmds = append(cmds, a.Activate())
+	}
+	return m, tea.Batch(cmds...)
+}
+
+// setKey is the set whose key msg is, if fstui has more than one.
+func (m Model) setKey(msg tea.KeyPressMsg) (int, bool) {
+	if len(m.opts.Sets) < 2 {
+		return 0, false
+	}
+	for j, s := range m.opts.Sets {
+		if key.Matches(msg, keys.Get(s.Key)) {
+			return j, true
+		}
+	}
+	return 0, false
+}
+
+// SetName is the name of the set shown, "" with one or none.
+func (m Model) SetName() string {
+	if len(m.opts.Sets) < 2 {
+		return ""
+	}
+	return m.opts.Sets[m.set].Name
 }
 
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -444,6 +542,9 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.activate(i)
 		}
 		return m, nil
+	case m.isSetKey(msg):
+		j, _ := m.setKey(msg)
+		return m.switchSet(j)
 	case key.Matches(msg, keys.Get(keys.Back)) && (len(m.screens) == 0 || !m.screens[m.active].Nested()):
 		return m, tea.Quit
 	case len(m.screens) == 0:

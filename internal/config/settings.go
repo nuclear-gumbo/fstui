@@ -60,6 +60,8 @@ var registry = []Spec{
 	secondsSpec("refresh.events", "Seconds between reads of kernel events while the Events view is shown", 1, func(c *Config) *time.Duration { return &c.Refresh.Events }),
 	secondsSpec("refresh.events_hidden", "Seconds between reads of kernel events while the Events view is not shown", 1, func(c *Config) *time.Duration { return &c.Refresh.EventsHidden }),
 	secondsSpec("refresh.tune", "Seconds between the Tune tab's measurements; applies the next time the tab opens", 1, func(c *Config) *time.Duration { return &c.Refresh.Tune }),
+	secondsSpec("refresh.btrfs", "Seconds between reads of the Btrfs filesystems, their devices and space", 1, func(c *Config) *time.Duration { return &c.Refresh.Btrfs }),
+	secondsSpec("refresh.btrfs_subvolumes", "Seconds between reads of Btrfs subvolumes and snapshots", refreshDSMin, func(c *Config) *time.Duration { return &c.Refresh.BtrfsSubvolumes }),
 	secondsSpec("refresh.hosts", "Seconds between the dashboard's reads of other hosts, for its hosts panel", 10, func(c *Config) *time.Duration { return &c.Refresh.Hosts }),
 
 	durationSpec("charts.arc_window", "Time the ARC graphs show", time.Minute, time.Hour, func(c *Config) *time.Duration { return &c.Charts.ARCWindow }),
@@ -78,7 +80,8 @@ var registry = []Spec{
 	restart(durationSpec("limits.history_timeout", "Longest zpool history may take", 30*time.Second, 2*time.Hour, func(c *Config) *time.Duration { return &c.Limits.HistoryTimeout })),
 	intSpec("limits.audit_entries", "Audit records the Audit tab reads, newest first", 100, 100000, func(c *Config) *int { return &c.Limits.AuditEntries }),
 
-	restart(choiceSpec("ui.start_view", "The view fstui opens on; --dashboard overrides", Views, func(c *Config) *string { return &c.UI.StartView })),
+	restart(choiceSpec("ui.start_view", "The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number", Views, func(c *Config) *string { return &c.UI.StartView })),
+	restart(choiceSpec("ui.storage", "Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides", []string{StorageAuto, StorageZFS, StorageBtrfs}, func(c *Config) *string { return &c.UI.Storage })),
 	boolSpec("ui.cursor_blink", "A typing cursor blinks", func(c *Config) *bool { return &c.UI.CursorBlink }),
 	intSpec("ui.split_from", "Terminal width from which a list and the selected item's detail sit side by side", 80, 1000, func(c *Config) *int { return &c.UI.SplitFrom }),
 	intSpec("ui.text_width", "The widest a line of text runs in the Config view before it wraps, so a wide terminal does not spread a sentence across it", 60, 1000, func(c *Config) *int { return &c.UI.TextWidth }),

@@ -130,6 +130,8 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `refresh.events` | `2` | 1 to 3600 seconds | Seconds between reads of kernel events while the Events view is shown |
 | `refresh.events_hidden` | `30` | 1 to 3600 seconds | Seconds between reads of kernel events while the Events view is not shown |
 | `refresh.tune` | `5` | 1 to 3600 seconds | Seconds between the Tune tab's measurements; applies the next time the tab opens |
+| `refresh.btrfs` | `5` | 1 to 3600 seconds | Seconds between reads of the Btrfs filesystems, their devices and space |
+| `refresh.btrfs_subvolumes` | `30` | 5 to 3600 seconds | Seconds between reads of Btrfs subvolumes and snapshots |
 | `refresh.hosts` | `60` | 10 to 3600 seconds | Seconds between the dashboard's reads of other hosts, for its hosts panel |
 
 #### `charts:`
@@ -170,7 +172,8 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 
 | Setting | Default | Accepts | Meaning |
 |---|---|---|---|
-| `ui.start_view` | `pools` | `dashboard`, `pools`, `datasets`, `snapshots`, `volumes`, `arc`, `io`, `events`, `plans`, `config` | The view fstui opens on; --dashboard overrides; applies after a restart |
+| `ui.start_view` | `pools` | `dashboard`, `pools`, `datasets`, `snapshots`, `volumes`, `arc`, `io`, `events`, `plans`, `config` | The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number; applies after a restart |
+| `ui.storage` | `auto` | `auto`, `zfs`, `btrfs` | Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides; applies after a restart |
 | `ui.cursor_blink` | `true` | `true`, `false` | A typing cursor blinks |
 | `ui.split_from` | `120` | 80 to 1000 | Terminal width from which a list and the selected item's detail sit side by side |
 | `ui.text_width` | `110` | 60 to 1000 | The widest a line of text runs in the Config view before it wraps, so a wide terminal does not spread a sentence across it |
@@ -290,6 +293,8 @@ The Schedules tab of view 9 shows and, in write mode, changes what runs on a sch
 | `confirm`, `cancel` | `y`, `n` | confirmation windows |
 | `actions` | `a` | changes for the selection |
 | `write_mode` | `W` | write mode on or off |
+| `hosts` | `H` | other hosts |
+| `zfs_view`, `btrfs_view` | `Z`, `B` | the ZFS views, the Btrfs views (with both) |
 | `new_snapshot` | `n` | new snapshot |
 | `diff` | `=` | what changed since the snapshot |
 | `send_size` | `e` | estimate the size of a `zfs send` |

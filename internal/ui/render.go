@@ -75,13 +75,18 @@ func (m Model) render() string {
 // every view can be found without the help. A click on a name opens it.
 func (m Model) viewBar(d Display) string {
 	labels, sep := m.viewLabels(d)
-	parts := make([]string, len(labels))
+	parts := make([]string, 0, len(labels)+1)
+	if name := m.SetName(); name != "" {
+		parts = append(parts, d.Palette.Style(theme.Accent).Render(name+":"))
+	}
+	start := len(parts)
+	parts = parts[:start+len(labels)]
 	for i, label := range labels {
 		st := d.Palette.Style(theme.Muted)
 		if i == m.active {
 			st = d.Palette.Style(theme.Accent).Bold(true)
 		}
-		parts[i] = st.Render(label)
+		parts[start+i] = st.Render(label)
 	}
 	return " " + strings.Join(parts, sep)
 }
@@ -105,8 +110,15 @@ func (m Model) viewLabels(d Display) (labels []string, sep string) {
 		num, name := viewNumber(d, m.number(i)), s.Name()
 		full[i], abbr[i], short[i] = num+name, num+cmp.Or(abbreviations[name], name), num+ansi.Truncate(name, shortName, "")
 	}
+	prefix := 0
+	if name := m.SetName(); name != "" {
+		prefix = lipgloss.Width(name + ":")
+	}
 	width := func(ls []string, sep string) int {
 		w := 1 + len(sep)*(len(ls)-1)
+		if prefix > 0 {
+			w += prefix + len(sep)
+		}
 		for _, l := range ls {
 			w += lipgloss.Width(l)
 		}
@@ -130,6 +142,9 @@ func (m Model) viewLabels(d Display) (labels []string, sep string) {
 func (m Model) viewAt(x int) int {
 	pos := 1
 	labels, sep := m.viewLabels(m.display)
+	if name := m.SetName(); name != "" {
+		pos += lipgloss.Width(name+":") + len(sep)
+	}
 	for i, l := range labels {
 		w := lipgloss.Width(l)
 		if x >= pos && x < pos+w {

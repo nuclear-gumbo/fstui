@@ -40,12 +40,15 @@ expect() {
 	esac
 }
 
-expect "" "zfs, write, remote" 2 "needs a terminal"
-expect "fstui_noremote" "zfs, write" 2 "needs a terminal"
-expect "fstui_nowrite" "zfs, remote" 2 "needs a terminal"
-expect "fstui_nowrite fstui_noremote" "zfs" 2 "needs a terminal"
-expect "fstui_nozfs" "write" 2 "includes no storage backends"
-expect "fstui_nozfs fstui_nowrite" "none" 2 "includes no storage backends"
+expect "" "zfs, btrfs, write, remote" 2 "needs a terminal"
+expect "fstui_noremote" "zfs, btrfs, write" 2 "needs a terminal"
+expect "fstui_nowrite" "zfs, btrfs, remote" 2 "needs a terminal"
+expect "fstui_nowrite fstui_noremote" "zfs, btrfs" 2 "needs a terminal"
+expect "fstui_nozfs" "btrfs, write" 2 "needs a terminal"
+expect "fstui_nobtrfs" "zfs, write, remote" 2 "needs a terminal"
+expect "fstui_nozfs fstui_nowrite" "btrfs" 2 "needs a terminal"
+expect "fstui_nozfs fstui_nobtrfs" "write" 2 "includes no storage backends"
+expect "fstui_nozfs fstui_nobtrfs fstui_nowrite" "none" 2 "includes no storage backends"
 expect "fstui_demo" "demo, write, remote" 2 "needs a terminal"
 expect "fstui_demo fstui_noremote" "demo, write" 2 "needs a terminal"
 expect "fstui_demo fstui_nowrite" "demo, remote" 2 "needs a terminal"
@@ -113,8 +116,36 @@ expect_describe() {
 }
 expect_describe "" zfs yes
 expect_describe fstui_nozfs zfs no
+expect_describe "" btrfs yes
+expect_describe fstui_nobtrfs btrfs no
 expect_describe fstui_demo demo yes
 expect_describe fstui_demo zfs no
+
+# ZFS and Btrfs are independent: neither backend's packages import the
+# other's, and a build without one links none of its reading code.
+# no_link <tags or "-"> <package> <forbidden package...>
+no_link() {
+	tags=$1
+	pkg=$2
+	shift 2
+	[ "$tags" = - ] && tags=
+	deps=$(go list -deps -tags "$tags" "$pkg")
+	for bad in "$@"; do
+		case $deps in
+		*"/fstui/$bad
+"* | *"/fstui/$bad")
+			echo "FAIL: '$pkg' (tags '$tags') links $bad"
+			fail=1
+			;;
+		esac
+	done
+}
+no_link - ./internal/btrfs/... internal/zfs internal/ui/zfsview
+no_link - ./internal/ui/btrfsview internal/zfs internal/ui/zfsview
+no_link - ./internal/zfs/... internal/btrfs internal/ui/btrfsview
+no_link - ./internal/ui/zfsview internal/btrfs internal/ui/btrfsview
+no_link fstui_nobtrfs ./cmd/fstui internal/btrfs internal/ui/btrfsview
+no_link "fstui_nozfs fstui_nowrite" ./cmd/fstui internal/zfs internal/ui/zfsview
 
 [ "$fail" -eq 0 ] && echo "build variants: all pass"
 exit "$fail"

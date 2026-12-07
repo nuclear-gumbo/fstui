@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Package btrfsview is the Btrfs views: filesystems, subvolumes,
+// snapshots, devices and space. It knows nothing of ZFS.
+package btrfsview
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nuclear-gumbo/fstui/internal/btrfs"
+	"github.com/nuclear-gumbo/fstui/internal/config"
+	"github.com/nuclear-gumbo/fstui/internal/format"
+	"github.com/nuclear-gumbo/fstui/internal/theme"
+	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
+)
+
+// Source reads the filesystems and their subvolumes. *btrfs.Reader
+// implements it.
+type Source interface {
+	Filesystems(ctx context.Context) ([]btrfs.Filesystem, error)
+	Subvolumes(ctx context.Context, f btrfs.Filesystem) ([]btrfs.Subvolume, error)
+}
+
+// Options are what every Btrfs view takes.
+type Options struct {
+	Settings *config.Config // shared with the other views, updated on save
+	Now      func() time.Time
+}
+
+// The view numbers, as the view bar shows them (design: 0 Dashboard,
+// 1 Filesystems ... 7 Events; 8 and 9 are shared).
+const (
+	filesystemsView = 1
+	subvolumesView  = 2
+	snapshotsView   = 3
+	devicesView     = 4
+	spaceView       = 5
+)
+
+const (
+	markerWidth = 2
+	gap         = 2
+	sizeWidth   = len("1023.9 GiB")
+)
+
+var sp = strings.Repeat(" ", gap)
+
+// column is one column of a list; width 0 takes the room left (one per
+// list).
+type column struct {
+	title string
+	width int
+	right bool
+	path  bool // cut from the left, so its end stays
+}
+
+// list is a Btrfs view that is a list of rows of type T, read whole at
+// each refresh. T must be a type no other view's poller uses.
+type list[T any] struct {
+	name, noun, nouns, empty string
+	number                   int
+	interval                 func(config.Config) time.Duration
+	columns                  []column
+	cells                    func(d ui.Display, r T) []string
+	// below draws lines under the list (the filesystems' problems).
+	below func(d ui.Display, rows []T, width int) []string
+
+	poll   view.Poller[[]T]
+	cursor view.Cursor
+}
+
+func newList[T any](l *list[T], read func(context.Context) ([]T, error), o Options) *list[T] {
+	settings := o.Settings
+	if settings == nil {
+		d := config.Default()
+		settings = &d
+	}
+	l.poll = view.Poller[[]T]{Read: read, Interval: l.interval(*settings), Now: o.Now, Limits: &settings.Limits}
+	return l
+}
+
+// Name implements ui.Screen.
+func (l *list[T]) Name() string { return l.name }
+
+// Number implements ui.Numbered.
+func (l *list[T]) Number() int { return l.number }
+
+// Keys implements ui.Screen.
+func (l *list[T]) Keys() []key.Binding {
+	return append([]key.Binding{keys.Get(keys.Refresh)}, view.ListKeys()...)
+}
+
+// Nested implements ui.Screen.
+func (l *list[T]) Nested() bool { return false }
+
+// Init implements ui.Screen.
+func (l *list[T]) Init() tea.Cmd { return l.poll.Start() }
+
+// Update implements ui.Screen.
+func (l *list[T]) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
+	n := len(l.poll.Data)
+	if cmd, updated := l.poll.Handle(msg); cmd != nil || updated {
+		l.cursor.Clamp(len(l.poll.Data))
+		return l, cmd
+	}
+	if l.cursor.Mouse(msg, n, 1) { // below the header
+		return l, nil
+	}
+	switch msg := msg.(type) {
+	case ui.ConfigMsg:
+		l.poll.Interval = l.interval(msg.Config)
+	case ui.ChangedMsg:
+		return l, l.poll.Refresh()
+	case tea.KeyPressMsg:
+		if l.cursor.Move(msg, n) {
+			return l, nil
+		}
+		if key.Matches(msg, keys.Get(keys.Refresh)) {
+			return l, l.poll.Refresh()
+		}
+	}
+	return l, nil
+}
+
+// Render implements ui.Screen.
+func (l *list[T]) Render(d ui.Display, width, height int) string {
+	muted := d.Palette.Style(theme.Muted)
+	switch {
+	case l.poll.Loaded.IsZero() && l.poll.LastErr.IsEmpty():
+		return muted.Render("Reading " + l.nouns)
+	case l.poll.Loaded.IsZero():
+		return "Could not read " + l.nouns + "\n" + l.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
+	case len(l.poll.Data) == 0:
+		return l.empty
+	}
+	var under []string
+	if l.below != nil {
+		under = l.below(d, l.poll.Data, width)
+	}
+	widths := l.widths(width)
+	head := make([]string, len(l.columns))
+	for i, c := range l.columns {
+		head[i] = cell(c, widths[i], c.title)
+	}
+	lines := []string{muted.Render(strings.Repeat(" ", markerWidth) + strings.Join(head, sp))}
+	rows := max(height-1-len(under), 1)
+	start, end := l.cursor.Window(len(l.poll.Data), rows)
+	for i := start; i < end; i++ {
+		lines = append(lines, l.row(d, l.poll.Data[i], i == l.cursor.I, widths))
+	}
+	if len(under) > 0 {
+		lines = append(lines, "")
+		lines = append(lines, under[:min(len(under), max(height-len(lines), 0))]...)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// widths gives the flexible column what the others leave of width.
+func (l *list[T]) widths(width int) []int {
+	out := make([]int, len(l.columns))
+	used, flex := markerWidth, -1
+	for i, c := range l.columns {
+		if i > 0 {
+			used += gap
+		}
+		if c.width == 0 {
+			flex = i
+			continue
+		}
+		out[i] = c.width
+		used += c.width
+	}
+	if flex >= 0 {
+		out[flex] = max(width-used, len(l.columns[flex].title))
+	}
+	return out
+}
+
+func (l *list[T]) row(d ui.Display, r T, selected bool, widths []int) string {
+	cells := l.cells(d, r)
+	parts := make([]string, len(l.columns))
+	for i, c := range l.columns {
+		parts[i] = cell(c, widths[i], cells[i])
+	}
+	marker := "  "
+	if selected {
+		marker = d.Palette.Style(theme.Accent).Render(">") + " "
+		parts[0] = lipgloss.NewStyle().Bold(true).Render(parts[0])
+	}
+	return marker + strings.Join(parts, sp)
+}
+
+// cell fits s to w columns, aligned as c says.
+func cell(c column, w int, s string) string {
+	if c.path {
+		s = view.LeftTrunc(s, w)
+	} else {
+		s = ansi.Truncate(s, w, "…")
+	}
+	if c.right {
+		return view.Lpad(s, w)
+	}
+	return view.Pad(s, w)
+}
+
+// Status implements ui.Screen.
+func (l *list[T]) Status() ui.Status {
+	st := ui.Status{Refreshed: l.poll.Loaded, LastError: l.poll.LastErr}
+	if !l.poll.Loaded.IsZero() {
+		st.Figure = fmt.Sprintf("%d %s", len(l.poll.Data), format.Plural(len(l.poll.Data), l.noun, l.nouns))
+	}
+	return st
+}

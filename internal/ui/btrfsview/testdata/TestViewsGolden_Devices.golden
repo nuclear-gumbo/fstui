@@ -1,0 +1,9 @@
+  FILESYSTEM                                               ID  STATE        WRITE     READ    FLUSH  CORRUPT  GENERATION
+> fstuitest_capraid1                                        1  ok               0        0        0        0           0
+  fstuitest_capraid1                                        2  ok               0        0        0        0           0
+  fstuitest_capsingle                                       1  ok               0        0        0        0           0
+  fstuitest_capdegraded                                     1  ok               0        0        0        0           0
+  fstuitest_capdegraded                                     2  missing          0        0        0        0           0
+  fstuitest_capraid5meta                                    1  ok               0        0        0        0           0
+  fstuitest_capraid5meta                                    2  ok               0        0        0        0           0
+  fstuitest_capraid5meta                                    3  ok               0        0        0        0           0

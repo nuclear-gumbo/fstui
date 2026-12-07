@@ -61,6 +61,10 @@ type Refresh struct {
 	EventsHidden  time.Duration // and while it is not (the dashboard's panel)
 	Tune          time.Duration // the Tune tab's measurements
 	Hosts         time.Duration // the dashboard's hosts panel
+	// Btrfs: the filesystems, their devices and space (sysfs), and their
+	// subvolumes.
+	Btrfs           time.Duration
+	BtrfsSubvolumes time.Duration
 }
 
 // Charts are how much time the graphs show and keep.
@@ -83,7 +87,11 @@ type Limits struct {
 
 // UI holds settings of the interface itself.
 type UI struct {
-	StartView   string // the view fstui opens on; --dashboard overrides
+	StartView string // the view fstui opens on; --dashboard overrides
+	// Storage is the backend whose views fstui opens on when it has
+	// more than one: zfs, btrfs, or auto (the first with something to
+	// show, ZFS first); --storage overrides.
+	Storage     string
 	CursorBlink bool
 	SplitFrom   int // terminal width from which a list and its detail sit side by side
 	TextWidth   int // the widest a line of text runs in the Config view before it wraps
@@ -138,6 +146,13 @@ const (
 	defaultRefreshARC        = time.Second
 )
 
+// The backends ui.storage names.
+const (
+	StorageAuto  = "auto"
+	StorageZFS   = "zfs"
+	StorageBtrfs = "btrfs"
+)
+
 // Views are the view names ui.start_view takes, in view-number order.
 var Views = []string{"dashboard", "pools", "datasets", "snapshots", "volumes", "arc", "io", "events", "plans", "config"}
 
@@ -164,13 +179,14 @@ func Default() Config {
 			Pools: defaultRefreshPools, Datasets: defaultRefreshDatasets, ARC: defaultRefreshARC,
 			ARCHidden: 10 * time.Second, DatasetDetail: 30 * time.Second, Properties: time.Minute, Schedules: time.Minute,
 			Events: 2 * time.Second, EventsHidden: 30 * time.Second, Tune: 5 * time.Second, Hosts: time.Minute,
+			Btrfs: 5 * time.Second, BtrfsSubvolumes: 30 * time.Second,
 		},
 		Charts: Charts{ARCWindow: 5 * time.Minute, IOWindow: 2 * time.Minute, IOKeep: 10 * time.Minute},
 		Limits: Limits{
 			ReadTimeout: 30 * time.Second, ListTimeout: 10 * time.Minute, SlowReadFactor: 4,
 			HistoryEntries: 10000, DiffEntries: 20000, HistoryTimeout: 10 * time.Minute, AuditEntries: 2000,
 		},
-		UI:            UI{StartView: "pools", CursorBlink: true, SplitFrom: 120, TextWidth: 110},
+		UI:            UI{StartView: "pools", Storage: StorageAuto, CursorBlink: true, SplitFrom: 120, TextWidth: 110},
 		Tune:          defaultTune(),
 		Schedules:     defaultSchedules(),
 		Remote:        defaultRemote(),

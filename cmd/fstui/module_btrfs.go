@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !fstui_nobtrfs && !fstui_demo
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/btrfs"
+	"github.com/nuclear-gumbo/fstui/internal/config"
+	"github.com/nuclear-gumbo/fstui/internal/format"
+	"github.com/nuclear-gumbo/fstui/internal/registry"
+	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/btrfsview"
+)
+
+func registerBtrfs(r *registry.Registry) {
+	r.Add(registry.Module{Name: "btrfs", Kind: registry.Backend, Describe: describeBtrfs})
+}
+
+// describeBtrfs says whether the kernel has Btrfs and how many
+// filesystems are mounted.
+func describeBtrfs(ctx context.Context) string {
+	r := btrfs.NewReader()
+	if !r.Supported() {
+		return "the kernel has no Btrfs loaded (no /sys/fs/btrfs)"
+	}
+	fss, err := r.Filesystems(ctx)
+	if err != nil {
+		return err.Error()
+	}
+	return fmt.Sprintf("%d %s mounted", len(fss), format.Plural(len(fss), "filesystem", "filesystems"))
+}
+
+// btrfsScreens are the Btrfs views of this machine, and whether it has a
+// filesystem to show; none when the kernel has no Btrfs.
+func btrfsScreens(cfg config.Config) ([]ui.Screen, bool) {
+	r := btrfs.NewReader()
+	if !r.Supported() {
+		return nil, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.Limits.ReadTimeout)
+	defer cancel()
+	fss, _ := r.Filesystems(ctx) // the views report a read that fails
+	settings := &cfg             // shared by the views, updated when the Config view saves
+	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now}), len(fss) > 0
+}

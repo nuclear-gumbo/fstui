@@ -4,6 +4,15 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Btrfs views: Filesystems, Subvolumes, Snapshots, Devices and Space (`docs/usage.md`, ZFS and Btrfs). They read the kernel's records, so a subvolume's name cannot fake a row. Every user may see them. Another user sees the subvolumes below directories it may open.
+- The Filesystems view lists what is wrong. That is a missing device, a degraded mount, device errors, RAID5 or RAID6, or a profile conversion that did not finish.
+- With ZFS and Btrfs both present, `Z` and `B` switch between their views. `ui.storage` or `--storage` chooses the one shown first.
+- Without the ZFS tools, fstui shows Btrfs alone and says why ZFS is missing.
+- `refresh.btrfs` and `refresh.btrfs_subvolumes` set how often the Btrfs views read.
+- A build tag `fstui_nobtrfs` leaves out Btrfs.
+
 ## [0.10.0] - 2026-12-06
 
 fstui can now send snapshots to another dataset, on the same machine or on another host. A transfer can be stopped and resumed later, and fstui never overwrites the target.

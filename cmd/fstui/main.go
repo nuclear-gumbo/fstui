@@ -66,6 +66,7 @@ const (
 func modules() *registry.Registry {
 	r := new(registry.Registry)
 	registerZFS(r)
+	registerBtrfs(r)
 	registerWrite(r)
 	registerRemote(r)
 	return r
@@ -93,6 +94,13 @@ does so until stopped, for a service.
 // they give the write module.
 type opened struct {
 	screens []ui.Screen
+	// btrfs are the Btrfs views, beside the ZFS ones in screens; hasZFS
+	// and hasBtrfs say whether each has something to show, for
+	// ui.storage: auto.
+	btrfs            []ui.Screen
+	hasZFS, hasBtrfs bool
+	// notices are said in the status bar: a backend that is not shown.
+	notices []string
 	write   writeHooks
 	// notifyInfo adds the backend's lines to the Notifications tab;
 	// notifyTest sends its test messages (notify.Test when nil).
@@ -131,6 +139,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	_ = fs.MarkDeprecated("superuser", "use --expert; --superuser stops working in 0.10.0") // defined just above, so it exists
 	_ = fs.MarkHidden("superuser")                                                          // as above
 	dashboard := fs.Bool("dashboard", false, "start on the dashboard (view 0), for a screen left on all day")
+	storage := fs.String("storage", "", "open on the ZFS or the Btrfs views when there are both: zfs, btrfs or auto (also ui.storage in config.yaml)")
 	host := addRemoteFlags(fs)
 	wf := addWriteFlags(fs)
 	fs.BoolP("help", "h", false, "print this help, then exit")
@@ -142,6 +151,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return report(stderr, exitUsage, "fstui: %v\nTry 'fstui --help' for the options.\n", err)
 	case fs.NArg() > 0:
 		return report(stderr, exitUsage, "fstui: unexpected argument %q\nTry 'fstui --help' for the options.\n", fs.Arg(0))
+	}
+	if s := *storage; s != "" && s != config.StorageAuto && s != config.StorageZFS && s != config.StorageBtrfs {
+		return report(stderr, exitUsage, "fstui: --storage takes zfs, btrfs or auto, not %q\n", s)
 	}
 	if err := checkWriteFlags(wf); err != nil {
 		return report(stderr, exitUsage, "fstui: %v\n", err)
@@ -165,7 +177,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	// Choosing another host in the host list ends the program; it starts
 	// again on that host, so every view is built for it as at start-up.
-	return runHosts(stderr, *expert || *oldExpert, *dashboard, ui.HostEntry{Name: *host}, wf)
+	return runHosts(stderr, launch{expert: *expert || *oldExpert, dashboard: *dashboard, storage: *storage}, ui.HostEntry{Name: *host}, wf)
 }
 
 // optionList formats the options as GNU tools do. pflag's own list marks
@@ -185,16 +197,47 @@ func optionList(fs *pflag.FlagSet) string {
 	return b.String()
 }
 
+// loadSettings reads the configuration and theme, with the command
+// line's settings applied, and what was wrong in them.
+func loadSettings(files []string, l launch) (config.Config, theme.Theme, []string) {
+	var notices []string
+	cfg, problems := config.Load(files...)
+	for _, p := range problems {
+		notices = append(notices, p.String())
+	}
+	if l.expert {
+		cfg.Expert = true
+		cfg.Sources["expert"] = config.FlagSource
+	}
+	if l.storage != "" {
+		cfg.UI.Storage = l.storage
+		cfg.Sources["ui.storage"] = config.FlagSource
+	}
+	notices = append(notices, keys.Configure(cfg.Keys)...)
+	th, themeProblems := config.LoadTheme(cfg.Theme, config.ThemeDirs()...)
+	for _, p := range themeProblems {
+		notices = append(notices, p.String())
+	}
+	return cfg, th, notices
+}
+
+// launch is what the command line asks of every start: --expert,
+// --dashboard, --storage ("" for the configured one).
+type launch struct {
+	expert, dashboard bool
+	storage           string
+}
+
 // start loads the config, opens every compiled-in backend and runs the UI.
 // runHosts runs the interface on choice, and again on each host chosen
 // in the host list.
-func runHosts(stderr io.Writer, expert, dashboard bool, choice ui.HostEntry, wf *writeFlags) int {
+func runHosts(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags) int {
 	// A host that cannot be opened after a switch leaves fstui on the one
 	// it came from, saying why.
 	var carried []string
 	var previous *ui.HostEntry
 	for {
-		code, next, openErr := start(stderr, expert, dashboard, choice, wf, carried)
+		code, next, openErr := start(stderr, l, choice, wf, carried)
 		carried = nil
 		switch {
 		case openErr != nil && previous != nil:
@@ -215,7 +258,7 @@ func runHosts(stderr io.Writer, expert, dashboard bool, choice ui.HostEntry, wf 
 // start runs the interface on the chosen host. It returns the next
 // host chosen in the host list, if any, or why the host could not be
 // opened (the caller reports it or goes back).
-func start(stderr io.Writer, expertFlag, dashboard bool, choice ui.HostEntry, wf *writeFlags, carried []string) (int, *ui.HostEntry, error) {
+func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (int, *ui.HostEntry, error) {
 	notices := carried
 	user, err := config.UserFile()
 	if err != nil {
@@ -223,25 +266,13 @@ func start(stderr io.Writer, expertFlag, dashboard bool, choice ui.HostEntry, wf
 		user = ""
 	}
 	files := config.Files(user)
-	cfg, problems := config.Load(files...)
-	for _, p := range problems {
-		notices = append(notices, p.String())
-	}
-	if expertFlag {
-		cfg.Expert = true
-		cfg.Sources["expert"] = config.FlagSource
-	}
-	notices = append(notices, keys.Configure(cfg.Keys)...)
-	th, themeProblems := config.LoadTheme(cfg.Theme, config.ThemeDirs()...)
-	for _, p := range themeProblems {
-		notices = append(notices, p.String())
-	}
-
-	notices = append(notices, hostNotices(cfg)...)
+	cfg, th, settingNotices := loadSettings(files, l)
+	notices = append(append(notices, settingNotices...), hostNotices(cfg)...)
 	backends, host, priv, err := openBackends(cfg, choice)
 	if err != nil {
 		return 0, nil, withNotices(err, notices)
 	}
+	notices = append(notices, backends.notices...)
 	if backends.cleanup != nil {
 		defer backends.cleanup()
 	}
@@ -260,14 +291,15 @@ func start(stderr io.Writer, expertFlag, dashboard bool, choice ui.HostEntry, wf
 	secretsFiles := config.SecretsFiles(user)
 	notifications := ui.NewNotifications(user, cfg, func() (config.Secrets, []config.Problem) { return config.LoadSecrets(secretsFiles...) }, backends.notifyInfo, tester)
 	alerts := ui.NewAlerts(user, cfg, backends.poolNames)
-	screens := append(append(backends.screens, writeScreens...), configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg))
+	screens, sets, firstSet := viewSets(backends, cfg.UI.Storage,
+		append(writeScreens, configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg)))
 
 	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Expert: cfg.Expert, Notices: notices}
 	profile := colorProfile()
 	m := ui.New(session, screens, ui.Options{
 		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
-		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: startView(dashboard, cfg.UI.StartView), NoBlink: !cfg.UI.CursorBlink,
-		Actions: actions, Hosts: hostLister(choice.Name), Config: cfg,
+		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: startView(l.dashboard, cfg.UI.StartView), NoBlink: !cfg.UI.CursorBlink,
+		Actions: actions, Hosts: hostLister(choice.Name), Config: cfg, Sets: sets, StartSet: firstSet,
 	})
 	next, err := runProgram(m, profile)
 	if err != nil {
@@ -327,7 +359,33 @@ func openBackends(cfg config.Config, choice ui.HostEntry) (opened, string, strin
 	}
 	host, _ := os.Hostname() // empty is shown as empty; nothing depends on it
 	o, err := zfsScreens(cfg)
-	return o, host, privilege(), err
+	btr, hasBtrfs := btrfsScreens(cfg)
+	switch {
+	case err != nil && btr == nil:
+		return o, host, privilege(), err
+	case err != nil: // Btrfs is shown without ZFS
+		first, _, _ := strings.Cut(err.Error(), "\n")
+		o = opened{notices: []string{"ZFS is not shown: " + first}}
+	case o.poolNames != nil:
+		o.hasZFS = len(o.poolNames()) > 0
+	}
+	o.btrfs, o.hasBtrfs = btr, hasBtrfs
+	return o, host, privilege(), nil
+}
+
+// viewSets arranges the backends' views: one set each when both are
+// there, with the one ui.storage names first; else the one there.
+// shared are the views every set has (Plans, Config).
+func viewSets(o opened, storage string, shared []ui.Screen) (screens []ui.Screen, sets []ui.Set, first int) {
+	if len(o.screens) == 0 || len(o.btrfs) == 0 {
+		return slices.Concat(o.screens, o.btrfs, shared), nil, 0
+	}
+	sets = []ui.Set{{Name: "ZFS", Key: keys.ZFSView, Screens: o.screens}, {Name: "Btrfs", Key: keys.BtrfsView, Screens: o.btrfs}}
+	switch {
+	case storage == config.StorageBtrfs, storage == config.StorageAuto && !o.hasZFS && o.hasBtrfs:
+		first = 1
+	}
+	return shared, sets, first
 }
 
 // printThemes lists shipped themes and theme files in the theme

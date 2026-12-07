@@ -765,6 +765,20 @@
           "minimum": 1,
           "type": "integer"
         },
+        "btrfs": {
+          "default": 5,
+          "description": "Seconds between reads of the Btrfs filesystems, their devices and space.",
+          "maximum": 3600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "btrfs_subvolumes": {
+          "default": 30,
+          "description": "Seconds between reads of Btrfs subvolumes and snapshots.",
+          "maximum": 3600,
+          "minimum": 5,
+          "type": "integer"
+        },
         "dataset_detail": {
           "default": 30,
           "description": "Seconds between reads of a dataset's properties, snapshots and permissions.",
@@ -1161,7 +1175,7 @@
         },
         "start_view": {
           "default": "pools",
-          "description": "The view fstui opens on; --dashboard overrides.",
+          "description": "The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number.",
           "enum": [
             "dashboard",
             "pools",
@@ -1173,6 +1187,15 @@
             "events",
             "plans",
             "config"
+          ]
+        },
+        "storage": {
+          "default": "auto",
+          "description": "Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides.",
+          "enum": [
+            "auto",
+            "zfs",
+            "btrfs"
           ]
         },
         "text_width": {

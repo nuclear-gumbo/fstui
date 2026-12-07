@@ -18,6 +18,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
@@ -222,12 +223,7 @@ func deviceRow(d ui.Display, v zfs.Vdev, depth, nameCol int) string {
 
 // leftTrunc keeps the end of a device path, which is the part that
 // differs between devices.
-func leftTrunc(s string, w int) string {
-	if ansi.StringWidth(s) <= w || w < 1 {
-		return s
-	}
-	return "…" + ansi.TruncateLeft(s, ansi.StringWidth(s)-w+1, "")
-}
+func leftTrunc(s string, w int) string { return view.LeftTrunc(s, w) }
 
 // scheduleLine says what scrubs the pool and when, under its status.
 func (p *Pools) scheduleLine(d ui.Display, o zfs.Overview) string {

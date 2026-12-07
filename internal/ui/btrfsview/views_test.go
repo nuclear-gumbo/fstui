@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package btrfsview
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nuclear-gumbo/fstui/internal/btrfs"
+	"github.com/nuclear-gumbo/fstui/internal/btrfs/btrfstest"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
+	"github.com/nuclear-gumbo/fstui/internal/theme"
+	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/uitest"
+)
+
+var epoch = time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+
+func display() ui.Display {
+	return ui.Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil), ASCII: true}
+}
+
+// machine is four recorded filesystems, one degraded and one with RAID5
+// metadata, and subvolumes on the first.
+func machine(t *testing.T) *btrfs.Reader {
+	r := btrfstest.Reader(t, "raid1", "degraded", "raid5meta", "single")
+	r.List = func(mount, _ string) ([]btrfs.Subvolume, error) {
+		if mount != "/mnt/raid1" {
+			return nil, nil
+		}
+		at := time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local)
+		return []btrfs.Subvolume{
+			{ID: 256, ParentID: 5, Path: termtext.New("home"), UUID: "u1", Created: at},
+			{ID: 257, ParentID: 5, Path: termtext.New("snaps/home-1"), UUID: "u2", ParentUUID: "u1", ReadOnly: true, Created: at.Add(time.Hour)},
+			{ID: 258, ParentID: 5, Path: termtext.New("snaps/old"), UUID: "u3", ParentUUID: "gone", ReadOnly: true, Created: at},
+		}, btrfs.ErrPartial
+	}
+	return r
+}
+
+// load runs a screen's first read.
+func load(t *testing.T, s ui.Screen) ui.Screen {
+	t.Helper()
+	msg := s.Init()()
+	s, _ = s.Update(msg)
+	if st := s.Status(); !st.LastError.IsEmpty() {
+		t.Fatal(st.LastError.Display())
+	}
+	return s
+}
+
+func TestViewsGolden(t *testing.T) {
+	src := machine(t)
+	for _, s := range Views(src, Options{Now: func() time.Time { return epoch }}) {
+		t.Run(s.Name(), func(t *testing.T) {
+			s = load(t, s)
+			uitest.Golden(t, ansi.Strip(s.Render(display(), 120, 16)))
+		})
+	}
+}
+
+// What is wrong is said under the filesystems, the worst first; the
+// state column agrees.
+func TestFilesystemsStates(t *testing.T) {
+	s := load(t, NewFilesystems(machine(t), Options{Now: time.Now}))
+	out := ansi.Strip(s.Render(display(), 140, 30))
+	for _, want := range []string{"DEGRADED", "ERROR", "metadata is RAID5", "mounted degraded", "/mnt/single"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	if s.Status().Figure != "4 filesystems" {
+		t.Errorf("%q", s.Status().Figure)
+	}
+}
+
+// j moves the selection, and a read keeps it in range.
+func TestListCursor(t *testing.T) {
+	s := load(t, NewDevices(machine(t), Options{Now: time.Now}))
+	s, _ = s.Update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+	lines := strings.Split(ansi.Strip(s.Render(display(), 100, 10)), "\n")
+	if !strings.HasPrefix(lines[2], ">") {
+		t.Errorf("%q", lines)
+	}
+}

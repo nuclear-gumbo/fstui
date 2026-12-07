@@ -1,0 +1,4 @@
+  PATH                                                             FILESYSTEM            ID  CREATED           READ-ONLY
+> home                                                             fstuitest_capra…     256  2026-12-01 09:30  no       
+
+Some are not shown: fstui is not root, and lists only those below directories it may open.

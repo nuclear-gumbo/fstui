@@ -69,6 +69,19 @@ Five tabs:
 - **Schedules**: the scrub and trim of each pool, `fstui check` and `fstui watch`: when they run, when next, and what runs them (a systemd timer, cron, an OpenRC service). Schedules fstui did not write, such as Debian's monthly scrub, are listed too so nothing runs twice. In write mode, `a` changes the selected one: weekly, monthly or off for a scrub or trim, on or off for check and watch. Each change shows the files it writes in full and the commands it runs, and asks y then enter ([configuration.md](configuration.md#schedules)).
 - **Hosts**: the remote hosts fstui reaches over SSH, and which of them `fstui watch` sends notifications about (ticked with `space`; this machine is `local`). `a` adds a host with a name and an SSH destination, `enter` changes one, `d` twice removes one, `t` tests the connection; `p` reviews the change to `config.yaml` and `w` writes it. Without the remote module this tab is left out ([remote.md](remote.md)).
 
+## ZFS and Btrfs
+
+fstui shows ZFS, Btrfs, or both. With both, the view bar starts with the one shown, `ZFS:` or `Btrfs:`, and `Z` and `B` switch between them. Plans and Config are the same in both. Views with the same number come back where you were.
+
+Which one fstui opens on is `ui.storage` in [configuration.md](configuration.md#reference), or `--storage` for one run: `zfs`, `btrfs`, or `auto`, the first with something to show, ZFS first. Without the ZFS tools or kernel module, the Btrfs views are shown alone, and the status bar says why ZFS is not.
+
+The Btrfs views read the kernel's own records, not the text of the `btrfs` command, and every user may see them:
+
+- **1 Filesystems**: each mounted filesystem, its state, profiles, space and mount points, with what is wrong listed below: a device missing, a degraded mount, device errors, RAID5 or RAID6 for metadata or data, or a profile conversion that did not finish.
+- **2 Subvolumes** and **3 Snapshots**: by path, with when each was made and whether it is read-only, and what each snapshot was taken of. Root sees them all; another user sees those below directories it may open, and the view says so.
+- **4 Devices**: each device's state and error counters.
+- **5 Space**: what is allocated and used by type and profile, and the global reserve.
+
 ## Without root
 
 Everything is shown to other users except pool history and kernel events, which `zpool history` and `zpool events` refuse them. Changes need root, or permissions delegated with `zfs allow` for dataset and snapshot changes ([changes.md](changes.md#without-root)).

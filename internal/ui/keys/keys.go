@@ -72,6 +72,10 @@ const (
 	Follow         Action = "follow"
 	// Hosts lists the other hosts and switches to one (remote module).
 	Hosts Action = "hosts"
+	// ZFSView and BtrfsView show that backend's views, when fstui has
+	// both (config.yaml: ui.storage is the one shown first).
+	ZFSView   Action = "zfs_view"
+	BtrfsView Action = "btrfs_view"
 )
 
 type def struct {
@@ -124,6 +128,8 @@ var defaults = map[Action]def{
 	SavedFilter:    {[]string{"f"}, "next saved filter"},
 	Follow:         {[]string{"F"}, "follow the newest"},
 	Hosts:          {[]string{"H"}, "other hosts"},
+	ZFSView:        {[]string{"Z"}, "ZFS view"},
+	BtrfsView:      {[]string{"B"}, "Btrfs view"},
 }
 
 // current is the map in use; Configure replaces it once at startup.

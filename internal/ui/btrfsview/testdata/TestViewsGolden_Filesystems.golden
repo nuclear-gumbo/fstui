@@ -1,0 +1,10 @@
+  LABEL             STATE     DATA     METADATA        USED   ALLOCATED  DEVICES  RUNNING         MOUNTED AT            
+> fstuitest_capra…  OK        raid1    raid1       48.3 MiB     213 MiB        2  -               /mnt/raid1            
+  fstuitest_capsi…  OK        single   dup          144 KiB    67.2 MiB        1  -               /mnt/single           
+  fstuitest_capde…  DEGRADED  raid1    raid1        144 KiB     213 MiB        2  -               /mnt/degraded         
+  fstuitest_capra…  ERROR     raid5    raid5        144 KiB     391 MiB        3  -               /mnt/raid5meta        
+
+! fstuitest_capdegraded: device 2 missing
+! fstuitest_capdegraded: mounted degraded, a device is missing
+! fstuitest_capraid5meta: metadata is RAID5 and system is RAID5; upstream says never to use RAID5 or RAID6 for metadata (raid1 or raid1c3 instead)
+! fstuitest_capraid5meta: data is RAID5, which upstream says is not for production use
