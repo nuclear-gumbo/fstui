@@ -1,0 +1,17 @@
+Filesystems
+  fstuitest_capra…  DEGRADED    48.3 MiB of    2.0 GiB  
+  fstuitest_capsi…  OK           144 KiB of    1.0 GiB  
+  fstuitest_capde…  DEGRADED     144 KiB of    2.0 GiB  
+  fstuitest_capra…  ERROR        144 KiB of    3.0 GiB  
+
+Problems
+! fstuitest_capraid1: device 2 missing
+! fstuitest_capdegraded: device 2 missing
+! fstuitest_capdegraded: mounted degraded, a device is missing
+! fstuitest_capraid5meta: metadata is RAID5 and system is RAID5; upstream says never to use RAID5 or RAID6 for metadata (raid1 or raid1c3 instead)
+! fstuitest_capraid1: device 1 has 2 read errors
+! fstuitest_capraid5meta: data is RAID5, which upstream says is not for production use
+
+Latest changes
+  09:00:00  error    fstuitest_capraid1: device 2 missing
+  09:00:00  warning  fstuitest_capraid1: device 1: 2 read errors more, 2 in all

@@ -64,7 +64,7 @@ func load(t *testing.T, s ui.Screen) ui.Screen {
 
 func TestViewsGolden(t *testing.T) {
 	src := machine(t)
-	for _, s := range Views(src, Options{Now: func() time.Time { return epoch }}) {
+	for _, s := range Views(src, Options{Now: func() time.Time { return epoch }})[1:6] { // the lists; dashboard and events in events_test.go
 		t.Run(s.Name(), func(t *testing.T) {
 			s = load(t, s)
 			uitest.Golden(t, ansi.Strip(s.Render(display(), 120, 16)))

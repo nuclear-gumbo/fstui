@@ -6,7 +6,8 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ### Added
 
-- Btrfs views: Filesystems, Subvolumes, Snapshots, Devices and Space (`docs/usage.md`, ZFS and Btrfs). They read the kernel's records, so a subvolume's name cannot fake a row. Every user may see them. Another user sees the subvolumes below directories it may open.
+- Btrfs views: Dashboard, Filesystems, Subvolumes, Snapshots, Devices, Space and Events (`docs/usage.md`, ZFS and Btrfs). They read the kernel's records, so a subvolume's name cannot fake a row. Every user may see them. Another user sees the subvolumes below directories it may open.
+- The Events view lists what changed while fstui ran, such as a device going missing or error counts rising.
 - The Filesystems view lists what is wrong. That is a missing device, a degraded mount, device errors, RAID5 or RAID6, or a profile conversion that did not finish.
 - With ZFS and Btrfs both present, `Z` and `B` switch between their views. `ui.storage` or `--storage` chooses the one shown first.
 - Without the ZFS tools, fstui shows Btrfs alone and says why ZFS is missing.

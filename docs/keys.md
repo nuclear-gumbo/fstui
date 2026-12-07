@@ -7,7 +7,7 @@
 | Key | Action |
 |---|---|
 | `0`-`9` | Dashboard, Pools, Datasets, Snapshots, Volumes, ARC, I/O, Events, Plans, Config |
-| `0`-`9` in the Btrfs views | Filesystems on 1, then Subvolumes, Snapshots, Devices, Space; Plans and Config as for ZFS |
+| `0`-`9` in the Btrfs views | Dashboard, Filesystems, Subvolumes, Snapshots, Devices, Space, (6 comes with changes), Events, Plans, Config |
 | `Z`, `B` | The ZFS views, the Btrfs views, when fstui has both ([usage.md](usage.md#zfs-and-btrfs)) |
 | `j` `k`, `down` `up` | Move |
 | `g` `G`, `home` `end` | First, last |

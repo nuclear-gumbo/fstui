@@ -31,7 +31,9 @@ type fsRow struct {
 
 // NewFilesystems is the Filesystems view: each mounted filesystem, its
 // state, profiles, space and mounts, and what is wrong below.
-func NewFilesystems(src Source, o Options) ui.Screen {
+func NewFilesystems(src Source, o Options) ui.Screen { return newFilesystems(src, o) }
+
+func newFilesystems(src Source, o Options) *list[fsRow] {
 	settings := settingsOr(o.Settings)
 	read := func(ctx context.Context) ([]fsRow, error) {
 		fss, err := src.Filesystems(ctx)
@@ -383,7 +385,8 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 	}, read, o)
 }
 
-// Views are the Btrfs views in view-bar order.
+// Views are the Btrfs views in view-bar order, the dashboard first.
 func Views(src Source, o Options) []ui.Screen {
-	return []ui.Screen{NewFilesystems(src, o), NewSubvolumes(src, o), NewSnapshots(src, o), NewDevices(src, o), NewSpace(src, o)}
+	fss, evs := newFilesystems(src, o), newEvents(src, o)
+	return []ui.Screen{NewDashboard(fss, evs), fss, NewSubvolumes(src, o), NewSnapshots(src, o), NewDevices(src, o), NewSpace(src, o), evs}
 }
