@@ -14,6 +14,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/uitest"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
@@ -159,7 +160,7 @@ func TestStalePropertiesIgnored(t *testing.T) {
 
 func TestOpenPoolDisappears(t *testing.T) {
 	p := opened(t, "healthy")
-	p.Update(polled[[]zfs.Overview]{at: now})
+	p.Update(view.Polled[[]zfs.Overview](nil, nil, now))
 	if out := render(p, 110, 30); !strings.Contains(out, "is no longer imported") {
 		t.Errorf("vanished pool: %q", out)
 	}

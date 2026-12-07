@@ -58,7 +58,7 @@ func NewDatasets(src DatasetSource, o DatasetsOptions) *Datasets {
 	o.Settings = settingsOr(o.Settings)
 	return &Datasets{
 		src: src, opts: o, collapsed: map[string]bool{}, marked: marks{},
-		poll: poller[[]zfs.Dataset]{read: src.Datasets, interval: o.Interval, now: o.Now, slow: true, limits: &o.Settings.Limits},
+		poll: poller[[]zfs.Dataset]{Read: src.Datasets, Interval: o.Interval, Now: o.Now, Slow: true, Limits: &o.Settings.Limits},
 	}
 }
 
@@ -112,7 +112,7 @@ func (v *Datasets) rows() []*node {
 			}
 		}
 	}
-	walk(v.tree.get(listKey{loaded: v.poll.loaded, n: len(v.poll.data)}, func() []*node { return tree(v.poll.data) }))
+	walk(v.tree.get(listKey{loaded: v.poll.Loaded, n: len(v.poll.Data)}, func() []*node { return tree(v.poll.Data) }))
 	return out
 }
 
@@ -147,13 +147,13 @@ func (v *Datasets) Keys() []key.Binding {
 func (v *Datasets) Nested() bool { return v.focus }
 
 // Init starts the first load.
-func (v *Datasets) Init() tea.Cmd { return v.poll.start() }
+func (v *Datasets) Init() tea.Cmd { return v.poll.Start() }
 
 // Update implements ui.Screen.
 func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
-	if cmd, updated := v.poll.handle(msg); cmd != nil || updated {
+	if cmd, updated := v.poll.Handle(msg); cmd != nil || updated {
 		v.marked.keep(func(n string) bool {
-			return slices.ContainsFunc(v.poll.data, func(d zfs.Dataset) bool { return d.Name == n })
+			return slices.ContainsFunc(v.poll.Data, func(d zfs.Dataset) bool { return d.Name == n })
 		})
 		if v.geo.split {
 			cmd = tea.Batch(cmd, v.follow())
@@ -170,7 +170,7 @@ func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 	}
 	if c, ok := msg.(ui.ConfigMsg); ok {
 		*v.opts.Settings = c.Config
-		v.opts.Interval, v.poll.interval = c.Config.Refresh.Datasets, c.Config.Refresh.Datasets
+		v.opts.Interval, v.poll.Interval = c.Config.Refresh.Datasets, c.Config.Refresh.Datasets
 		return v, nil
 	}
 	if _, ok := msg.(ui.ChangedMsg); ok {
@@ -194,7 +194,7 @@ func (v *Datasets) keyPress(k tea.KeyPressMsg) tea.Cmd {
 			}
 			return nil
 		}
-		return tea.Batch(v.detail.init(), v.detail.key(k, v.poll.refresh))
+		return tea.Batch(v.detail.init(), v.detail.key(k, v.poll.Refresh))
 	}
 	cmd := v.key(k)
 	if v.geo.split && !v.focus {
@@ -207,7 +207,7 @@ func (v *Datasets) key(msg tea.KeyPressMsg) tea.Cmd {
 	rows := v.rows()
 	if len(rows) == 0 {
 		if key.Matches(msg, keys.Get(keys.Refresh)) {
-			return v.poll.refresh()
+			return v.poll.Refresh()
 		}
 		return nil
 	}
@@ -231,7 +231,7 @@ func (v *Datasets) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.As(keys.Right, "expand")):
 		delete(v.collapsed, cur.d.Name)
 	case key.Matches(msg, keys.Get(keys.Refresh)):
-		return v.poll.refresh()
+		return v.poll.Refresh()
 	case key.Matches(msg, keys.Get(keys.Mark)):
 		v.marked.toggle(cur.d.Name)
 		i = min(i+1, len(rows)-1) // on to the next, as file managers do
@@ -304,7 +304,7 @@ func (v *Datasets) adopt() bool {
 // listed returns the latest listing of the open dataset, or false once it
 // is gone.
 func (v *Datasets) listed(ds name.Dataset) (zfs.Dataset, bool) {
-	for _, d := range v.poll.data {
+	for _, d := range v.poll.Data {
 		if d.Name == ds.String() {
 			return d, true
 		}
@@ -314,13 +314,13 @@ func (v *Datasets) listed(ds name.Dataset) (zfs.Dataset, bool) {
 
 // Status implements ui.Screen.
 func (v *Datasets) Status() ui.Status {
-	st := ui.Status{Refreshed: v.poll.loaded, LastError: v.poll.lastErr}
-	if !v.poll.loaded.IsZero() {
+	st := ui.Status{Refreshed: v.poll.Loaded, LastError: v.poll.LastErr}
+	if !v.poll.Loaded.IsZero() {
 		pools := map[string]bool{}
-		for _, d := range v.poll.data {
+		for _, d := range v.poll.Data {
 			pools[d.Pool.String()] = true
 		}
-		st.Figure = fmt.Sprintf("%d %s in %d %s", len(v.poll.data), format.Plural(len(v.poll.data), "dataset", "datasets"),
+		st.Figure = fmt.Sprintf("%d %s in %d %s", len(v.poll.Data), format.Plural(len(v.poll.Data), "dataset", "datasets"),
 			len(pools), format.Plural(len(pools), "pool", "pools"))
 	}
 	return st
@@ -378,9 +378,9 @@ func (v *Datasets) click(msg ui.ClickMsg) tea.Cmd {
 // changed reads the tree, and the open dataset's detail, now: a change
 // ran.
 func (v *Datasets) changed() tea.Cmd {
-	cmd := v.poll.refresh()
+	cmd := v.poll.Refresh()
 	if v.detail != nil {
-		cmd = tea.Batch(cmd, v.detail.props.refresh(), v.detail.snaps.refresh())
+		cmd = tea.Batch(cmd, v.detail.props.Refresh(), v.detail.snaps.Refresh())
 	}
 	return cmd
 }

@@ -24,6 +24,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/uitest"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
@@ -244,22 +245,22 @@ func TestPollingAndBackoff(t *testing.T) {
 	}
 	// Doubling per failure from the 5 s interval, capped at 10 intervals.
 	for i, want := range []time.Duration{10, 20, 40, 50, 50, 50} {
-		p.Update(polled[[]zfs.Overview]{err: src.err, at: now})
-		if got := p.poll.delay(); got != want*time.Second {
+		p.Update(view.Polled[[]zfs.Overview](nil, src.err, now))
+		if got := p.poll.Delay(); got != want*time.Second {
 			t.Errorf("after %d failures: delay %v, want %v", i+1, got, want*time.Second)
 		}
 	}
 	if got := p.Status().LastError.Display(); !strings.Contains(got, "permission denied") {
 		t.Errorf("status error = %q, want zpool's stderr", got)
 	}
-	p.Update(polled[[]zfs.Overview]{at: now})
-	if p.poll.delay() != interval || !p.Status().LastError.IsEmpty() {
+	p.Update(view.Polled[[]zfs.Overview](nil, nil, now))
+	if p.poll.Delay() != interval || !p.Status().LastError.IsEmpty() {
 		t.Error("a success did not reset the backoff and the error")
 	}
 
-	stale := p.poll.timer
+	stale := p.poll.DueMsg()
 	p.Update(tea.KeyPressMsg{Code: 'r', Text: "r"})
-	if _, cmd := p.Update(pollDue[[]zfs.Overview]{timer: stale}); cmd != nil {
+	if _, cmd := p.Update(stale); cmd != nil {
 		t.Error("a poll superseded by r still started a read")
 	}
 }
@@ -269,7 +270,7 @@ func TestEmptyStates(t *testing.T) {
 		t.Errorf("before the first load: %q", got)
 	}
 	p := NewPools(&fakeSource{}, defaults())
-	p.Update(polled[[]zfs.Overview]{err: errors.New("boom"), at: now})
+	p.Update(view.Polled[[]zfs.Overview](nil, errors.New("boom"), now))
 	if got := render(p, 80, 20); !strings.Contains(got, "|Could not read pools") || !strings.Contains(got, "|boom") {
 		t.Errorf("first load failed: %q", got)
 	}

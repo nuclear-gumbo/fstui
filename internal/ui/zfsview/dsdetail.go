@@ -79,28 +79,28 @@ func newDSDetail(src DatasetSource, ds name.Dataset, typ zfs.DatasetType, o Data
 	return &dsDetail{
 		ds: ds, typ: typ,
 		props: poller[dsProps]{
-			read: func(ctx context.Context) (dsProps, error) {
+			Read: func(ctx context.Context) (dsProps, error) {
 				d, err := src.DatasetProperties(ctx, ds)
 				return dsProps{ds: s, d: d}, err
 			},
-			interval: o.Settings.Refresh.DatasetDetail, now: o.Now,
-			accept: func(p dsProps) bool { return p.ds == s },
+			Interval: o.Settings.Refresh.DatasetDetail, Now: o.Now,
+			Accept: func(p dsProps) bool { return p.ds == s },
 		},
 		snaps: poller[dsSnaps]{
-			read: func(ctx context.Context) (dsSnaps, error) {
+			Read: func(ctx context.Context) (dsSnaps, error) {
 				l, err := src.DatasetSnapshots(ctx, ds)
 				return dsSnaps{ds: s, list: l}, err
 			},
-			interval: o.Settings.Refresh.DatasetDetail, now: o.Now, slow: true, limits: &o.Settings.Limits,
-			accept: func(p dsSnaps) bool { return p.ds == s },
+			Interval: o.Settings.Refresh.DatasetDetail, Now: o.Now, Slow: true, Limits: &o.Settings.Limits,
+			Accept: func(p dsSnaps) bool { return p.ds == s },
 		},
 		allow: poller[dsAllow]{
-			read: func(ctx context.Context) (dsAllow, error) {
+			Read: func(ctx context.Context) (dsAllow, error) {
 				l, err := src.Allow(ctx, ds)
 				return dsAllow{ds: s, delegs: l}, err
 			},
-			interval: o.Settings.Refresh.DatasetDetail, now: o.Now,
-			accept: func(p dsAllow) bool { return p.ds == s },
+			Interval: o.Settings.Refresh.DatasetDetail, Now: o.Now,
+			Accept: func(p dsAllow) bool { return p.ds == s },
 		},
 	}
 }
@@ -112,17 +112,17 @@ func (d *dsDetail) init() tea.Cmd {
 		return nil
 	}
 	d.started = true
-	return tea.Batch(d.props.start(), d.snaps.start(), d.allow.start())
+	return tea.Batch(d.props.Start(), d.snaps.Start(), d.allow.Start())
 }
 
 func (d *dsDetail) handle(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, updated := d.props.handle(msg); cmd != nil || updated {
+	if cmd, updated := d.props.Handle(msg); cmd != nil || updated {
 		return cmd, true
 	}
-	if cmd, updated := d.snaps.handle(msg); cmd != nil || updated {
+	if cmd, updated := d.snaps.Handle(msg); cmd != nil || updated {
 		return cmd, true
 	}
-	if cmd, updated := d.allow.handle(msg); cmd != nil || updated {
+	if cmd, updated := d.allow.Handle(msg); cmd != nil || updated {
 		return cmd, true
 	}
 	return nil, false
@@ -153,14 +153,14 @@ func (d *dsDetail) key(msg tea.KeyPressMsg, refreshList func() tea.Cmd) tea.Cmd 
 	case key.Matches(msg, keys.Get(keys.Reverse)) && d.tab == dsTabSnapshots:
 		d.reverse = !d.reverse
 	case key.Matches(msg, keys.Get(keys.Refresh)):
-		return tea.Batch(refreshList(), d.props.refresh(), d.snaps.refresh())
+		return tea.Batch(refreshList(), d.props.Refresh(), d.snaps.Refresh())
 	}
 	return nil
 }
 
 // Render implements ui.Screen.
 func (v *Datasets) Render(disp ui.Display, width, height int) string {
-	split := width >= v.opts.Settings.UI.SplitFrom && len(v.poll.data) > 0
+	split := width >= v.opts.Settings.UI.SplitFrom && len(v.poll.Data) > 0
 	if split && v.detail == nil {
 		v.adopt() // Capacity draws from the listing; reads start on the next message
 	}
@@ -225,12 +225,12 @@ func (v *Datasets) renderDetail(disp ui.Display, width, height int) string {
 	case dsTabSpace:
 		lines = spaceLines(disp, listed)
 	case dsTabProperties:
-		if d.props.loaded.IsZero() {
-			lines = loadingLines(disp, d.props.lastErr, "properties")
+		if d.props.Loaded.IsZero() {
+			lines = loadingLines(disp, d.props.LastErr, "properties")
 			break
 		}
 		t := propTable{
-			props:  d.props.data.d.Properties,
+			props:  d.props.Data.d.Properties,
 			filter: func(string) bool { return true },
 			first:  "PROPERTY", header: "VALUE", bytes: datasetByteProperties, help: zfs.DatasetHelp,
 		}
@@ -238,11 +238,11 @@ func (v *Datasets) renderDetail(disp ui.Display, width, height int) string {
 	case dsTabSnapshots:
 		lines = d.snapshotLines(disp, v.opts.Now())
 	case dsTabPermissions:
-		if d.allow.loaded.IsZero() {
-			lines = loadingLines(disp, d.allow.lastErr, "permissions")
+		if d.allow.Loaded.IsZero() {
+			lines = loadingLines(disp, d.allow.LastErr, "permissions")
 			break
 		}
-		lines = permissionLines(disp, d.ds.String(), d.allow.data.delegs, width)
+		lines = permissionLines(disp, d.ds.String(), d.allow.Data.delegs, width)
 	}
 	return scrolled(lines, &d.scroll, height)
 }
@@ -341,15 +341,15 @@ var datasetByteProperties = map[string]bool{
 func (d *dsDetail) snapshotLines(disp ui.Display, now time.Time) []string {
 	muted := disp.Palette.Style(theme.Muted)
 	switch {
-	case d.snaps.loaded.IsZero() && !d.snaps.lastErr.IsEmpty():
-		return []string{"Could not read snapshots", d.snaps.lastErr.Display()}
-	case d.snaps.loaded.IsZero():
+	case d.snaps.Loaded.IsZero() && !d.snaps.LastErr.IsEmpty():
+		return []string{"Could not read snapshots", d.snaps.LastErr.Display()}
+	case d.snaps.Loaded.IsZero():
 		return []string{muted.Render("Reading snapshots")}
-	case len(d.snaps.data.list) == 0:
+	case len(d.snaps.Data.list) == 0:
 		return []string{fmt.Sprintf("%s has no snapshots.", d.ds)}
 	}
-	list := d.order.get(listKey{d.snaps.loaded, len(d.snaps.data.list), d.sortBy, d.reverse}, func() []zfs.SnapshotRow {
-		return sortSnapshots(d.snaps.data.list, d.sortBy, d.reverse)
+	list := d.order.get(listKey{d.snaps.Loaded, len(d.snaps.Data.list), d.sortBy, d.reverse}, func() []zfs.SnapshotRow {
+		return sortSnapshots(d.snaps.Data.list, d.sortBy, d.reverse)
 	})
 	nameCol := len("SNAPSHOT")
 	for _, s := range list {

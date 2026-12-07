@@ -84,7 +84,7 @@ func TestIOStreamsFromStart(t *testing.T) {
 	if len(v.latest) != 4 || v.at.IsZero() {
 		t.Fatalf("after three samples: %d pools", len(v.latest))
 	}
-	v.cursor.i = 1 // fstuitest_demo_roles
+	v.cursor.I = 1 // fstuitest_demo_roles
 	out := ansi.Strip(v.Render(display(), 140, 30))
 	for _, want := range []string{
 		"POOL", "READ", "WRITE", "PEAK", "fstuitest_demo_scratch", "fstuitest_demo_roles devices, last second",

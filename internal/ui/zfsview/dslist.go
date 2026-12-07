@@ -64,11 +64,11 @@ func widthIf(on bool, w int) int {
 func (v *Datasets) renderList(disp ui.Display, width, height int) string {
 	muted := disp.Palette.Style(theme.Muted)
 	switch {
-	case v.poll.loaded.IsZero() && v.poll.lastErr.IsEmpty():
+	case v.poll.Loaded.IsZero() && v.poll.LastErr.IsEmpty():
 		return muted.Render("Reading datasets")
-	case v.poll.loaded.IsZero():
-		return "Could not read datasets\n" + v.poll.lastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
-	case len(v.poll.data) == 0:
+	case v.poll.Loaded.IsZero():
+		return "Could not read datasets\n" + v.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
+	case len(v.poll.Data) == 0:
 		return "No datasets: no pools are imported."
 	}
 	rows := v.rows()

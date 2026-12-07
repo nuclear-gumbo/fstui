@@ -16,7 +16,7 @@ import (
 // finds them, with whether a scrub is coming added to an overdue one.
 func (p *Pools) warnings() []problem.Problem {
 	now := p.opts.Now()
-	return health.Check(p.poll.data, health.Options{
+	return health.Check(p.poll.Data, health.Options{
 		Thresholds: p.opts.Thresholds, Version: p.opts.Version, Now: now,
 		ScrubNote: func(pool string) string { return p.scheduleNote(pool, now) },
 	})

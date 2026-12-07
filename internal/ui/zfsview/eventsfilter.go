@@ -96,7 +96,7 @@ func (v *Events) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	case key.Matches(msg, keys.Get(keys.Refresh)):
-		return v.poll.refresh()
+		return v.poll.Refresh()
 	}
 	v.listKey(msg)
 	return nil

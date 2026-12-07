@@ -74,7 +74,7 @@ func NewEvents(src EventSource, o EventsOptions) *Events {
 	}
 	o.Settings = settingsOr(o.Settings)
 	return &Events{
-		poll:   poller[eventRead]{read: read, interval: o.Settings.Refresh.EventsHidden, now: o.Now},
+		poll:   poller[eventRead]{Read: read, Interval: o.Settings.Refresh.EventsHidden, Now: o.Now},
 		opts:   o,
 		log:    events.NewLog(o.Retention),
 		saved:  -1,
@@ -99,7 +99,7 @@ func (v *Events) Init() tea.Cmd {
 	if !v.opts.Root {
 		return nil
 	}
-	return v.poll.start()
+	return v.poll.Start()
 }
 
 // Activate implements ui.Activator.
@@ -108,20 +108,20 @@ func (v *Events) Activate() tea.Cmd {
 		return nil
 	}
 	v.onScreen = true
-	v.poll.interval = v.opts.Settings.Refresh.Events
-	return v.poll.refresh()
+	v.poll.Interval = v.opts.Settings.Refresh.Events
+	return v.poll.Refresh()
 }
 
 // Deactivate implements ui.Deactivator.
 func (v *Events) Deactivate() tea.Cmd {
 	v.onScreen = false
-	v.poll.interval = v.opts.Settings.Refresh.EventsHidden
+	v.poll.Interval = v.opts.Settings.Refresh.EventsHidden
 	return nil
 }
 
 // Status implements ui.Screen.
 func (v *Events) Status() ui.Status {
-	st := ui.Status{Refreshed: v.poll.loaded, LastError: v.poll.lastErr, Static: !v.opts.Root}
+	st := ui.Status{Refreshed: v.poll.Loaded, LastError: v.poll.LastErr, Static: !v.opts.Root}
 	var errs, warns int
 	for _, e := range v.log.Events() {
 		switch e.Severity {
@@ -169,11 +169,11 @@ func cancelText() key.Binding {
 
 // Update implements ui.Screen.
 func (v *Events) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
-	if cmd, updated := v.poll.handle(msg); cmd != nil || updated {
+	if cmd, updated := v.poll.Handle(msg); cmd != nil || updated {
 		// updated is also true for a failed read, which leaves the data
 		// as it was.
-		if updated && v.poll.lastErr.IsEmpty() {
-			v.record(v.poll.data)
+		if updated && v.poll.LastErr.IsEmpty() {
+			v.record(v.poll.Data)
 		}
 		return v, cmd
 	}
@@ -183,9 +183,9 @@ func (v *Events) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 	case ui.ConfigMsg:
 		v.opts.Filters = msg.Config.Events.Filters
 		v.log.SetRetention(msg.Config.Events.Retention)
-		v.poll.interval = v.opts.Settings.Refresh.EventsHidden
+		v.poll.Interval = v.opts.Settings.Refresh.EventsHidden
 		if v.onScreen {
-			v.poll.interval = v.opts.Settings.Refresh.Events
+			v.poll.Interval = v.opts.Settings.Refresh.Events
 		}
 	case ui.ScrollMsg:
 		v.move(v.cursor + msg.Delta)

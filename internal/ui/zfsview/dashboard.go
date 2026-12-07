@@ -163,10 +163,10 @@ func (d *Dashboard) key(msg tea.KeyPressMsg) tea.Cmd {
 func (d *Dashboard) move(delta int) {
 	switch d.focused() {
 	case "health":
-		d.pools.cursor = max(min(d.pools.cursor+delta, len(d.pools.poll.data)-1), 0)
+		d.pools.cursor = max(min(d.pools.cursor+delta, len(d.pools.poll.Data)-1), 0)
 	case "io":
-		d.io.cursor.i += delta
-		d.io.cursor.clamp(len(d.io.latest))
+		d.io.cursor.I += delta
+		d.io.cursor.Clamp(len(d.io.latest))
 	case "events":
 		d.evCursor = max(min(d.evCursor+delta, len(d.evShown)-1), 0)
 	}
@@ -178,7 +178,7 @@ func (d *Dashboard) open() tea.Cmd {
 	view := 0
 	switch d.focused() {
 	case "health":
-		if len(d.pools.poll.data) == 0 {
+		if len(d.pools.poll.Data) == 0 {
 			return nil
 		}
 		view = poolsView
@@ -210,12 +210,12 @@ func (d *Dashboard) click(msg ui.ClickMsg) {
 		row := msg.Y - r.y - 1 // below the top edge
 		switch r.name {
 		case "health":
-			if p := d.pools.first + row - 1; row >= 1 && p < len(d.pools.poll.data) { // below the column titles
+			if p := d.pools.first + row - 1; row >= 1 && p < len(d.pools.poll.Data) { // below the column titles
 				d.pools.cursor = p
 			}
 		case "io":
-			if p := d.io.cursor.first + row - 1; row >= 1 && p < len(d.io.latest) {
-				d.io.cursor.i = p
+			if p := d.io.cursor.First + row - 1; row >= 1 && p < len(d.io.latest) {
+				d.io.cursor.I = p
 			}
 		case "events":
 			if e := d.evFirst + row; row >= 0 && e < len(d.evShown) {
@@ -290,7 +290,7 @@ func (d *Dashboard) stackHeights(stack []string, height int) []int {
 	rest, n := height, len(stack)
 	for i, name := range stack {
 		if name == "health" && n > 1 {
-			need := 3 + len(d.pools.poll.data) + len(d.pools.visibleWarnings()) // borders, column titles
+			need := 3 + len(d.pools.poll.Data) + len(d.pools.visibleWarnings()) // borders, column titles
 			hs[i] = max(min(need, height*2/5), height/n)
 			rest, n = rest-hs[i], n-1
 		}
@@ -388,10 +388,10 @@ func (d *Dashboard) ioPanel(disp ui.Display, width, height int) string {
 func (d *Dashboard) arcPanel(disp ui.Display, width, height int) string {
 	a := d.arc
 	muted := disp.Palette.Style(theme.Muted)
-	if a.poll.loaded.IsZero() {
+	if a.poll.Loaded.IsZero() {
 		return muted.Render("Reading ARC statistics")
 	}
-	s := a.poll.data
+	s := a.poll.Data
 	sizes := format.Size(s.Size, disp.Exact) + muted.Render(" of ") + format.Size(s.Max, disp.Exact)
 	gauge := max(width-lipgloss.Width(sizes)-gap, 1)
 	now := muted.Render("no reads")
@@ -405,7 +405,7 @@ func (d *Dashboard) arcPanel(disp ui.Display, width, height int) string {
 	if rows := height - len(lines) - 1; rows > 0 {
 		graphW := max(width-axisWidth, 1)
 		lines = append(lines, muted.Render("size, last 5 minutes"))
-		lines = append(lines, axisGraph(disp, a.sizes.slots(a.poll.loaded, a.set.Charts.ARCWindow, ui.GraphSamples(disp, graphW)), "max  ", graphW, rows)...)
+		lines = append(lines, axisGraph(disp, a.sizes.slots(a.poll.Loaded, a.set.Charts.ARCWindow, ui.GraphSamples(disp, graphW)), "max  ", graphW, rows)...)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -415,7 +415,7 @@ func (d *Dashboard) arcPanel(disp ui.Display, width, height int) string {
 func (d *Dashboard) scansPanel(disp ui.Display) string {
 	var lines []string
 	now := d.opts.Now()
-	for _, o := range d.pools.poll.data {
+	for _, o := range d.pools.poll.Data {
 		if sc := o.Status.Scan; sc != nil && sc.State == "SCANNING" {
 			lines = append(lines, lipgloss.NewStyle().Bold(true).Render(o.Pool.Name.String())+sp+scanLine(*sc, now, disp.Exact))
 		}

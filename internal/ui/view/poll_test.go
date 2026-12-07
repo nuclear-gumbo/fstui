@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package zfsview
+package view
 
 import (
 	"testing"
@@ -10,7 +10,7 @@ import (
 // A slow read spaces the next one out to busyFactor times its length;
 // failures still back off from the interval.
 func TestPollDelay(t *testing.T) {
-	p := poller[int]{interval: 5 * time.Second}
+	p := Poller[int]{Interval: 5 * time.Second}
 	if d := p.delay(); d != 5*time.Second {
 		t.Errorf("fresh: %v", d)
 	}

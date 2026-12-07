@@ -85,7 +85,7 @@ func TestEventsFollowAndPause(t *testing.T) {
 	newer := src.evs[92]
 	newer.ID++
 	src.evs = append(src.evs, newer)
-	v.Update(v.poll.refresh()())
+	v.Update(v.poll.Refresh()())
 	if v.follow || v.unseen != 1 || v.shown()[v.cursor].ID != selected {
 		t.Fatalf("paused: follow %v, unseen %d, selection moved", v.follow, v.unseen)
 	}

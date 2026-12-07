@@ -51,9 +51,9 @@ func (v *Events) list(d ui.Display, width, height int) string {
 	case !v.opts.Root:
 		return "ZFS events need root: zpool events refuses other users.\n" +
 			muted.Render("Run fstui as root to see them.")
-	case v.poll.loaded.IsZero() && !v.poll.lastErr.IsEmpty():
-		return "Could not read events\n" + v.poll.lastErr.Display()
-	case v.poll.loaded.IsZero():
+	case v.poll.Loaded.IsZero() && !v.poll.LastErr.IsEmpty():
+		return "Could not read events\n" + v.poll.LastErr.Display()
+	case v.poll.Loaded.IsZero():
 		return muted.Render("Reading events")
 	}
 	shown := v.shown()

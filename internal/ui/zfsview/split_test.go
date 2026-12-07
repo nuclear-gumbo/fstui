@@ -34,7 +34,7 @@ func TestSplitDetailFollowsCursor(t *testing.T) {
 	p := splitPools(t)
 	p.detail.tab = tabHistory
 	pressKey(p, "j")
-	if p.detail.pool != p.poll.data[1].Pool.Name || p.detail.tab != tabHistory {
+	if p.detail.pool != p.poll.Data[1].Pool.Name || p.detail.tab != tabHistory {
 		t.Fatalf("detail shows %s on tab %d after j", p.detail.pool, p.detail.tab)
 	}
 	out := render(p, config.Default().UI.SplitFrom, 30)
@@ -78,7 +78,7 @@ func TestSplitClicks(t *testing.T) {
 	}
 	_, cmd := p.Update(ui.ClickMsg{X: 3, Y: listTop + 1})
 	run(p, cmd)
-	if p.focus || p.cursor != 1 || p.detail.pool != p.poll.data[1].Pool.Name {
+	if p.focus || p.cursor != 1 || p.detail.pool != p.poll.Data[1].Pool.Name {
 		t.Errorf("click on the second pool: focus %v, cursor %d, detail %s", p.focus, p.cursor, p.detail.pool)
 	}
 }

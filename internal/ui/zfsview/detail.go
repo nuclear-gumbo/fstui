@@ -188,10 +188,10 @@ func (p *Pools) open() tea.Cmd {
 // starts what that tab needs to read. In the split layout it runs on
 // every selection change; otherwise when a pool is opened.
 func (p *Pools) follow() tea.Cmd {
-	if p.cursor >= len(p.poll.data) {
+	if p.cursor >= len(p.poll.Data) {
 		return nil
 	}
-	pool := p.poll.data[p.cursor].Pool.Name
+	pool := p.poll.Data[p.cursor].Pool.Name
 	if p.detail != nil && p.detail.pool == pool {
 		return nil
 	}
@@ -264,14 +264,14 @@ func (p *Pools) detailKey(msg tea.KeyPressMsg) tea.Cmd {
 		d.scroll = max(d.scroll-1, 0)
 	case key.Matches(msg, keys.Get(keys.Refresh)):
 		d.timer++
-		cmds := []tea.Cmd{p.poll.refresh(), p.loadProps()}
+		cmds := []tea.Cmd{p.poll.Refresh(), p.loadProps()}
 		switch d.tab {
 		case tabTune:
 			cmds = append(cmds, p.startTune())
 		case tabHistory:
 			cmds = append(cmds, p.loadHistory())
 		case tabSpace:
-			cmds = append(cmds, d.space.refresh())
+			cmds = append(cmds, d.space.Refresh())
 		}
 		return tea.Batch(cmds...)
 	}
@@ -292,8 +292,8 @@ func (p *Pools) enterTab() tea.Cmd {
 		return p.loadProps()
 	case d.tab == tabHistory && !d.historyRead:
 		return p.loadHistory()
-	case d.tab == tabSpace && d.space.loaded.IsZero() && !d.space.inFlight:
-		return d.space.start()
+	case d.tab == tabSpace && d.space.Loaded.IsZero(): // Start reads only if no read is in flight
+		return d.space.Start()
 	}
 	return nil
 }
@@ -301,7 +301,7 @@ func (p *Pools) enterTab() tea.Cmd {
 // overview returns the open pool's latest overview, or false once the pool
 // has gone (exported or destroyed).
 func (p *Pools) overview() (zfs.Overview, bool) {
-	for _, o := range p.poll.data {
+	for _, o := range p.poll.Data {
 		if o.Pool.Name == p.detail.pool {
 			return o, true
 		}
@@ -326,11 +326,11 @@ func (p *Pools) renderDetail(disp ui.Display, width, height int) string {
 			d.scroll = max(d.scroll, cur-height+1)
 		}
 	case tabSpace:
-		if d.space.loaded.IsZero() {
-			lines = loadingLines(disp, d.space.lastErr, "datasets")
+		if d.space.Loaded.IsZero() {
+			lines = loadingLines(disp, d.space.LastErr, "datasets")
 			break
 		}
-		lines = spaceRanking(disp, o, d.space.data.list, thresholdsView{p.opts.Thresholds.CapacityWarn, p.opts.Thresholds.CapacityError}, width)
+		lines = spaceRanking(disp, o, d.space.Data.list, thresholdsView{p.opts.Thresholds.CapacityWarn, p.opts.Thresholds.CapacityError}, width)
 	case tabProperties, tabFeatures:
 		if d.props == nil {
 			lines = loadingLines(disp, d.propsErr, "properties")

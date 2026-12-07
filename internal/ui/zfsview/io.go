@@ -167,14 +167,14 @@ func (v *IO) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 		}
 		return v, nil
 	case tea.KeyPressMsg:
-		if v.cursor.move(msg, len(v.latest)) {
+		if v.cursor.Move(msg, len(v.latest)) {
 			return v, nil
 		}
 		if key.Matches(msg, keys.Get(keys.Refresh)) {
 			return v, v.start()
 		}
 	}
-	v.cursor.mouse(msg, len(v.latest), 1) // below the header
+	v.cursor.Mouse(msg, len(v.latest), 1) // below the header
 	return v, nil
 }
 
@@ -207,7 +207,7 @@ func (v *IO) record(s zfs.IOSample, at time.Time) {
 			delete(v.write, name)
 		}
 	}
-	v.cursor.clamp(len(s))
+	v.cursor.Clamp(len(s))
 }
 
 // Render implements ui.Screen.
@@ -274,12 +274,12 @@ func (v *IO) poolLines(d ui.Display, width, rows int) []string {
 	}
 	lines := []string{muted.Render(head)}
 	from := v.at.Add(-v.set.Charts.IOWindow)
-	start, end := v.cursor.window(len(v.latest), max(rows-1, 1))
+	start, end := v.cursor.Window(len(v.latest), max(rows-1, 1))
 	for i := start; i < end; i++ {
 		p := v.latest[i]
 		name := p.Name.Raw()
 		marker, label := "  ", pad(ansi.Truncate(p.Name.Display(), nameCol, "…"), nameCol)
-		if i == v.cursor.i {
+		if i == v.cursor.I {
 			marker = d.Palette.Style(theme.Accent).Render(">") + " "
 			label = lipgloss.NewStyle().Bold(true).Render(label)
 		}
@@ -300,11 +300,11 @@ func (v *IO) poolLines(d ui.Display, width, rows int) []string {
 // that scale, and each label its own chart's peak. Both are in the accent: every
 // other colour means a state, and the labels tell them apart.
 func (v *IO) chartLines(d ui.Display, width, rows int) []string {
-	if rows < chartMin || v.cursor.i >= len(v.latest) || width < 1 {
+	if rows < chartMin || v.cursor.I >= len(v.latest) || width < 1 {
 		return nil
 	}
 	muted, bold := d.Palette.Style(theme.Muted), lipgloss.NewStyle().Bold(true)
-	p := v.latest[v.cursor.i]
+	p := v.latest[v.cursor.I]
 	name := p.Name.Raw()
 	// As far back as there is history, up to one column per second.
 	barW := min(width, int(v.set.Charts.IOKeep/ioInterval))
@@ -357,11 +357,11 @@ func peakOf(values []float64) float64 {
 
 // deviceLines lists the selected pool's devices in the last second.
 func (v *IO) deviceLines(d ui.Display, width, rows int) []string {
-	if rows < 2 || v.cursor.i >= len(v.latest) {
+	if rows < 2 || v.cursor.I >= len(v.latest) {
 		return nil
 	}
 	muted := d.Palette.Style(theme.Muted)
-	p := v.latest[v.cursor.i]
+	p := v.latest[v.cursor.I]
 	const opsWidth, waitWidth = len("WRITE OPS"), len("WRITE WAIT")
 	fixed := 2*(gap+opsWidth) + 2*(gap+rateWidth) + 2*(gap+waitWidth)
 	nameCol := max(width-fixed, len("DEVICE"))

@@ -66,7 +66,7 @@ func TestDashboardMarksNewProblems(t *testing.T) {
 	err := src.evs[0]
 	err.ID, err.Severity = src.evs[len(src.evs)-1].ID+1, 4
 	src.evs = append(src.evs, err)
-	d.evs.Update(d.evs.poll.refresh()())
+	d.evs.Update(d.evs.poll.Refresh()())
 	if !strings.Contains(renderDash(d, 100, 20), "Events: 1 New Error") {
 		t.Errorf("a new error not marked:\n%s", renderDash(d, 100, 20))
 	}
@@ -81,8 +81,8 @@ func TestDashboardActivatesItsViews(t *testing.T) {
 		t.Error("the dashboard reads by itself")
 	}
 	cmd := d.Activate()
-	if cmd == nil || !d.io.running || d.arc.poll.interval != config.Default().Refresh.ARC || d.evs.poll.interval != config.Default().Refresh.Events {
-		t.Fatalf("activate: running %v, arc %v, events %v", d.io.running, d.arc.poll.interval, d.evs.poll.interval)
+	if cmd == nil || !d.io.running || d.arc.poll.Interval != config.Default().Refresh.ARC || d.evs.poll.Interval != config.Default().Refresh.Events {
+		t.Fatalf("activate: running %v, arc %v, events %v", d.io.running, d.arc.poll.Interval, d.evs.poll.Interval)
 	}
 	d.Deactivate()
 	select {

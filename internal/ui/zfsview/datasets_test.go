@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nuclear-gumbo/fstui/internal/ui/uitest"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
@@ -100,7 +101,7 @@ func names(rows []*node) []string {
 func TestTreeKeepsChildrenUnderParents(t *testing.T) {
 	ds := func(n string) zfs.Dataset { return zfs.Dataset{Name: n} }
 	// zfs list order: "t/a-b" sorts between "t/a" and "t/a/c".
-	v := &Datasets{collapsed: map[string]bool{}, poll: poller[[]zfs.Dataset]{data: []zfs.Dataset{ds("t"), ds("t/a"), ds("t/a-b"), ds("t/a/c")}}}
+	v := &Datasets{collapsed: map[string]bool{}, poll: poller[[]zfs.Dataset]{Data: []zfs.Dataset{ds("t"), ds("t/a"), ds("t/a-b"), ds("t/a/c")}}}
 	got := strings.Join(names(v.rows()), ",")
 	if want := "t, t/a,  t/a/c, t/a-b"; got != want {
 		t.Fatalf("tree = %q, want %q", got, want)
@@ -139,7 +140,7 @@ func TestCollapseExpandAndSelection(t *testing.T) {
 	if !strings.Contains(strings.Join(names(v.rows()), ","), "home/user") {
 		t.Fatal("l did not expand home")
 	}
-	v.Update(v.poll.refresh()()) // a refresh keeps the selection by name
+	v.Update(v.poll.Refresh()()) // a refresh keeps the selection by name
 	if v.selected != "fstuitest_g_healthy/home" {
 		t.Fatalf("selection after refresh: %q", v.selected)
 	}
@@ -235,8 +236,8 @@ func TestDatasetPropertiesAndSnapshots(t *testing.T) {
 func TestDatasetDetailDropsOtherDatasets(t *testing.T) {
 	v := loadedDatasets(t)
 	openHome(t, v)
-	v.Update(polled[dsProps]{data: dsProps{ds: "fstuitest_g_healthy/vol"}})
-	if v.detail.props.data.ds != "fstuitest_g_healthy/home" {
+	v.Update(view.Polled(dsProps{ds: "fstuitest_g_healthy/vol"}, nil, time.Time{}))
+	if v.detail.props.Data.ds != "fstuitest_g_healthy/home" {
 		t.Fatal("properties of another dataset replaced the open one's")
 	}
 	v.Update(kp("esc"))

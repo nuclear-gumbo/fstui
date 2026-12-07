@@ -84,7 +84,7 @@ const (
 
 // Render implements ui.Screen.
 func (p *Pools) Render(d ui.Display, width, height int) string {
-	split := width >= p.opts.Settings.UI.SplitFrom && len(p.poll.data) > 0
+	split := width >= p.opts.Settings.UI.SplitFrom && len(p.poll.Data) > 0
 	if split && p.detail == nil {
 		p.follow() // the first render picks the selected pool; Topology needs no read
 	}
@@ -121,16 +121,16 @@ func (p *Pools) listPanel(d ui.Display, width, height int, focused bool) string 
 func (p *Pools) list(d ui.Display, width, height int) string {
 	muted := d.Palette.Style(theme.Muted)
 	switch {
-	case len(p.poll.data) == 0 && p.poll.loaded.IsZero() && p.poll.lastErr.IsEmpty():
+	case len(p.poll.Data) == 0 && p.poll.Loaded.IsZero() && p.poll.LastErr.IsEmpty():
 		return muted.Render("Reading pools")
-	case len(p.poll.data) == 0 && p.poll.loaded.IsZero():
-		return "Could not read pools\n" + p.poll.lastErr.Display() +
+	case len(p.poll.Data) == 0 && p.poll.Loaded.IsZero():
+		return "Could not read pools\n" + p.poll.LastErr.Display() +
 			"\n" + muted.Render("fstui retries automatically; r retries now.")
-	case len(p.poll.data) == 0:
+	case len(p.poll.Data) == 0:
 		act, w := keys.Get(keys.Actions).Help().Key, keys.Get(keys.WriteMode).Help().Key
 		return "No pools are imported.\n" + muted.Render(fmt.Sprintf("In write mode (%s), %s then I imports a pool, %s then N creates one.", w, act, act))
 	}
-	c := layout(p.poll.data, width)
+	c := layout(p.poll.Data, width)
 	block := warningBlock(d, p.visibleWarnings(), width, height)
 	wl := len(block)
 	// Rows for the table: what is left after the header and the warnings,
@@ -139,8 +139,8 @@ func (p *Pools) list(d ui.Display, width, height int) string {
 	start := max(0, p.cursor-rows+1)
 	p.first = start
 	lines := []string{muted.Render(header(c))}
-	for i := start; i < len(p.poll.data) && i < start+rows; i++ {
-		lines = append(lines, p.row(d, c, p.poll.data[i], i == p.cursor))
+	for i := start; i < len(p.poll.Data) && i < start+rows; i++ {
+		lines = append(lines, p.row(d, c, p.poll.Data[i], i == p.cursor))
 	}
 	for len(lines) < height-wl {
 		lines = append(lines, "")
@@ -336,12 +336,12 @@ func wrapIndented(s string, width, indent int) []string {
 
 // figure is the status bar's view figure, e.g. "2 pools, 1 DEGRADED".
 func (p *Pools) figure() string {
-	if p.poll.loaded.IsZero() {
+	if p.poll.Loaded.IsZero() {
 		return ""
 	}
-	s := fmt.Sprintf("%d %s", len(p.poll.data), format.Plural(len(p.poll.data), "pool", "pools"))
+	s := fmt.Sprintf("%d %s", len(p.poll.Data), format.Plural(len(p.poll.Data), "pool", "pools"))
 	bad := map[string]int{}
-	for _, o := range p.poll.data {
+	for _, o := range p.poll.Data {
 		if o.Status.State != "ONLINE" {
 			bad[o.Status.State]++
 		}

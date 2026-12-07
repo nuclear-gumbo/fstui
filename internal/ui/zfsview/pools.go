@@ -7,15 +7,12 @@ package zfsview
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nuclear-gumbo/fstui/internal/config"
-	"github.com/nuclear-gumbo/fstui/internal/execute"
-	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
@@ -92,7 +89,7 @@ func NewPools(src Source, o PoolsOptions) *Pools {
 	o.Settings = settingsOr(o.Settings)
 	p := &Pools{
 		src: src, opts: o, hidden: map[string]string{},
-		poll: poller[[]zfs.Overview]{read: src.Overviews, interval: o.Interval, now: o.Now},
+		poll: poller[[]zfs.Overview]{Read: src.Overviews, Interval: o.Interval, Now: o.Now},
 	}
 	if ss, ok := src.(ScheduleSource); ok {
 		// The read lists the pools itself: it runs beside the UI and must
@@ -104,7 +101,7 @@ func NewPools(src Source, o PoolsOptions) *Pools {
 			}
 			return ss.ScrubSchedules(ctx, ov)
 		}
-		p.sched = &poller[scrubPlans]{read: read, interval: o.Settings.Refresh.Schedules, now: o.Now}
+		p.sched = &poller[scrubPlans]{Read: read, Interval: o.Settings.Refresh.Schedules, Now: o.Now}
 	}
 	return p
 }
@@ -172,27 +169,27 @@ func (p *Pools) Deactivate() tea.Cmd {
 // Init starts the first load.
 func (p *Pools) Init() tea.Cmd {
 	if p.sched != nil {
-		return tea.Batch(p.poll.start(), p.sched.start())
+		return tea.Batch(p.poll.Start(), p.sched.Start())
 	}
-	return p.poll.start()
+	return p.poll.Start()
 }
 
 // reads handles the results and timers of the view's reads.
 func (p *Pools) reads(msg tea.Msg) (tea.Cmd, bool) {
 	if p.sched != nil {
-		if cmd, updated := p.sched.handle(msg); cmd != nil || updated {
+		if cmd, updated := p.sched.Handle(msg); cmd != nil || updated {
 			return cmd, true
 		}
 	}
-	if cmd, updated := p.poll.handle(msg); cmd != nil || updated {
-		p.cursor = min(p.cursor, max(len(p.poll.data)-1, 0))
+	if cmd, updated := p.poll.Handle(msg); cmd != nil || updated {
+		p.cursor = min(p.cursor, max(len(p.poll.Data)-1, 0))
 		if p.geo.split {
 			cmd = tea.Batch(cmd, p.follow())
 		}
 		return cmd, true
 	}
 	if d := p.detail; d != nil {
-		if cmd, updated := d.space.handle(msg); cmd != nil || updated {
+		if cmd, updated := d.space.Handle(msg); cmd != nil || updated {
 			return cmd, true
 		}
 	}
@@ -202,10 +199,10 @@ func (p *Pools) reads(msg tea.Msg) (tea.Cmd, bool) {
 // schedule returns a pool's scrub schedule; known is false until the
 // schedules have been read (or when they cannot be).
 func (p *Pools) schedule(pool string) (s zfs.ScrubSchedule, scheduled, known bool) {
-	if p.sched == nil || p.sched.loaded.IsZero() {
+	if p.sched == nil || p.sched.Loaded.IsZero() {
 		return s, false, false
 	}
-	s, scheduled = p.sched.data[pool]
+	s, scheduled = p.sched.Data[pool]
 	// A time already past (a stale timer, a clock that moved) says only
 	// that a scrub is scheduled.
 	if s.Next.Before(p.opts.Now()) {
@@ -226,16 +223,16 @@ func (p *Pools) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 		return p, cmd
 	}
 	if _, ok := msg.(ui.ChangedMsg); ok {
-		return p, p.poll.refresh() // a scrub or clear shows at once
+		return p, p.poll.Refresh() // a scrub or clear shows at once
 	}
 	if c, ok := msg.(ui.ConfigMsg); ok {
 		*p.opts.Settings = c.Config
 		if p.sched != nil {
-			p.sched.interval = c.Config.Refresh.Schedules
+			p.sched.Interval = c.Config.Refresh.Schedules
 		}
 		p.opts.Thresholds, p.opts.Expert = c.Config.Thresholds, c.Config.Expert
 		p.opts.Interval, p.opts.DatasetInterval = c.Config.Refresh.Pools, c.Config.Refresh.Datasets
-		p.poll.interval = c.Config.Refresh.Pools
+		p.poll.Interval = c.Config.Refresh.Pools
 		return p, nil
 	}
 	switch msg := msg.(type) {
@@ -265,11 +262,11 @@ func (p *Pools) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.As(keys.Select, "open pool")):
 		return p.open()
 	case key.Matches(msg, keys.As(keys.Down, "next pool")):
-		p.cursor = min(p.cursor+1, max(len(p.poll.data)-1, 0))
+		p.cursor = min(p.cursor+1, max(len(p.poll.Data)-1, 0))
 	case key.Matches(msg, keys.As(keys.Up, "previous pool")):
 		p.cursor = max(p.cursor-1, 0)
 	case key.Matches(msg, keys.Get(keys.Refresh)):
-		return p.poll.refresh()
+		return p.poll.Refresh()
 	case key.Matches(msg, keys.Get(keys.Hide)):
 		for _, w := range p.visibleWarnings() {
 			if w.Advisory {
@@ -280,19 +277,9 @@ func (p *Pools) key(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// errText keeps zpool's stderr when the read failed with one; it says
-// what went wrong in ZFS's own words.
-func errText(err error) termtext.Text {
-	var ce *execute.CommandError
-	if errors.As(err, &ce) && !ce.Stderr.IsEmpty() {
-		return ce.Stderr
-	}
-	return termtext.New(err.Error())
-}
-
 // Status implements ui.Screen.
 func (p *Pools) Status() ui.Status {
-	return ui.Status{Refreshed: p.poll.loaded, LastError: p.poll.lastErr, Figure: p.figure()}
+	return ui.Status{Refreshed: p.poll.Loaded, LastError: p.poll.LastErr, Figure: p.figure()}
 }
 
 // mouse handles the wheel and clicks. The wheel moves the selection or
@@ -306,7 +293,7 @@ func (p *Pools) mouse(msg tea.Msg) (tea.Cmd, bool) {
 			p.detail.scroll = max(p.detail.scroll+msg.Delta, 0)
 			return nil, true
 		}
-		p.cursor = max(min(p.cursor+msg.Delta, len(p.poll.data)-1), 0)
+		p.cursor = max(min(p.cursor+msg.Delta, len(p.poll.Data)-1), 0)
 		if p.geo.split {
 			return p.follow(), true
 		}
@@ -332,7 +319,7 @@ func (p *Pools) click(msg ui.ClickMsg) tea.Cmd {
 	// The list's first pool row is below the panel's top edge and the
 	// column header.
 	row := p.first + msg.Y - listTop
-	if msg.Y < listTop || row >= len(p.poll.data) {
+	if msg.Y < listTop || row >= len(p.poll.Data) {
 		return nil
 	}
 	if row == p.cursor {
@@ -353,14 +340,14 @@ const listTop = 2
 // while the pool's detail has the focus, otherwise the pool under the
 // cursor.
 func (p *Pools) Selection() (ui.Target, bool) {
-	if len(p.poll.data) == 0 && !p.poll.loaded.IsZero() && p.poll.lastErr.IsEmpty() {
+	if len(p.poll.Data) == 0 && !p.poll.Loaded.IsZero() && p.poll.LastErr.IsEmpty() {
 		// No pool imported: a new one can still be made.
 		return ui.Target{Backend: "zfs", Kind: "pools", Names: []string{"pools"}}, true
 	}
-	if p.cursor >= len(p.poll.data) {
+	if p.cursor >= len(p.poll.Data) {
 		return ui.Target{}, false
 	}
-	o := p.poll.data[p.cursor]
+	o := p.poll.Data[p.cursor]
 	pool := o.Pool.Name.String()
 	if p.focus && p.detail != nil && p.detail.tab == tabTune && p.detail.tune != nil {
 		return ui.Target{Backend: "zfs", Kind: "tune", Names: append([]string{pool}, p.tuneChanges()...)}, true

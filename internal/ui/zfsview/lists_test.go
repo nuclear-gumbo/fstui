@@ -82,7 +82,7 @@ func TestSnapshotsReadOnlyWhenShown(t *testing.T) {
 		t.Fatal("a second visit read the list again")
 	}
 	// The poller schedules a tick after the read; it must not read again.
-	if _, again := v.Update(pollDue[allSnapshots]{timer: v.poll.timer}); again != nil || tick == nil {
+	if _, again := v.Update(v.poll.DueMsg()); again != nil || tick == nil {
 		t.Fatal("the list was re-read on a timer")
 	}
 	if _, r := v.Update(kp("r")); r == nil {
@@ -150,7 +150,7 @@ func TestSnapshotsMarkSeveral(t *testing.T) {
 	src := &countingSnapshots{fake: healthyDatasets(t)}
 	v := NewSnapshots(src, nil, clock)
 	v.Update(v.Activate()())
-	if len(v.poll.data) < 2 {
+	if len(v.poll.Data) < 2 {
 		t.Skip("the fixture has fewer than two snapshots")
 	}
 	v.Update(kp("m"))

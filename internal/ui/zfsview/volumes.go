@@ -43,7 +43,7 @@ func NewVolumes(src VolumeSource, settings *config.Config, now func() time.Time)
 		v, err := src.AllVolumes(ctx)
 		return allVolumes(v), err
 	}
-	return &Volumes{poll: poller[allVolumes]{read: read, interval: settings.Refresh.Datasets, now: now, slow: true, limits: &settings.Limits}}
+	return &Volumes{poll: poller[allVolumes]{Read: read, Interval: settings.Refresh.Datasets, Now: now, Slow: true, Limits: &settings.Limits}}
 }
 
 // Name implements ui.Screen.
@@ -61,30 +61,30 @@ func (v *Volumes) Keys() []key.Binding {
 func (v *Volumes) Nested() bool { return false }
 
 // Init implements ui.Screen.
-func (v *Volumes) Init() tea.Cmd { return v.poll.start() }
+func (v *Volumes) Init() tea.Cmd { return v.poll.Start() }
 
 // Update implements ui.Screen.
 func (v *Volumes) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
-	if cmd, updated := v.poll.handle(msg); cmd != nil || updated {
-		v.cursor.clamp(len(v.poll.data))
+	if cmd, updated := v.poll.Handle(msg); cmd != nil || updated {
+		v.cursor.Clamp(len(v.poll.Data))
 		return v, cmd
 	}
-	if v.cursor.mouse(msg, len(v.poll.data), 1) { // below the header
+	if v.cursor.Mouse(msg, len(v.poll.Data), 1) { // below the header
 		return v, nil
 	}
 	if c, ok := msg.(ui.ConfigMsg); ok {
-		v.poll.interval = c.Config.Refresh.Datasets
+		v.poll.Interval = c.Config.Refresh.Datasets
 		return v, nil
 	}
 	if _, ok := msg.(ui.ChangedMsg); ok {
-		return v, v.poll.refresh()
+		return v, v.poll.Refresh()
 	}
 	if k, ok := msg.(tea.KeyPressMsg); ok {
-		if v.cursor.move(k, len(v.poll.data)) {
+		if v.cursor.Move(k, len(v.poll.Data)) {
 			return v, nil
 		}
 		if key.Matches(k, keys.Get(keys.Refresh)) {
-			return v, v.poll.refresh()
+			return v, v.poll.Refresh()
 		}
 	}
 	return v, nil
@@ -99,15 +99,15 @@ const (
 func (v *Volumes) Render(disp ui.Display, width, height int) string {
 	muted := disp.Palette.Style(theme.Muted)
 	switch {
-	case v.poll.loaded.IsZero() && v.poll.lastErr.IsEmpty():
+	case v.poll.Loaded.IsZero() && v.poll.LastErr.IsEmpty():
 		return muted.Render("Reading volumes")
-	case v.poll.loaded.IsZero():
-		return "Could not read volumes\n" + v.poll.lastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
-	case len(v.poll.data) == 0:
+	case v.poll.Loaded.IsZero():
+		return "Could not read volumes\n" + v.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
+	case len(v.poll.Data) == 0:
 		return "No volumes."
 	}
 	nameCol := len("NAME")
-	for _, d := range v.poll.data {
+	for _, d := range v.poll.Data {
 		nameCol = max(nameCol, len(d.Name))
 	}
 	fixed := markerWidth + 3*(gap+sizeWidth) + gap + blockWidth + gap + sparseWidth + gap + encWidth + gap
@@ -120,9 +120,9 @@ func (v *Volumes) Render(disp ui.Display, width, height int) string {
 		head += sp + "DEVICE"
 	}
 	lines := []string{muted.Render(head)}
-	start, end := v.cursor.window(len(v.poll.data), max(height-1, 1))
+	start, end := v.cursor.Window(len(v.poll.Data), max(height-1, 1))
 	for i := start; i < end; i++ {
-		lines = append(lines, volumeRow(disp, v.poll.data[i], i == v.cursor.i, nameCol, devCol))
+		lines = append(lines, volumeRow(disp, v.poll.Data[i], i == v.cursor.I, nameCol, devCol))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -154,17 +154,17 @@ func volumeRow(disp ui.Display, d zfs.Dataset, selected bool, nameCol, devCol in
 
 // Status implements ui.Screen.
 func (v *Volumes) Status() ui.Status {
-	st := ui.Status{Refreshed: v.poll.loaded, LastError: v.poll.lastErr}
-	if !v.poll.loaded.IsZero() {
-		st.Figure = fmt.Sprintf("%d %s", len(v.poll.data), format.Plural(len(v.poll.data), "volume", "volumes"))
+	st := ui.Status{Refreshed: v.poll.Loaded, LastError: v.poll.LastErr}
+	if !v.poll.Loaded.IsZero() {
+		st.Figure = fmt.Sprintf("%d %s", len(v.poll.Data), format.Plural(len(v.poll.Data), "volume", "volumes"))
 	}
 	return st
 }
 
 // Selection implements ui.Selector: the volume under the cursor.
 func (v *Volumes) Selection() (ui.Target, bool) {
-	if len(v.poll.data) == 0 {
+	if len(v.poll.Data) == 0 {
 		return ui.Target{}, false
 	}
-	return ui.Target{Backend: "zfs", Kind: "volume", Names: []string{v.poll.data[v.cursor.i].Name}}, true
+	return ui.Target{Backend: "zfs", Kind: "volume", Names: []string{v.poll.Data[v.cursor.I].Name}}, true
 }

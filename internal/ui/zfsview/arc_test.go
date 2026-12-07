@@ -49,8 +49,7 @@ func newARCFeed(t *testing.T) *arcFeed {
 func (f *arcFeed) read(s zfs.ARCStats, after time.Duration) {
 	f.clock = f.clock.Add(after)
 	f.next = s
-	f.a.poll.inFlight = false
-	cmd := f.a.poll.start()
+	cmd := f.a.poll.Start()
 	f.a.Update(cmd())
 }
 
@@ -112,15 +111,15 @@ func TestARCL2(t *testing.T) {
 // Shown, the ARC is read every second; hidden, every ten.
 func TestARCRates(t *testing.T) {
 	f := newARCFeed(t)
-	if f.a.poll.interval != config.Default().Refresh.ARCHidden {
-		t.Fatalf("starts at %v", f.a.poll.interval)
+	if f.a.poll.Interval != config.Default().Refresh.ARCHidden {
+		t.Fatalf("starts at %v", f.a.poll.Interval)
 	}
-	if cmd := f.a.Activate(); cmd == nil || f.a.poll.interval != config.Default().Refresh.ARC {
-		t.Fatalf("activate: %v, cmd %v", f.a.poll.interval, cmd != nil)
+	if cmd := f.a.Activate(); cmd == nil || f.a.poll.Interval != config.Default().Refresh.ARC {
+		t.Fatalf("activate: %v, cmd %v", f.a.poll.Interval, cmd != nil)
 	}
 	f.a.Deactivate()
-	if f.a.poll.interval != config.Default().Refresh.ARCHidden {
-		t.Fatalf("deactivate: %v", f.a.poll.interval)
+	if f.a.poll.Interval != config.Default().Refresh.ARCHidden {
+		t.Fatalf("deactivate: %v", f.a.poll.Interval)
 	}
 	var _ ui.Deactivator = f.a
 	var _ ui.Activator = f.a
@@ -195,16 +194,16 @@ func TestARCIntervalsFollowSettings(t *testing.T) {
 	set.Refresh.ARC, set.Refresh.ARCHidden = 7*time.Second, 70*time.Second
 	a := NewARC(func() (zfs.ARCStats, error) { return zfs.ARCStats{}, nil }, &set, time.Now)
 	a.Activate()
-	if a.poll.interval != 7*time.Second {
-		t.Fatalf("shown interval %v", a.poll.interval)
+	if a.poll.Interval != 7*time.Second {
+		t.Fatalf("shown interval %v", a.poll.Interval)
 	}
 	set.Refresh.ARC = 3 * time.Second
 	a.Update(ui.ConfigMsg{Config: set})
-	if a.poll.interval != 3*time.Second {
-		t.Errorf("after a saved change: %v", a.poll.interval)
+	if a.poll.Interval != 3*time.Second {
+		t.Errorf("after a saved change: %v", a.poll.Interval)
 	}
 	a.Deactivate()
-	if a.poll.interval != 70*time.Second {
-		t.Errorf("hidden interval %v", a.poll.interval)
+	if a.poll.Interval != 70*time.Second {
+		t.Errorf("hidden interval %v", a.poll.Interval)
 	}
 }

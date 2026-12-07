@@ -51,8 +51,8 @@ func NewARC(read func() (zfs.ARCStats, error), settings *config.Config, now func
 	settings = settingsOr(settings)
 	return &ARC{
 		poll: poller[zfs.ARCStats]{
-			read:     func(context.Context) (zfs.ARCStats, error) { return read() },
-			interval: settings.Refresh.ARCHidden, now: now,
+			Read:     func(context.Context) (zfs.ARCStats, error) { return read() },
+			Interval: settings.Refresh.ARCHidden, Now: now,
 		},
 		now: now, set: settings,
 	}
@@ -71,45 +71,45 @@ func (a *ARC) Keys() []key.Binding { return []key.Binding{keys.Get(keys.Refresh)
 func (a *ARC) Nested() bool { return false }
 
 // Init implements ui.Screen: reading starts at the background rate.
-func (a *ARC) Init() tea.Cmd { return a.poll.start() }
+func (a *ARC) Init() tea.Cmd { return a.poll.Start() }
 
 // Activate implements ui.Activator: read now and every second.
 func (a *ARC) Activate() tea.Cmd {
 	a.shown = true
-	a.poll.interval = a.set.Refresh.ARC
-	return a.poll.refresh()
+	a.poll.Interval = a.set.Refresh.ARC
+	return a.poll.Refresh()
 }
 
 // Deactivate implements ui.Deactivator.
 func (a *ARC) Deactivate() tea.Cmd {
 	a.shown = false
-	a.poll.interval = a.set.Refresh.ARCHidden
+	a.poll.Interval = a.set.Refresh.ARCHidden
 	return nil
 }
 
 // Status implements ui.Screen.
 func (a *ARC) Status() ui.Status {
-	return ui.Status{Refreshed: a.poll.loaded, LastError: a.poll.lastErr}
+	return ui.Status{Refreshed: a.poll.Loaded, LastError: a.poll.LastErr}
 }
 
 // Update implements ui.Screen.
 func (a *ARC) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
-	before := a.poll.loaded
-	if cmd, updated := a.poll.handle(msg); cmd != nil || updated {
-		if a.poll.loaded != before {
-			a.sample(a.poll.data, a.poll.loaded)
+	before := a.poll.Loaded
+	if cmd, updated := a.poll.Handle(msg); cmd != nil || updated {
+		if a.poll.Loaded != before {
+			a.sample(a.poll.Data, a.poll.Loaded)
 		}
 		return a, cmd
 	}
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if key.Matches(msg, keys.Get(keys.Refresh)) {
-			return a, a.poll.refresh()
+			return a, a.poll.Refresh()
 		}
 	case ui.ConfigMsg: // the shared settings are already new
-		a.poll.interval = a.set.Refresh.ARCHidden
+		a.poll.Interval = a.set.Refresh.ARCHidden
 		if a.shown {
-			a.poll.interval = a.set.Refresh.ARC
+			a.poll.Interval = a.set.Refresh.ARC
 		}
 	}
 	return a, nil
@@ -117,7 +117,7 @@ func (a *ARC) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 
 // sample records the rates between the previous reading and cur.
 func (a *ARC) sample(cur zfs.ARCStats, at time.Time) {
-	from := at.Add(-a.poll.interval)
+	from := at.Add(-a.poll.Interval)
 	if !a.prevAt.IsZero() && at.After(a.prevAt) {
 		from = a.prevAt
 		if r, ok := zfs.HitRatio(a.prev, cur); ok {
@@ -137,10 +137,10 @@ const percent = 100
 
 // Render implements ui.Screen.
 func (a *ARC) Render(d ui.Display, width, height int) string {
-	if a.poll.loaded.IsZero() {
-		return strings.Join(loadingLines(d, a.poll.lastErr, "ARC statistics"), "\n")
+	if a.poll.Loaded.IsZero() {
+		return strings.Join(loadingLines(d, a.poll.LastErr, "ARC statistics"), "\n")
 	}
-	s := a.poll.data
+	s := a.poll.Data
 	muted := d.Palette.Style(theme.Muted)
 	label := func(s string) string { return muted.Render(pad(s, arcLabel)) }
 	size := func(n uint64) string { return format.Size(n, d.Exact) }
@@ -163,9 +163,9 @@ func (a *ARC) Render(d ui.Display, width, height int) string {
 		now = fmt.Sprintf("%.1f%%", v)
 	}
 	lines := append(head, muted.Render("size, last 5 minutes"))
-	lines = append(lines, axisGraph(d, a.sizes.slots(a.poll.loaded, a.set.Charts.ARCWindow, ui.GraphSamples(d, graphW)), "max  ", graphW, rows)...)
+	lines = append(lines, axisGraph(d, a.sizes.slots(a.poll.Loaded, a.set.Charts.ARCWindow, ui.GraphSamples(d, graphW)), "max  ", graphW, rows)...)
 	lines = append(lines, "", muted.Render("hit ratio, last 5 minutes   now ")+now+muted.Render("   since load ")+fmt.Sprintf("%.1f%%", sinceLoad(s)))
-	lines = append(lines, axisGraph(d, a.hits.slots(a.poll.loaded, a.set.Charts.ARCWindow, ui.GraphSamples(d, graphW)), "100% ", graphW, rows)...)
+	lines = append(lines, axisGraph(d, a.hits.slots(a.poll.Loaded, a.set.Charts.ARCWindow, ui.GraphSamples(d, graphW)), "100% ", graphW, rows)...)
 	lines = append(lines, "")
 	return strings.Join(append(lines, body...), "\n")
 }

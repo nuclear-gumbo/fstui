@@ -28,12 +28,12 @@ type poolSpace struct {
 func newSpacePoller(src Source, pool name.Pool, o PoolsOptions) poller[poolSpace] {
 	p := pool.String()
 	return poller[poolSpace]{
-		read: func(ctx context.Context) (poolSpace, error) {
+		Read: func(ctx context.Context) (poolSpace, error) {
 			l, err := src.PoolDatasets(ctx, pool)
 			return poolSpace{pool: p, list: l}, err
 		},
-		interval: o.DatasetInterval, now: o.Now, slow: true, limits: &settingsOr(o.Settings).Limits,
-		accept: func(s poolSpace) bool { return s.pool == p },
+		Interval: o.DatasetInterval, Now: o.Now, Slow: true, Limits: &settingsOr(o.Settings).Limits,
+		Accept: func(s poolSpace) bool { return s.pool == p },
 	}
 }
 
