@@ -136,11 +136,15 @@ func ReadFilesystem(dir fs.FS, uuid string) (Filesystem, error) {
 		f.Devices = append(f.Devices, d)
 	}
 	slices.SortFunc(f.Devices, func(a, b Device) int { return cmp.Compare(a.ID, b.ID) })
+	// The reserve is filled ahead (global_rsv_reserved); what is used of
+	// it is what is no longer there, as btrfs filesystem df shows it
+	// (BTRFS_IOC_SPACE_INFO, fs/btrfs/ioctl.c).
+	rsvSize, rsvFilled := r.number("allocation/global_rsv_size"), r.number("allocation/global_rsv_reserved")
 	f.Space = Space{
 		Data: r.allocation("allocation/data"), Metadata: r.allocation("allocation/metadata"),
 		System:            r.allocation("allocation/system"),
-		GlobalReserve:     r.number("allocation/global_rsv_size"),
-		GlobalReserveUsed: r.number("allocation/global_rsv_reserved"),
+		GlobalReserve:     rsvSize,
+		GlobalReserveUsed: rsvSize - min(rsvFilled, rsvSize),
 	}
 	f.Missing = r.missing
 	if r.err != nil {

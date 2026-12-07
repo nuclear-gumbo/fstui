@@ -99,6 +99,11 @@ func TestReadFilesystemRAID1(t *testing.T) {
 			a = f.Space.Metadata
 		case "System":
 			a = f.Space.System
+		case "GlobalReserve":
+			if f.Space.GlobalReserve != row.Total || f.Space.GlobalReserveUsed != row.Used {
+				t.Errorf("reserve: sysfs %d used %d, df %+v", f.Space.GlobalReserve, f.Space.GlobalReserveUsed, row)
+			}
+			continue
 		default:
 			continue
 		}
