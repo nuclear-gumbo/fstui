@@ -1,0 +1,13 @@
+{
+   "blockdevices": [
+      {
+         "name": "loop10",
+         "path": "/dev/loop10",
+         "fstype": null,
+         "label": null,
+         "uuid": null,
+         "size": 1073741824,
+         "mountpoints": []
+      }
+   ]
+}

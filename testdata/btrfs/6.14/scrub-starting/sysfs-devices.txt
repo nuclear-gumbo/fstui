@@ -1,0 +1,2 @@
+loop0 ../../../../devices/virtual/block/loop0
+loop1 ../../../../devices/virtual/block/loop1

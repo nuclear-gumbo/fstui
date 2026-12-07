@@ -1,0 +1,6 @@
+ID	gen	cgen	parent	top level	parent_uuid	received_uuid	uuid	path	
+--	---	----	------	---------	-----------	-------------	----	----	
+256	10	9	5	5		-                                   	-                                   	0aee5bd4-488b-9a4a-8d91-d23bcfe38b25	home
+257	27	9	5	5		-                                   	-                                   	bd727dbc-1c94-b84c-8dbd-d137d56ccfda	srv
+258	9	9	256	256		-                                   	-                                   	826f2a8a-d290-f34a-a227-a79db666b421	<FS_TREE>/home/user
+259	10	10	5	5		0aee5bd4-488b-9a4a-8d91-d23bcfe38b25	-                                   	fe617820-1fe1-4647-a0e3-0fb5fbeff2d1	home-snap

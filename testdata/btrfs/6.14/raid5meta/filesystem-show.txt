@@ -1,0 +1,5 @@
+Label: 'fstuitest_capraid5meta'  uuid: e41a6a81-027e-4575-b2f7-80023f0aeb13
+	Total devices 3 FS bytes used 147456
+	devid    1 size 1073741824 used 205193216 path /dev/loop6
+	devid    2 size 1073741824 used 205193216 path /dev/loop7
+	devid    3 size 1073741824 used 205193216 path /dev/loop8

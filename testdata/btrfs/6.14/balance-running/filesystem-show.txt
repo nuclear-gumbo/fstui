@@ -1,0 +1,4 @@
+Label: 'fstuitest_capraid1'  uuid: 079b325d-965f-45fc-9dee-c29d15bdf065
+	Total devices 2 FS bytes used 570130432
+	devid    1 size 1073741824 used 1072693248 path /dev/loop0
+	devid    2 size 1073741824 used 1072693248 path /dev/loop1

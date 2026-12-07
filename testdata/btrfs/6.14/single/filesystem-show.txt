@@ -1,0 +1,3 @@
+Label: 'fstuitest_capsingle'  uuid: 78566518-4e00-42da-94e2-328d7917a6df
+	Total devices 1 FS bytes used 147456
+	devid    1 size 1073741824 used 132513792 path /dev/loop2

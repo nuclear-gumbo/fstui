@@ -1,0 +1,31 @@
+{
+  "__header": {
+    "version": "1"
+  },
+  "filesystem-df": [
+    {
+      "bg-type": "Data",
+      "bg-profile": "RAID1",
+      "total": 923402240,
+      "used": 569131008
+    },
+    {
+      "bg-type": "System",
+      "bg-profile": "RAID1",
+      "total": 41943040,
+      "used": 16384
+    },
+    {
+      "bg-type": "Metadata",
+      "bg-profile": "RAID1",
+      "total": 107347968,
+      "used": 1048576
+    },
+    {
+      "bg-type": "GlobalReserve",
+      "bg-profile": "single",
+      "total": 5767168,
+      "used": 0
+    }
+  ]
+}

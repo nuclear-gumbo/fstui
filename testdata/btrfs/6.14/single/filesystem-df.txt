@@ -1,0 +1,31 @@
+{
+  "__header": {
+    "version": "1"
+  },
+  "filesystem-df": [
+    {
+      "bg-type": "Data",
+      "bg-profile": "single",
+      "total": 8388608,
+      "used": 0
+    },
+    {
+      "bg-type": "System",
+      "bg-profile": "DUP",
+      "total": 8388608,
+      "used": 16384
+    },
+    {
+      "bg-type": "Metadata",
+      "bg-profile": "DUP",
+      "total": 53673984,
+      "used": 131072
+    },
+    {
+      "bg-type": "GlobalReserve",
+      "bg-profile": "single",
+      "total": 5767168,
+      "used": 0
+    }
+  ]
+}

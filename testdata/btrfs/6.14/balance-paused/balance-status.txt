@@ -1,0 +1,2 @@
+Balance on 'MNT' is paused
+3 out of about 5 chunks balanced (3 considered),  40% left

@@ -1,0 +1,16 @@
+/dev/loop0, ID: 1
+   Device size:          1073741824
+   Device slack:                  0
+   Data,RAID1:            923402240
+   Metadata,RAID1:        107347968
+   System,RAID1:           41943040
+   Unallocated:             1048576
+
+/dev/loop1, ID: 2
+   Device size:          1073741824
+   Device slack:                  0
+   Data,RAID1:            923402240
+   Metadata,RAID1:        107347968
+   System,RAID1:           41943040
+   Unallocated:             1048576
+

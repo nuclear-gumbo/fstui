@@ -1,0 +1,4 @@
+Label: 'fstuitest_capdegraded'  uuid: af7b1998-af3b-4f33-b31e-da2a775b12c8
+	Total devices 2 FS bytes used 147456
+	devid    1 size 1073741824 used 223084544 path /dev/loop9
+	devid    2 size 0 used 0 path  MISSING

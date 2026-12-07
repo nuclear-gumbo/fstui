@@ -1,0 +1,8 @@
+/dev/loop2, ID: 1
+   Device size:          1073741824
+   Device slack:                  0
+   Data,single:             8388608
+   Metadata,DUP:          107347968
+   System,DUP:             16777216
+   Unallocated:           941228032
+

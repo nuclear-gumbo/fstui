@@ -1,0 +1,18 @@
+home-snap
+	Name: 			home-snap
+	UUID: 			fe617820-1fe1-4647-a0e3-0fb5fbeff2d1
+	Parent UUID: 		0aee5bd4-488b-9a4a-8d91-d23bcfe38b25
+	Received UUID: 		-
+	Creation time: 		2026-12-07 00:07:12 -0600
+	Subvolume ID: 		259
+	Generation: 		10
+	Gen at creation: 	10
+	Parent ID: 		5
+	Top level ID: 		5
+	Flags: 			readonly
+	Send transid: 		0
+	Send time: 		2026-12-07 00:07:12 -0600
+	Receive transid: 	0
+	Receive time: 		-
+	Snapshot(s):
+	Quota group:		n/a

@@ -1,0 +1,2 @@
+Balance on 'MNT' is running
+2 out of about 5 chunks balanced (3 considered),  60% left
