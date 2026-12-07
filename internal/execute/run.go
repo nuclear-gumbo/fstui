@@ -72,6 +72,14 @@ type Argv struct {
 	// passphrase). Other steps get none, so a passphrase reaches only
 	// the command that needs it.
 	Stdin bool
+	// Detached marks a command that leaves a child running with its
+	// output still open: btrfs scrub start and resume fork, and the
+	// child writes to the same output until the scrub ends. Its output
+	// goes to a file, never a pipe: fstui does not wait for the child,
+	// and never closes a pipe under it (a write to a closed pipe would
+	// kill it, and the scrub with it). What the command printed before
+	// it returned is read back from the file. This machine only.
+	Detached bool
 }
 
 // Args returns the arguments after the program name.

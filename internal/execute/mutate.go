@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -261,6 +262,9 @@ func (m *Mutator) step(mode Mode, a Argv, stdin []byte) (Result, error) {
 // command is what runs a: the tool itself, or ssh running it on the
 // remote host.
 func (m *Mutator) command(a Argv) (Argv, error) {
+	if m.remote != nil && a.Detached {
+		return Argv{}, fmt.Errorf("%s: a command that keeps running in the background runs only on this machine", a.Tool)
+	}
 	if m.remote != nil {
 		return m.remote.host.Wrap(a)
 	}
@@ -300,12 +304,19 @@ func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	stdout := &limitedBuffer{max: maxMutateOutput}
-	stderr := &limitedBuffer{max: maxMutateOutput}
-	cmd.Stdout, cmd.Stderr = stdout, stderr
 	start := time.Now()
-	err := cmd.Run()
-	res := Result{Stdout: stdout.Bytes(), Stderr: termtext.New(stderr.String()), Duration: time.Since(start)}
+	var res Result
+	var err error
+	if run.Detached {
+		res, err = runDetached(cmd)
+	} else {
+		stdout := &limitedBuffer{max: maxMutateOutput}
+		stderr := &limitedBuffer{max: maxMutateOutput}
+		cmd.Stdout, cmd.Stderr = stdout, stderr
+		err = cmd.Run()
+		res = Result{Stdout: stdout.Bytes(), Stderr: termtext.New(stderr.String())}
+	}
+	res.Duration = time.Since(start)
 	var exitErr *exec.ExitError
 	switch {
 	case err == nil:
@@ -325,3 +336,22 @@ func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
 // sshNotStarted reports whether stderr says ssh never ran the command:
 // it could not connect, find the name, trust the host's key or log in.
 func sshNotStarted(stderr string) bool { return sshSaid(stderr, sshBeforeRun) }
+
+// runDetached runs cmd with its output in a new file (Argv.Detached):
+// Run returns when the command itself exits, whatever children it left
+// writing. The file is removed once read; a child still writing keeps
+// its open file until it ends. Output and errors are kept together, as
+// stderr, so the error message the command printed is shown.
+func runDetached(cmd *exec.Cmd) (Result, error) {
+	f, err := os.CreateTemp("", "fstui-step-*")
+	if err != nil {
+		return Result{ExitCode: -1}, fmt.Errorf("a file for the output: %w", err)
+	}
+	defer os.Remove(f.Name()) //nolint:errcheck // a private temporary file; nothing to do if it stays
+	defer f.Close()           //nolint:errcheck // read below
+	cmd.Stdout, cmd.Stderr = f, f
+	runErr := cmd.Run()
+	out := make([]byte, maxMutateOutput)
+	n, _ := f.ReadAt(out, 0)                                     // short or empty output reads as what there is
+	return Result{Stderr: termtext.New(string(out[:n]))}, runErr //nolint:wrapcheck // the caller reads its *exec.ExitError
+}

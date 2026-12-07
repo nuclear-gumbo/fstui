@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -38,6 +39,9 @@ const (
 	// optional, present only there.
 	RcUpdate  Tool = "rc-update"
 	RcService Tool = "rc-service"
+	// Btrfs reads scrub and balance status and runs their changes; the
+	// Btrfs views themselves read sysfs and the kernel's ioctls.
+	Btrfs Tool = "btrfs"
 )
 
 // systemDirs are searched in order. PATH from the environment is ignored, so
@@ -63,6 +67,19 @@ type Tools struct {
 func (t *Tools) Path(tool Tool) (string, bool) {
 	p, ok := t.paths[tool]
 	return p, ok
+}
+
+// With is t and the tools of other, which win for a tool both resolved:
+// one set for the write module when two backends resolved theirs.
+func (t *Tools) With(other *Tools) *Tools {
+	out := &Tools{paths: map[Tool]string{}}
+	for _, set := range []*Tools{t, other} {
+		if set == nil {
+			continue
+		}
+		maps.Copy(out.paths, set.paths)
+	}
+	return out
 }
 
 // Resolve finds each tool in the system directories and checks that it and
