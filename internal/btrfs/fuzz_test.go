@@ -14,5 +14,7 @@ func FuzzParsers(f *testing.F) {
 		_, _ = ParseMountinfo(s)
 		_, _ = ParseErrorStats(s)
 		_ = unescape(s)
+		_, _ = ParseScrubStatus(s, nil)
+		_, _ = ParseBalanceStatus(s)
 	})
 }
