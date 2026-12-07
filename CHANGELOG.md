@@ -6,7 +6,11 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [0.10.0] - 2026-12-06
 
-fstui sends snapshots: into another dataset on the same machine or on another host, resumable when stopped, and never overwriting the target. It now has a manual page, Debian install steps and a Gentoo overlay. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine; built with Nix, and offline as Debian and Gentoo build it, the ebuild also in a Gentoo stage3 container.
+fstui can now send snapshots to another dataset, on the same machine or on another host. A transfer can be stopped and resumed later, and fstui never overwrites the target.
+
+This release also adds a manual page, install steps for Debian and a Gentoo overlay.
+
+Tested with OpenZFS 2.3.9 on Debian 13, including transfers over SSH. The release was built with Nix and, offline, the way Debian and Gentoo build it; the Gentoo package was also tested in a Gentoo container.
 
 ### Added
 
