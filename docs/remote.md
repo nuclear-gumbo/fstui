@@ -71,3 +71,7 @@ Each host's messages name it ("pve1: tank is DEGRADED"), and what was sent is ke
 ## Without other hosts
 
 A build with the tag `fstui_noremote` (Gentoo USE flag `remote` off) leaves all of this out and never runs `ssh`: [install.md](install.md#without-other-hosts).
+
+## Btrfs on other hosts
+
+fstui shows a host's Btrfs filesystems, devices, errors and space from its sysfs, read with `grep`, `ls` and `cat` from the system directories, checked as `zfs` is. Subvolumes, snapshots, scrub status, device sizes and changes need the kernel's ioctls, so they are shown only on the machine fstui runs on. A host with Btrfs and without ZFS is shown with its Btrfs views alone.

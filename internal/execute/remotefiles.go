@@ -16,6 +16,8 @@ import (
 const (
 	Cat Tool = "cat"
 	Ls  Tool = "ls"
+	// Grep reads a host's /sys/fs/btrfs in one call (GrepBtrfs).
+	Grep Tool = "grep"
 )
 
 // maxRemoteFile is the most read of one file on a host: the files read
@@ -51,4 +53,17 @@ func notExist(err error) error {
 		return fmt.Errorf("%w: %w", fs.ErrNotExist, err)
 	}
 	return err
+}
+
+// GrepBtrfs reads every file under /sys/fs/btrfs on the host but the
+// qgroups (one directory each, and there may be thousands) in one call:
+// "path:line" for each line. Files it cannot read (write-only ones) are
+// left out; grep then exits 2, which is not a failure here.
+func (r *Remote) GrepBtrfs(ctx context.Context) ([]byte, error) {
+	res, err := r.Read(ctx, Argv{Tool: Grep, Options: []string{"-rs", "--exclude-dir=qgroups", "-e", ""}, Operands: []string{"/sys/fs/btrfs"}, MaxOutput: maxRemoteFile})
+	var ce *CommandError
+	if err != nil && (!errors.As(err, &ce) || ce.ExitCode != 2) {
+		return nil, err
+	}
+	return res.Stdout, nil
 }

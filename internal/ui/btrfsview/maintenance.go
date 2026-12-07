@@ -41,6 +41,9 @@ func NewMaintenance(src Source, status StatusSource, o Options) ui.Screen {
 		rows := make([]maintRow, len(fss))
 		for i, f := range fss {
 			rows[i] = maintRow{f: f, scrubErr: btrfs.ErrNotMounted, balErr: btrfs.ErrNotMounted}
+			if status == nil {
+				rows[i].scrubErr, rows[i].balErr = btrfs.ErrThisMachine, btrfs.ErrThisMachine
+			}
 			if len(f.Mounts) == 0 || status == nil {
 				continue
 			}
@@ -125,6 +128,8 @@ func statusWord(d ui.Display, err error) string {
 		return muted.Render("needs root")
 	case errors.Is(err, btrfs.ErrNotMounted):
 		return muted.Render("not mounted")
+	case errors.Is(err, btrfs.ErrThisMachine):
+		return muted.Render("not over ssh")
 	}
 	return d.Palette.Style(theme.Error).Render("unread")
 }

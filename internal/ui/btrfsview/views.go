@@ -290,6 +290,9 @@ func subvolumeRows(ctx context.Context, src Source, snapshots bool) ([]subRow, e
 		if errors.Is(err, btrfs.ErrNotMounted) {
 			continue
 		}
+		if errors.Is(err, btrfs.ErrThisMachine) {
+			return nil, errors.New("subvolumes are read on the machine fstui runs on only, through the kernel; run fstui on that host to see them")
+		}
 		if err != nil && !partial {
 			return nil, fmt.Errorf("%s: %w", f.Name(), err)
 		}

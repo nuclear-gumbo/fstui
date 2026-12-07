@@ -15,8 +15,10 @@ import (
 // Reader reads the Btrfs filesystems of one machine. Its sources are
 // fields so another host's (over SSH) or recorded ones can stand in.
 type Reader struct {
-	// Sys is /sys/fs/btrfs.
-	Sys fs.FS
+	// Sys is /sys/fs/btrfs; Load, if set, reads it afresh for each read
+	// instead (another host's, DumpFS).
+	Sys  fs.FS
+	Load func(ctx context.Context) (fs.FS, error)
 	// Mountinfo returns /proc/self/mountinfo.
 	Mountinfo func() ([]byte, error)
 	// Resolve follows a mount source to its device node
@@ -41,6 +43,36 @@ func NewReader() *Reader {
 	}
 }
 
+// HostReader reads another host's filesystems from its sysfs, through
+// grep (grep -rs ” over /sys/fs/btrfs, but qgroups, which may be many)
+// and ls (the device links), and its mount table through cat (mountinfo):
+// the filesystems, devices, errors, space and mounts, without subvolumes
+// or device sizes, which need ioctls there.
+func HostReader(grep func(ctx context.Context) ([]byte, error), ls func(dir string) ([]string, error), mountinfo func() ([]byte, error)) *Reader {
+	return &Reader{
+		Mountinfo: mountinfo,
+		Load: func(ctx context.Context) (fs.FS, error) {
+			uuids, err := ls(SysRoot)
+			if err != nil {
+				return nil, fmt.Errorf("listing %s: %w", SysRoot, err)
+			}
+			dump, err := grep(ctx)
+			if err != nil {
+				return nil, err
+			}
+			links := map[string][]string{}
+			for _, u := range uuids {
+				if isUUID(u) {
+					if links[u], err = ls(SysRoot + "/" + u + "/devices"); err != nil {
+						return nil, fmt.Errorf("listing the devices of %s: %w", u, err)
+					}
+				}
+			}
+			return DumpFS(dump, links), nil
+		},
+	}
+}
+
 // Supported reports whether the kernel has Btrfs: /sys/fs/btrfs exists
 // once the module is loaded, with or without a filesystem mounted.
 func (r *Reader) Supported() bool {
@@ -49,8 +81,15 @@ func (r *Reader) Supported() bool {
 }
 
 // Filesystems are the mounted filesystems, with their mounts.
-func (r *Reader) Filesystems(context.Context) ([]Filesystem, error) {
-	fss, err := ReadFilesystems(r.Sys)
+func (r *Reader) Filesystems(ctx context.Context) ([]Filesystem, error) {
+	sys := r.Sys
+	if r.Load != nil {
+		var err error
+		if sys, err = r.Load(ctx); err != nil {
+			return nil, err
+		}
+	}
+	fss, err := ReadFilesystems(sys)
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +130,11 @@ func (r *Reader) addDeviceInfo(f *Filesystem) {
 	}
 }
 
+// ErrThisMachine is returned for what fstui reads only on the machine it
+// runs on, through the kernel's ioctls: subvolumes, scrub and balance
+// status, device sizes.
+var ErrThisMachine = errors.New("read on the machine fstui runs on only, through the kernel; not over ssh")
+
 // ErrNotMounted is returned for subvolumes of a filesystem fstui sees no
 // mount of.
 var ErrNotMounted = errors.New("not mounted")
@@ -100,7 +144,7 @@ var ErrNotMounted = errors.New("not mounted")
 // else the first.
 func (r *Reader) Subvolumes(_ context.Context, f Filesystem) ([]Subvolume, error) {
 	if r.List == nil {
-		return nil, errors.New("subvolumes are not read here")
+		return nil, ErrThisMachine
 	}
 	if len(f.Mounts) == 0 {
 		return nil, ErrNotMounted

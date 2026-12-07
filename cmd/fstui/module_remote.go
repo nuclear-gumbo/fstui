@@ -62,15 +62,37 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.Remote.ConnectTimeout+cfg.Limits.ReadTimeout)
 	defer cancel()
-	p, v, err := checkHost(ctx, rem)
+	p, err := rem.Probe(ctx)
 	if err != nil {
 		return remoteHost{}, fmt.Errorf("host %s (%s): %w", h.name, h.Destination, err)
 	}
-	reader := newReader(rem, cfg)
-	reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
-	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(h.name)})
-	o.write = remoteWrite(reader, rem, p, h.name, cfg)
+	v, zfsErr := hostZFS(ctx, rem, p)
+	btr, hasBtrfs := remoteBtrfs(ctx, rem, p, cfg)
+	if zfsErr != nil && btr == nil {
+		return remoteHost{}, fmt.Errorf("host %s (%s): %w", h.name, h.Destination, zfsErr)
+	}
+	var o opened
+	if zfsErr == nil {
+		reader := newReader(rem, cfg)
+		reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
+		o = zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(h.name)})
+		o.write = remoteWrite(reader, rem, p, h.name, cfg)
+		o.hasZFS = len(o.poolNames()) > 0
+	} else {
+		first, _, _ := strings.Cut(zfsErr.Error(), "\n")
+		o.notices = []string{"ZFS is not shown on " + h.name + ": " + first}
+	}
+	o.btrfs, o.hasBtrfs = btr, hasBtrfs
 	return remoteHost{opened: o, name: h.name, privilege: remotePrivilege(p.UID)}, nil
+}
+
+// hostZFS checks that the host has the ZFS tools, and reads their
+// version.
+func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Version, error) {
+	if err := p.Require(execute.RemoteEnv, execute.ZFS, execute.Zpool); err != nil {
+		return zfs.Version{}, err
+	}
+	return zfs.DetectVersionOn(ctx, rem)
 }
 
 // checkHost probes the host and reads its OpenZFS version: what must
@@ -80,10 +102,7 @@ func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, zfs.Ver
 	if err != nil {
 		return p, zfs.Version{}, err
 	}
-	if err := p.Require(execute.RemoteEnv, execute.ZFS, execute.Zpool); err != nil {
-		return p, zfs.Version{}, err
-	}
-	v, err := zfs.DetectVersionOn(ctx, rem)
+	v, err := hostZFS(ctx, rem, p)
 	return p, v, err
 }
 

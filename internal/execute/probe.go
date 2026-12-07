@@ -42,7 +42,7 @@ var (
 // searched locally. Only env, zfs and zpool are required (Require);
 // without systemctl a host has no systemd, as locally; flock and logger
 // are needed for write mode there (Probe.Require then).
-var probeTools = []Tool{RemoteEnv, ZFS, Zpool, Cat, Ls, Systemctl, Flock, Logger}
+var probeTools = []Tool{RemoteEnv, ZFS, Zpool, Cat, Ls, Systemctl, Flock, Logger, Grep}
 
 // quoteTest holds every character a shell treats specially in a word,
 // and a newline; shellQuote quotes it, and the shell must print it back.

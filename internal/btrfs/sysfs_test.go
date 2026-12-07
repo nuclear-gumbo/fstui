@@ -4,8 +4,10 @@ package btrfs
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -189,5 +191,34 @@ func TestParseMountinfo(t *testing.T) {
 	}
 	if _, err := ParseMountinfo("garbage\n"); err == nil {
 		t.Error("garbage accepted")
+	}
+}
+
+// A host's sysfs as grep -rs ” prints it reads as the recording does.
+func TestDumpFS(t *testing.T) {
+	sys, uuid := scenarioSys(t, "raid1")
+	var dump strings.Builder
+	var links []string
+	for name, f := range sys {
+		if f.Mode&fs.ModeSymlink != 0 {
+			links = append(links, path.Base(name))
+			continue
+		}
+		for _, l := range strings.Split(strings.TrimSuffix(string(f.Data), "\n"), "\n") {
+			dump.WriteString(SysRoot + "/" + name + ":" + l + "\n")
+		}
+	}
+	dump.WriteString("/etc/passwd:root:x:0:0\n/sys/fs/btrfs/../x:y\n")
+	got, err := ReadFilesystems(DumpFS([]byte(dump.String()), map[string][]string{uuid: links}))
+	want, err2 := ReadFilesystems(sys)
+	if err != nil || err2 != nil || len(got) != 1 {
+		t.Fatalf("%v, %v, %d", err, err2, len(got))
+	}
+	if fmt.Sprint(got[0]) != fmt.Sprint(want[0]) {
+		t.Errorf("dump:\n%+v\nrecording:\n%+v", got[0], want[0])
+	}
+	empty, err := ReadFilesystems(DumpFS(nil, nil))
+	if err != nil || len(empty) != 0 {
+		t.Errorf("%v, %v", empty, err)
 	}
 }

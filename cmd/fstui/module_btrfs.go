@@ -78,6 +78,24 @@ func btrfsScreens(cfg config.Config) ([]ui.Screen, bool, func(writeHooks) writeH
 	return btrfsview.Views(r, o), len(fss) > 0, addWrite
 }
 
+// remoteBtrfs are the Btrfs views of a host shown over ssh, from its
+// sysfs and mount table (decision: no subvolumes, scrub status or
+// changes there in 0.11), and whether it has a filesystem to show; none
+// when it has no Btrfs, or lacks grep, ls or cat where fstui trusts
+// tools to be.
+func remoteBtrfs(ctx context.Context, rem *execute.Remote, p execute.Probe, cfg config.Config) ([]ui.Screen, bool) {
+	if p.Require(execute.Grep, execute.Ls, execute.Cat) != nil {
+		return nil, false
+	}
+	if _, err := rem.ReadDir(btrfs.SysRoot); err != nil {
+		return nil, false
+	}
+	r := btrfs.HostReader(rem.GrepBtrfs, rem.ReadDir, func() ([]byte, error) { return rem.ReadFile("/proc/self/mountinfo") })
+	fss, _ := r.Filesystems(ctx) // the views report a read that fails
+	settings := &cfg
+	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now}), len(fss) > 0
+}
+
 // btrfsStatus reads scrub and balance status with the btrfs command, if
 // fstui found it where it trusts tools to be.
 func btrfsStatus(cfg config.Config) (btrfs.StatusReader, *execute.Tools, bool) {

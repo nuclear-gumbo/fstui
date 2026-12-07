@@ -29,6 +29,9 @@ import (
 func ZFSOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []Offer) {
 	offers := zfsOffers(b, now)
 	return func(t ui.Target) (string, []Offer) {
+		if t.Backend != "" && t.Backend != "zfs" { // another backend's selection
+			return "", nil
+		}
 		title, list := offers(t)
 		return title, readOnly(b, poolOf(t), list)
 	}
