@@ -4,9 +4,14 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
+fstui sends snapshots: into another dataset on the same machine or on another host, resumable when stopped, and never overwriting the target. It now has a manual page, Debian install steps and a Gentoo overlay. Tested with OpenZFS 2.3.9 on Debian 13, over SSH to the same machine; built with Nix, and offline as Debian and Gentoo build it, the ebuild also in a Gentoo stage3 container.
+
 ### Added
 
 - Snapshots view and a dataset's Snapshots tab: Send to a Dataset (`s` in the change menu of a snapshot, or of several marked snapshots of one dataset) sends them into another dataset, on the host shown or on another host listed under `hosts:` (the stream passes through this machine, and that host's write-mode lock is held while it runs): in full into a new dataset, or from the newest snapshot both have. It never overwrites the target: one that changed since that snapshot is refused, naming the rollback that would allow it. While it runs, the window shows how much has been copied, the rate and the time left; `s`, or quitting, stops it, keeping what arrived, and sending again resumes it. The snapshots are held with the tag `fstui-send` until they are received (`docs/changes.md`, Sending snapshots). The demo sends between its own datasets and pools.
+- Install: Debian 13 steps, and `sys-fs/fstui` in the [nuclear-gumbo Gentoo overlay](https://github.com/nuclear-gumbo/gentoo-overlays), with the USE flags `remote` and `write` (`docs/install.md`).
 - A manual page, `fstui(1)`, installed by `make install` (under `MANDIR`, by default `/usr/local/share/man`) and by the Nix package.
 - Filesystems and volumes: Abort a Partial Receive (`A`) deletes what arrived of a stream cut off (`zfs receive -A`), so another can be received; offered where there is one.
 
@@ -360,7 +365,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...v0.10.0
 [0.9.6]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...v0.9.5
 [0.9.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.2...v0.9.3
