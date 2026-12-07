@@ -7,11 +7,13 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/check"
 	"github.com/nuclear-gumbo/fstui/internal/config"
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/format"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
@@ -57,5 +59,21 @@ func btrfsScreens(cfg config.Config) ([]ui.Screen, bool) {
 	defer cancel()
 	fss, _ := r.Filesystems(ctx) // the views report a read that fails
 	settings := &cfg             // shared by the views, updated when the Config view saves
-	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now}), len(fss) > 0
+	o := btrfsview.Options{Settings: settings, Now: time.Now}
+	if st, ok := btrfsStatus(cfg); ok {
+		o.Status = st
+	}
+	return btrfsview.Views(r, o), len(fss) > 0
+}
+
+// btrfsStatus reads scrub and balance status with the btrfs command, if
+// fstui found it where it trusts tools to be.
+func btrfsStatus(cfg config.Config) (btrfs.StatusReader, bool) {
+	tools, err := execute.Resolve(execute.Btrfs)
+	if err != nil {
+		return btrfs.StatusReader{}, false
+	}
+	run := execute.NewRunner(tools)
+	run.ReadTimeout = cfg.Limits.ReadTimeout
+	return btrfs.StatusReader{Run: run, Root: os.Geteuid() == 0, Loc: time.Local}, true
 }

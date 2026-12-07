@@ -43,10 +43,12 @@ type ScrubStatus struct {
 	Corrected, Uncorrectable, Unverified uint64
 }
 
-// Errors is what btrfs-progs counts as errors found (print_scrub_summary):
-// read, csum, verify and super errors, or any corrected or uncorrectable.
+// Errors is the errors the scrub found: read, csum, verify and super
+// errors, as btrfs-progs counts them (print_scrub_summary). Those it
+// corrected and could not correct are among them; should the counters
+// disagree, the larger count is taken.
 func (s ScrubStatus) Errors() uint64 {
-	return s.ReadErrors + s.CsumErrors + s.VerifyErrors + s.SuperErrors + s.Corrected + s.Uncorrectable
+	return max(s.ReadErrors+s.CsumErrors+s.VerifyErrors+s.SuperErrors, s.Corrected+s.Uncorrectable)
 }
 
 // scrubTime is %c in the C locale, as btrfs-progs prints the start.

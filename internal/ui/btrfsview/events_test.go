@@ -59,7 +59,7 @@ func TestEventsAndDashboard(t *testing.T) {
 		t.Errorf("%q", evs.Status().Figure)
 	}
 	uitest.Golden(t, ansi.Strip(dash.Render(display(), 120, 24)))
-	if v := Views(src, o); v[0].Name() != "Dashboard" || v[6].Name() != "Events" {
-		t.Errorf("%s, %s", v[0].Name(), v[6].Name())
+	if v := Views(src, o); v[0].Name() != "Dashboard" || v[7].Name() != "Events" {
+		t.Errorf("%s, %s", v[0].Name(), v[7].Name())
 	}
 }

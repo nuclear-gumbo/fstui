@@ -1,0 +1,5 @@
+  FILESYSTEM        LAST SCRUB   STARTED              TOOK          ERRORS  BALANCE                                     
+> fstuitest_capra…  finished     2026-12-01 03:00    1h35m         2 fixed  none                                        
+  fstuitest_capsi…  needs root                                              none                                        
+  fstuitest_capde…  running      2026-12-07 11:00    1h00m               0  paused: 3 of about 5 chunks, 40% left       
+  fstuitest_capra…  running      2026-12-07 11:00    1h00m               0  none                                        

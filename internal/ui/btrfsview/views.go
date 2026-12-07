@@ -84,7 +84,8 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 				size, fmt.Sprint(len(f.Devices)), running, mounted,
 			}
 		},
-		below: problemLines,
+		below:  problemLines,
+		target: func(r fsRow) ui.Target { return filesystemTarget(r.f) },
 	}, read, o)
 }
 
@@ -388,5 +389,8 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 // Views are the Btrfs views in view-bar order, the dashboard first.
 func Views(src Source, o Options) []ui.Screen {
 	fss, evs := newFilesystems(src, o), newEvents(src, o)
-	return []ui.Screen{NewDashboard(fss, evs), fss, NewSubvolumes(src, o), NewSnapshots(src, o), NewDevices(src, o), NewSpace(src, o), evs}
+	return []ui.Screen{
+		NewDashboard(fss, evs), fss, NewSubvolumes(src, o), NewSnapshots(src, o), NewDevices(src, o), NewSpace(src, o),
+		NewMaintenance(src, o.Status, o), evs,
+	}
 }

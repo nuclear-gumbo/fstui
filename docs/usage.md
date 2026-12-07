@@ -82,6 +82,7 @@ The Btrfs views read the kernel's own records, not the text of the `btrfs` comma
 - **2 Subvolumes** and **3 Snapshots**: by path, with when each was made and whether it is read-only, and what each snapshot was taken of. Root sees them all; another user sees those below directories it may open, and the view says so.
 - **4 Devices**: each device's node, size, what is allocated on it, its state and its error counters.
 - **5 Space**: what is allocated and used by type and profile, the global reserve, and the space not yet allocated.
+- **6 Maintenance**: each filesystem's last scrub (finished, running, aborted or interrupted, when it started, how long it took, the errors it found and fixed) and the balance running or paused, with its progress. Read with `btrfs scrub status` and `btrfs balance status`, which need root.
 - **7 Events**: what changed while fstui ran, newest first: a device missing or back, error counts rising, a degraded mount, a balance or device replace starting and ending, a filesystem mounted or gone. Btrfs keeps no event log a program can read, so fstui compares one read with the next (`refresh.btrfs`); `events.retention` changes are kept.
 
 ## Without root

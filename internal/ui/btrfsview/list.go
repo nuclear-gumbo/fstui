@@ -35,6 +35,9 @@ type Source interface {
 type Options struct {
 	Settings *config.Config // shared with the other views, updated on save
 	Now      func() time.Time
+	// Status reads scrub and balance status for the Maintenance view;
+	// nil where the btrfs command cannot be run.
+	Status StatusSource
 }
 
 // The view numbers, as the view bar shows them (design: 0 Dashboard,
@@ -74,6 +77,8 @@ type list[T any] struct {
 	cells                    func(d ui.Display, r T) []string
 	// below draws lines under the list (the filesystems' problems).
 	below func(d ui.Display, rows []T, width int) []string
+	// target is what the change menu acts on for a row; nil offers none.
+	target func(r T) ui.Target
 
 	poll   view.Poller[[]T]
 	cursor view.Cursor
@@ -216,6 +221,22 @@ func cell(c column, w int, s string) string {
 		return view.Lpad(s, w)
 	}
 	return view.Pad(s, w)
+}
+
+// Selection implements ui.Selector: the row under the cursor.
+func (l *list[T]) Selection() (ui.Target, bool) {
+	if l.target == nil || len(l.poll.Data) == 0 {
+		return ui.Target{}, false
+	}
+	return l.target(l.poll.Data[l.cursor.I]), true
+}
+
+// Backend names Btrfs in a ui.Target.
+const Backend = "btrfs"
+
+// filesystemTarget is a filesystem, by UUID, for the change menu.
+func filesystemTarget(f btrfs.Filesystem) ui.Target {
+	return ui.Target{Backend: Backend, Kind: "filesystem", Names: []string{f.UUID}}
 }
 
 // Status implements ui.Screen.

@@ -3,6 +3,7 @@
 package btrfsview
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -94,5 +95,38 @@ func TestListCursor(t *testing.T) {
 	lines := strings.Split(ansi.Strip(s.Render(display(), 100, 10)), "\n")
 	if !strings.HasPrefix(lines[2], ">") {
 		t.Errorf("%q", lines)
+	}
+}
+
+// statusFake answers as btrfs scrub status and balance status would.
+type statusFake struct{}
+
+func (statusFake) Scrub(_ context.Context, mount string) (btrfs.ScrubStatus, error) {
+	switch mount {
+	case "/mnt/raid1":
+		return btrfs.ScrubStatus{State: btrfs.ScrubFinished, Started: time.Date(2026, 12, 1, 3, 0, 0, 0, time.Local), Duration: 95 * time.Minute, CsumErrors: 2, Corrected: 2}, nil
+	case "/mnt/single":
+		return btrfs.ScrubStatus{}, btrfs.ErrNeedsRoot
+	}
+	return btrfs.ScrubStatus{State: btrfs.ScrubRunning, Started: time.Date(2026, 12, 7, 11, 0, 0, 0, time.Local), Duration: time.Hour}, nil
+}
+
+func (statusFake) Balance(_ context.Context, mount string) (btrfs.BalanceStatus, error) {
+	if mount == "/mnt/degraded" {
+		return btrfs.BalanceStatus{Paused: true, Done: 3, Total: 5, Considered: 3, Left: 40}, nil
+	}
+	return btrfs.BalanceStatus{}, nil
+}
+
+func TestMaintenanceGolden(t *testing.T) {
+	s := NewMaintenance(machine(t), statusFake{}, Options{Now: time.Now})
+	load(t, s)
+	uitest.Golden(t, ansi.Strip(s.Render(display(), 120, 8)))
+	sel, isSel := s.(ui.Selector)
+	if !isSel {
+		t.Fatal("not a selector")
+	}
+	if tg, ok := sel.Selection(); !ok || tg.Backend != Backend || tg.Kind != "filesystem" || len(tg.Names) != 1 {
+		t.Errorf("%+v", tg)
 	}
 }
