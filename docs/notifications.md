@@ -101,7 +101,7 @@ notifications:
       resolved: false
 ```
 
-Without `alerts:`, fstui sends what it sent before alerts existed: `pool-unhealthy`, `data-errors`, `capacity`, `fragmentation`, `scrub-overdue` and `checkpoint-held` at the [thresholds](configuration.md#thresholds), `version-mismatch`, `kernel-events` at `events_min`, and the five Btrfs templates (`btrfs-low-unallocated` at `thresholds.btrfs_unallocated`). Once the file lists alerts, only those are sent. The Alerts tab shows the defaults ticked and writes them out with your first change.
+Without `alerts:`, fstui sends what it sent before alerts existed: `pool-unhealthy`, `data-errors`, `capacity`, `fragmentation`, `scrub-overdue` and `checkpoint-held` at the [thresholds](configuration.md#thresholds), `version-mismatch`, `kernel-events` at `events_min`, and the seven Btrfs templates (`btrfs-low-unallocated` at `thresholds.btrfs_unallocated`). Once the file lists alerts, only those are sent. The Alerts tab shows the defaults ticked and writes them out with your first change.
 
 The built-in templates:
 
@@ -125,6 +125,8 @@ The built-in templates:
 | `btrfs-low-unallocated` | over 50 GiB, less than 1 GiB per device plus two is unallocated, upstream's room for new metadata | warning |
 | `btrfs-raid56-metadata` | Btrfs metadata is RAID5 or RAID6 | error |
 | `btrfs-unfinished-conversion` | a Btrfs filesystem has two profiles for the same data, and no balance runs | warning |
+| `btrfs-scrub-errors` | the last scrub of a Btrfs filesystem found errors, fixed or not (read as root) | warning |
+| `btrfs-scrub-overdue` | the last scrub of a Btrfs filesystem finished more than 35 days ago, at `thresholds.scrub_overdue_days` (read as root) | warning |
 
 The measures a template can compare, and how its `value` is written:
 
@@ -139,7 +141,8 @@ The measures a template can compare, and how its `value` is written:
 | `checkpoint_age` | a duration: `24h` |
 | `read_wait`, `write_wait` | milliseconds, averaged over one second of `zpool iostat`, read only when an alert uses them |
 | `events` | `info`, `notice`, `warn` or `error`, with `>=` |
-| `btrfs_missing`, `btrfs_device_errors`, `btrfs_profiles` | a count |
+| `btrfs_missing`, `btrfs_device_errors`, `btrfs_profiles`, `btrfs_scrub_errors` | a count |
+| `btrfs_scrub_age` | days |
 | `btrfs_parity_metadata` | 1 or 0 |
 | `btrfs_metadata_room` | a size: the unallocated space per device plus two, measured on Btrfs filesystems over 50 GiB |
 

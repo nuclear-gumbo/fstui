@@ -53,6 +53,8 @@ var Metrics = []Metric{
 	{"btrfs_device_errors", "count", "Btrfs device errors", "write, read, flush, corruption and generation errors counted on a Btrfs filesystem's devices", "3", " (device 2: 3 read errors)"},
 	{"btrfs_metadata_room", "bytes", "room for new metadata", "a Btrfs filesystem's unallocated space per device plus two, measured over 50 GiB; upstream asks for 1G", "800M", ""},
 	{"btrfs_parity_metadata", "count", "RAID5 or RAID6 metadata", "whether a Btrfs filesystem's metadata is RAID5 or RAID6", "1", ""},
+	{"btrfs_scrub_errors", "count", "errors the last Btrfs scrub found", "errors the last finished scrub of a Btrfs filesystem found, fixed or not; read as root", "2", ", 1 it could not fix"},
+	{"btrfs_scrub_age", "days", "time since the last Btrfs scrub", "days since the last scrub of a Btrfs filesystem finished; read as root", "40", ""},
 	{"btrfs_profiles", "count", "unfinished conversion", "types of a Btrfs filesystem with two profiles, a conversion that did not finish", "1", ""},
 	{"events", "events", "kernel events", "kernel events at or above a severity: info, notice, warn or error", "error", "tank: checksum error (sda); ereport.fs.zfs.checksum"},
 }
@@ -182,6 +184,14 @@ var BuiltinTemplates = []Template{
 		Text: "{name} has two profiles for the same data: a conversion did not finish", ResolvedText: "{name} has one profile for each type of data again",
 	},
 	{
+		Name: "btrfs-scrub-errors", About: "The last scrub of a Btrfs filesystem found damaged blocks. Those with a good copy elsewhere (RAID1, DUP) were repaired; the others are lost, and the files holding them read with errors. A disk that keeps causing them is failing.", Category: "Btrfs", Desc: "A scrub found errors", Metric: "btrfs_scrub_errors", Op: ">", Value: "0", Severity: "warning",
+		Text: "the last scrub of {name} found {value} errors{detail}", ResolvedText: "the last scrub of {name} found no errors",
+	},
+	{
+		Name: "btrfs-scrub-overdue", About: "A scrub reads every block to find and repair damage while a good copy still exists. Monthly is usual, as btrfsmaintenance does. Only scrubs fstui can read are counted: it needs root.", Category: "Btrfs", Desc: "A scrub is overdue", Metric: "btrfs_scrub_age", Op: ">", Value: "35", Severity: "warning",
+		Text: "{name} was last scrubbed {value} ago (overdue after {threshold})", ResolvedText: "{name} has been scrubbed",
+	},
+	{
 		Name: "kernel-events", About: "ZFS reports events as they happen, such as a checksum error on a disk or an I/O error. This sends those of the chosen severity or worse.", Category: "System", Desc: "The kernel reports events", Metric: "events", Op: ">=", Value: "error", Severity: "warning",
 		Text: "{detail}",
 	},
@@ -242,6 +252,8 @@ func (c Config) ActiveAlerts() []Alert {
 		{Template: "btrfs-low-unallocated", Value: strconv.Itoa(max(th.BtrfsUnallocated, 1)) + "G"},
 		{Template: "btrfs-raid56-metadata"},
 		{Template: "btrfs-unfinished-conversion"},
+		{Template: "btrfs-scrub-errors"},
+		{Template: "btrfs-scrub-overdue", Value: strconv.Itoa(th.ScrubOverdueDays)},
 	}
 }
 

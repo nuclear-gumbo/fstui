@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
+
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
@@ -63,5 +66,19 @@ func TestIntegrationSysfs(t *testing.T) {
 	}
 	if f.Devices[0].Errors.Total() != 0 {
 		t.Errorf("errors on the healthy device: %+v", f.Devices[0])
+	}
+	// What fstui check reads of that scrub, through btrfs scrub status.
+	tools, err := execute.Resolve(execute.Btrfs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := btrfs.StatusReader{Run: execute.NewRunner(tools), Root: true, Loc: time.Local}.Scrub(t.Context(), fs.Mount)
+	if err != nil || st.State != btrfs.ScrubFinished || st.Errors() == 0 || st.Uncorrectable != 0 || st.Started.IsZero() {
+		t.Fatalf("%+v, %v", st, err)
+	}
+	m := btrfs.Measure(f)
+	btrfs.AddScrub(&m, st, time.Now())
+	if m.Numbers[btrfs.MetricScrubErrors] == 0 || m.Details[btrfs.MetricScrubErrors] != ", all fixed" || m.Numbers[btrfs.MetricScrubAge] > 1 {
+		t.Errorf("%+v", m)
 	}
 }

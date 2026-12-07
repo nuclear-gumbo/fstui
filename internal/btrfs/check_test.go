@@ -4,6 +4,7 @@ package btrfs
 
 import (
 	"testing"
+	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 )
@@ -42,5 +43,21 @@ func TestMeasureSpaceAndErrors(t *testing.T) {
 	if m.Subject != "data" || m.Numbers[MetricMetadataRoom] != float64(1<<30) || m.Numbers[MetricDeviceErrors] != 3 ||
 		m.Details[MetricDeviceErrors] != " (device 2: 3 read errors)" {
 		t.Errorf("%+v", m)
+	}
+}
+
+// The last scrub: errors found, days since it finished; nothing from a
+// scrub that did not finish.
+func TestAddScrub(t *testing.T) {
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	m := Measure(Filesystem{UUID: "u"})
+	AddScrub(&m, ScrubStatus{State: ScrubFinished, Started: now.Add(-50 * time.Hour), Duration: 2 * time.Hour, CsumErrors: 3, Corrected: 2, Uncorrectable: 1}, now)
+	if m.Numbers[MetricScrubErrors] != 3 || m.Numbers[MetricScrubAge] != 2 || m.Details[MetricScrubErrors] != ", 1 it could not fix" {
+		t.Errorf("%+v", m)
+	}
+	n := Measure(Filesystem{UUID: "u"})
+	AddScrub(&n, ScrubStatus{State: ScrubAborted, Started: now}, now)
+	if _, ok := n.Numbers[MetricScrubAge]; ok {
+		t.Errorf("%+v", n)
 	}
 }

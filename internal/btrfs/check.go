@@ -22,16 +22,26 @@ const (
 	MetricMetadataRoom   = "btrfs_metadata_room"
 	MetricParityMetadata = "btrfs_parity_metadata" // 1 when metadata or system is RAID5 or RAID6
 	MetricProfiles       = "btrfs_profiles"        // types with two profiles, out of a balance
+	// MetricScrubErrors and MetricScrubAge come from the last scrub
+	// (btrfs scrub status, root only): the errors it found, and the days
+	// since it finished; neither without a finished scrub to read.
+	MetricScrubErrors = "btrfs_scrub_errors"
+	MetricScrubAge    = "btrfs_scrub_age"
 )
 
 // CheckSource is fstui check on the Btrfs filesystems Reader reads.
 type CheckSource struct {
 	Reader *Reader
+	// Scrubs reads the last scrub of each; nil leaves the scrub
+	// measures out.
+	Scrubs interface {
+		Scrub(ctx context.Context, mount string) (ScrubStatus, error)
+	}
 }
 
 // Measures implements check.Source: one measure a filesystem, named by
 // its label (or UUID).
-func (s CheckSource) Measures(ctx context.Context, _ time.Time, _ map[string]bool) ([]problem.Measure, error) {
+func (s CheckSource) Measures(ctx context.Context, now time.Time, _ map[string]bool) ([]problem.Measure, error) {
 	fss, err := s.Reader.Filesystems(ctx)
 	if err != nil {
 		return nil, err
@@ -39,8 +49,29 @@ func (s CheckSource) Measures(ctx context.Context, _ time.Time, _ map[string]boo
 	out := make([]problem.Measure, len(fss))
 	for i, f := range fss {
 		out[i] = Measure(f)
+		if s.Scrubs != nil && len(f.Mounts) > 0 {
+			if st, err := s.Scrubs.Scrub(ctx, f.Mounts[0].Point.Raw()); err == nil {
+				AddScrub(&out[i], st, now)
+			}
+		}
 	}
 	return out, nil
+}
+
+// AddScrub adds what the last scrub found, and how long ago it
+// finished, once one has finished; a scrub cancelled or interrupted
+// says nothing of the one before.
+func AddScrub(m *problem.Measure, st ScrubStatus, now time.Time) {
+	if st.State != ScrubFinished || st.Started.IsZero() {
+		return
+	}
+	m.Numbers[MetricScrubErrors] = float64(st.Errors())
+	if st.Uncorrectable > 0 {
+		m.Details[MetricScrubErrors] = fmt.Sprintf(", %d it could not fix", st.Uncorrectable)
+	} else if st.Errors() > 0 {
+		m.Details[MetricScrubErrors] = ", all fixed"
+	}
+	m.Numbers[MetricScrubAge] = max(now.Sub(st.Started.Add(st.Duration)).Hours()/24, 0)
 }
 
 // Events implements check.Source: Btrfs has no event stream; what

@@ -721,6 +721,8 @@
                   "btrfs_device_errors",
                   "btrfs_metadata_room",
                   "btrfs_parity_metadata",
+                  "btrfs_scrub_errors",
+                  "btrfs_scrub_age",
                   "btrfs_profiles",
                   "events"
                 ]

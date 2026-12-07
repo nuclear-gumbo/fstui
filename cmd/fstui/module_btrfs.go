@@ -45,7 +45,11 @@ func btrfsCheckSource() check.Source {
 	if !r.Supported() {
 		return nil
 	}
-	return btrfs.CheckSource{Reader: r}
+	src := btrfs.CheckSource{Reader: r}
+	if st, _, ok := btrfsStatus(config.Default()); ok && st.Root {
+		src.Scrubs = st
+	}
+	return src
 }
 
 // btrfsScreens are the Btrfs views of this machine, whether it has a

@@ -35,7 +35,7 @@ func TestNotificationsTable(t *testing.T) {
 	n := notificationsTab(t, nil)
 	out := ansi.Strip(n.Render(asciiDisplay(false), 100, 30))
 	for _, want := range []string{
-		"Getting Notified", "[x] Where to send: 3 channels", "[x] What to send: 13 alerts on", "fstui cannot read this system's schedules", "ZED is not running.",
+		"Getting Notified", "[x] Where to send: 3 channels", "[x] What to send: 15 alerts on", "fstui cannot read this system's schedules", "ZED is not running.",
 		"phone  ntfy     ntfy.example.org/zfs", "set", "chat   slack    slack webhook", "missing", "hook   webhook  hooks.example.org", "not needed",
 	} {
 		if !strings.Contains(out, want) {
