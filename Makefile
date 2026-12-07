@@ -95,6 +95,7 @@ test-variants:
 # user, then run the binary as root with scripts/integration.sh.
 integration-build:
 	$(GO) test -c -tags fstui_integration -o bin/integration.test ./internal/zfs
+	$(GO) test -c -tags fstui_integration -o bin/integration-btrfs.test ./internal/btrfs
 
 # Destroys leftover fstuitest_ pools and their backing files. Must run as root.
 test-clean:

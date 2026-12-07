@@ -143,6 +143,40 @@ func (fs *FS) Write(rel string, n int) {
 // Sync commits the filesystem.
 func (fs *FS) Sync() { fs.must("btrfs", "filesystem", "sync", fs.Mount) }
 
+// CorruptData overwrites most of device i's image with random bytes,
+// leaving its first 100 MiB (the superblock at 64 KiB and its copy at 64
+// MiB) alone, so that the filesystem still mounts and the other copies of
+// a RAID1 can repair what scrub finds. It writes through the backing
+// file, as damage on the disk would appear.
+func (fs *FS) CorruptData(i int) {
+	fs.t.Helper()
+	if err := Guard(fs.Devices[i]); err != nil {
+		fs.t.Fatal(err)
+	}
+	f, err := os.OpenFile(fs.Images[i], os.O_WRONLY, 0)
+	if err != nil {
+		fs.t.Fatal(err)
+	}
+	defer f.Close() //nolint:errcheck // synced below
+	junk := make([]byte, 1<<20)
+	for off := int64(100 << 20); off < imageSize; off += int64(len(junk)) {
+		_, _ = rand.Read(junk)
+		if _, err := f.WriteAt(junk, off); err != nil {
+			fs.t.Fatal(err)
+		}
+	}
+	if err := f.Sync(); err != nil {
+		fs.t.Fatal(err)
+	}
+}
+
+// Scrub scrubs in the foreground and returns how it ended: scrub -B exits
+// non-zero when it found errors, which a test may want.
+func (fs *FS) Scrub() error {
+	_, err := run("btrfs", "scrub", "start", "-B", fs.Mount)
+	return err
+}
+
 // UUID is the filesystem's UUID, as /sys/fs/btrfs names it.
 func (fs *FS) UUID() string {
 	return strings.TrimSpace(string(fs.must("blkid", "-o", "value", "-s", "UUID", fs.Devices[0])))
