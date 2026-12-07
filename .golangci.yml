@@ -39,6 +39,8 @@ linters:
             - "!**/internal/execute/*.go"
             # Test-only pool harness; see its package comment.
             - "!**/internal/testpool/*.go"
+            # Test-only Btrfs harness, likewise.
+            - "!**/internal/testbtrfs/*.go"
           deny:
             - pkg: os/exec
               desc: only internal/execute may start processes
@@ -65,6 +67,8 @@ linters:
           deny:
             - pkg: github.com/nuclear-gumbo/fstui/internal/testpool
               desc: only tests may use the pool harness
+            - pkg: github.com/nuclear-gumbo/fstui/internal/testbtrfs
+              desc: only tests may use the Btrfs harness
     forbidigo:
       analyze-types: true
       forbid:
