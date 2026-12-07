@@ -31,7 +31,6 @@ const (
 
 const (
 	rootTreeObjectID  = 1                     // BTRFS_ROOT_TREE_OBJECTID
-	fsTreeObjectID    = 5                     // the top-level subvolume
 	firstFreeObjectID = 256                   // BTRFS_FIRST_FREE_OBJECTID
 	lastFreeObjectID  = ^uint64(0) - 255      // BTRFS_LAST_FREE_OBJECTID (-256)
 	rootItemKey       = 132                   // BTRFS_ROOT_ITEM_KEY

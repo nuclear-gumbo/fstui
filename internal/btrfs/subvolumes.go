@@ -39,6 +39,9 @@ var ErrPartial = errors.New("some subvolumes are in directories you cannot open"
 
 // rootItemSize is struct btrfs_root_item (btrfs_tree.h, packed); an item
 // written by an old kernel ends at legacyRootItemSize, before the UUIDs.
+// fsTreeObjectID is the top-level subvolume (BTRFS_FS_TREE_OBJECTID).
+const fsTreeObjectID = 5
+
 const (
 	rootItemSize       = 439
 	legacyRootItemSize = 239
