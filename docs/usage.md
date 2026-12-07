@@ -77,10 +77,10 @@ Which one fstui opens on is `ui.storage` in [configuration.md](configuration.md#
 
 The Btrfs views read the kernel's own records, not the text of the `btrfs` command, and every user may see them:
 
-- **1 Filesystems**: each mounted filesystem, its state, profiles, space and mount points, with what is wrong listed below: a device missing, a degraded mount, device errors, RAID5 or RAID6 for metadata or data, or a profile conversion that did not finish.
+- **1 Filesystems**: each mounted filesystem, its state, profiles, space and mount points, with what is wrong listed below: a device missing, a degraded mount, device errors, RAID5 or RAID6 for metadata or data, a profile conversion that did not finish, or too little unallocated space for new metadata (upstream's rule: on a filesystem over 50 GiB, 1 GiB times the devices plus two; `thresholds.btrfs_unallocated`).
 - **2 Subvolumes** and **3 Snapshots**: by path, with when each was made and whether it is read-only, and what each snapshot was taken of. Root sees them all; another user sees those below directories it may open, and the view says so.
-- **4 Devices**: each device's state and error counters.
-- **5 Space**: what is allocated and used by type and profile, and the global reserve.
+- **4 Devices**: each device's node, size, what is allocated on it, its state and its error counters.
+- **5 Space**: what is allocated and used by type and profile, the global reserve, and the space not yet allocated.
 
 ## Without root
 

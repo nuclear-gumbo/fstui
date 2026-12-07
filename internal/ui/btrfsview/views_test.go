@@ -3,6 +3,7 @@
 package btrfsview
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -29,6 +30,13 @@ func display() ui.Display {
 // metadata, and subvolumes on the first.
 func machine(t *testing.T) *btrfs.Reader {
 	r := btrfstest.Reader(t, "raid1", "degraded", "raid5meta", "single")
+	r.Devices = func(mount string, ids []uint64) (map[uint64]btrfs.DevInfo, error) {
+		out := map[uint64]btrfs.DevInfo{}
+		for _, id := range ids {
+			out[id] = btrfs.DevInfo{Size: 1 << 30, Allocated: 100 << 20, Path: fmt.Sprintf("/dev/loop%d%s", id, mount[5:])}
+		}
+		return out, nil
+	}
 	r.List = func(mount, _ string) ([]btrfs.Subvolume, error) {
 		if mount != "/mnt/raid1" {
 			return nil, nil

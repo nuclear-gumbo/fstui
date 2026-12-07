@@ -15,6 +15,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/format"
 	"github.com/nuclear-gumbo/fstui/internal/problem"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 )
@@ -31,11 +32,13 @@ type fsRow struct {
 // NewFilesystems is the Filesystems view: each mounted filesystem, its
 // state, profiles, space and mounts, and what is wrong below.
 func NewFilesystems(src Source, o Options) ui.Screen {
+	settings := settingsOr(o.Settings)
 	read := func(ctx context.Context) ([]fsRow, error) {
 		fss, err := src.Filesystems(ctx)
+		ho := HealthOptions(*settings)
 		rows := make([]fsRow, len(fss))
 		for i, f := range fss {
-			rows[i] = fsRow{f: f, problems: btrfs.Health(f)}
+			rows[i] = fsRow{f: f, problems: btrfs.Health(f, ho)}
 		}
 		return rows, err
 	}
@@ -45,10 +48,10 @@ func NewFilesystems(src Source, o Options) ui.Screen {
 		columns: []column{
 			{title: "LABEL", width: 16},
 			{title: "STATE", width: len("DEGRADED")},
-			{title: "DATA", width: len("raid1c4")},
-			{title: "METADATA", width: len("METADATA")},
+			{title: "PROFILES", width: len("raid1c3/raid1c4")},
 			{title: "USED", width: sizeWidth, right: true},
 			{title: "ALLOCATED", width: sizeWidth, right: true},
+			{title: "SIZE", width: sizeWidth, right: true},
 			{title: "DEVICES", width: len("DEVICES"), right: true},
 			{title: "RUNNING", width: len("balance paused")},
 			{title: "MOUNTED AT", path: true},
@@ -68,15 +71,24 @@ func NewFilesystems(src Source, o Options) ui.Screen {
 					mounted += fmt.Sprintf(" (+%d)", len(f.Mounts)-1)
 				}
 			}
+			size := "?"
+			if n, ok := f.Size(); ok {
+				size = format.Size(n, d.Exact)
+			}
 			return []string{
-				f.Name(), d.Palette.Style(tok).Render(word), profiles(sp.Data), profiles(sp.Metadata),
+				f.Name(), d.Palette.Style(tok).Render(word), profiles(sp.Data) + "/" + profiles(sp.Metadata),
 				format.Size(sp.Data.Used+sp.Metadata.Used+sp.System.Used, d.Exact),
 				format.Size(sp.Data.Total+sp.Metadata.Total+sp.System.Total, d.Exact),
-				fmt.Sprint(len(f.Devices)), running, mounted,
+				size, fmt.Sprint(len(f.Devices)), running, mounted,
 			}
 		},
 		below: problemLines,
 	}, read, o)
+}
+
+// HealthOptions are the thresholds of btrfs.Health from the settings.
+func HealthOptions(c config.Config) btrfs.HealthOptions {
+	return btrfs.HealthOptions{UnallocatedPerDevice: uint64(max(c.Thresholds.BtrfsUnallocated, 0)) << 30}
 }
 
 // state is the filesystem's state word: DEGRADED with a device missing,
@@ -149,9 +161,12 @@ func NewDevices(src Source, o Options) ui.Screen {
 		name: "Devices", noun: "device", nouns: "devices", number: devicesView, interval: refreshFS,
 		empty: "No Btrfs filesystem is mounted.",
 		columns: []column{
-			{title: "FILESYSTEM"},
+			{title: "FILESYSTEM", width: 16},
 			{title: "ID", width: 4, right: true},
+			{title: "DEVICE", path: true},
 			{title: "STATE", width: len("replacing")},
+			{title: "SIZE", width: sizeWidth, right: true},
+			{title: "ALLOCATED", width: sizeWidth, right: true},
 			{title: "WRITE", width: n, right: true},
 			{title: "READ", width: n, right: true},
 			{title: "FLUSH", width: n, right: true},
@@ -179,8 +194,13 @@ func NewDevices(src Source, o Options) ui.Screen {
 				return "0"
 			}
 			e := dev.Errors
+			node, size, alloc := "?", "?", "?"
+			if dev.HasInfo {
+				node = cmp.Or(termtext.New(dev.Info.Path).Display(), "-")
+				size, alloc = format.Size(dev.Info.Size, d.Exact), format.Size(dev.Info.Allocated, d.Exact)
+			}
 			return []string{
-				r.fs, fmt.Sprint(dev.ID), d.Palette.Style(tok).Render(word),
+				r.fs, fmt.Sprint(dev.ID), node, d.Palette.Style(tok).Render(word), size, alloc,
 				count(e.Write), count(e.Read), count(e.Flush), count(e.Corruption), count(e.Generation),
 			}
 		},
@@ -192,6 +212,7 @@ func NewDevices(src Source, o Options) ui.Screen {
 type spaceRow struct {
 	fs, kind, profile string
 	total, used       uint64
+	free              bool // unallocated: no use to show
 }
 
 // NewSpace is the Space view: by filesystem, type and profile, what is
@@ -210,6 +231,9 @@ func NewSpace(src Source, o Options) ui.Screen {
 				}
 			}
 			rows = append(rows, spaceRow{fs: f.Name(), kind: "reserve", profile: "-", total: f.Space.GlobalReserve, used: f.Space.GlobalReserveUsed})
+			if free, ok := f.Unallocated(); ok {
+				rows = append(rows, spaceRow{fs: f.Name(), kind: "unallocated", profile: "-", total: free, free: true})
+			}
 		}
 		return rows, err
 	}
@@ -218,13 +242,16 @@ func NewSpace(src Source, o Options) ui.Screen {
 		empty: "No Btrfs filesystem is mounted.",
 		columns: []column{
 			{title: "FILESYSTEM"},
-			{title: "TYPE", width: len("metadata")},
+			{title: "TYPE", width: len("unallocated")},
 			{title: "PROFILE", width: len("raid1c4")},
 			{title: "ALLOCATED", width: sizeWidth, right: true},
 			{title: "USED", width: sizeWidth, right: true},
 			{title: "USE", width: len("100%"), right: true},
 		},
 		cells: func(d ui.Display, r spaceRow) []string {
+			if r.free {
+				return []string{r.fs, r.kind, r.profile, format.Size(r.total, d.Exact), "-", "-"}
+			}
 			pct := "-"
 			if r.total > 0 {
 				pct = fmt.Sprintf("%d%%", r.used*100/r.total)

@@ -950,6 +950,13 @@
     "thresholds": {
       "additionalProperties": false,
       "properties": {
+        "btrfs_unallocated": {
+          "default": 1,
+          "description": "On a Btrfs filesystem over 50 GiB, warn when less space is unallocated than this many GiB times its devices plus two, upstream's room for new metadata; 0 is off.",
+          "maximum": 1024,
+          "minimum": 0,
+          "type": "integer"
+        },
         "capacity_error": {
           "default": 90,
           "description": "Capacity shown as FULL from this percentage.",

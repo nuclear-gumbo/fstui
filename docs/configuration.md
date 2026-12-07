@@ -114,6 +114,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `thresholds.capacity_error` | `90` | 1 to 100 | Capacity shown as FULL from this percentage |
 | `thresholds.fragmentation_warn` | `50` | 1 to 100 | Warn about free-space fragmentation from this percentage |
 | `thresholds.scrub_overdue_days` | `35` | 1 to 3650 | Warn when the last scrub is older than this many days |
+| `thresholds.btrfs_unallocated` | `1` | 0 to 1024 | On a Btrfs filesystem over 50 GiB, warn when less space is unallocated than this many GiB times its devices plus two, upstream's room for new metadata; 0 is off |
 | `thresholds.checkpoint_age` | `24h` | 1h to 8760h | Warn about a checkpoint held longer than this |
 
 #### `refresh:`

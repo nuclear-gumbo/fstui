@@ -6,26 +6,63 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nuclear-gumbo/fstui/internal/format"
 	"github.com/nuclear-gumbo/fstui/internal/problem"
 )
 
 // Health is what is wrong with f, by upstream's own guidance
 // (btrfs-progs Documentation: Status, RAID56; btrfs-filesystem(8)): a
 // device missing or a degraded mount, RAID5 or RAID6 for metadata,
-// device error counters above zero, RAID5 or RAID6 for data, and two
-// profiles for one type of data (a conversion that did not finish).
-func Health(f Filesystem) []problem.Problem {
-	h := health{f: f, name: f.Name()}
+// device error counters above zero, RAID5 or RAID6 for data, two
+// profiles for one type of data (a conversion that did not finish), and
+// too little unallocated space for new metadata.
+func Health(f Filesystem, o HealthOptions) []problem.Problem {
+	h := health{f: f, name: f.Name(), o: o}
 	h.devices()
 	h.profiles()
+	h.space()
 	return h.out
+}
+
+// HealthOptions are the thresholds of Health.
+type HealthOptions struct {
+	// UnallocatedPerDevice is upstream's room for new metadata block
+	// groups on a filesystem over 50 GiB: this much (1 GiB) times the
+	// devices plus two (btrfs-balance(8), Adding new device). 0 is off.
+	UnallocatedPerDevice uint64
+}
+
+// largeFilesystem is the size from which upstream's rule applies.
+const largeFilesystem = 50 << 30
+
+// UnallocatedWanted is the unallocated space upstream asks f to keep,
+// and whether the rule applies (a size known, over 50 GiB, a threshold).
+func (o HealthOptions) UnallocatedWanted(f Filesystem) (uint64, bool) {
+	size, ok := f.Size()
+	if !ok || size <= largeFilesystem || o.UnallocatedPerDevice == 0 {
+		return 0, false
+	}
+	return o.UnallocatedPerDevice * uint64(len(f.Devices)+2), true
 }
 
 // health collects one filesystem's problems.
 type health struct {
 	f    Filesystem
 	name string
+	o    HealthOptions
 	out  []problem.Problem
+}
+
+// space: less unallocated space than new metadata may need.
+func (h *health) space() {
+	want, ok := h.o.UnallocatedWanted(h.f)
+	free, known := h.f.Unallocated()
+	if !ok || !known || free >= want {
+		return
+	}
+	h.add("btrfs_unallocated", "low", problem.Warning, false,
+		fmt.Sprintf("%s unallocated, below %s: new metadata may not fit; a balance with usage filters frees some",
+			format.Size(free, false), format.Size(want, false)))
 }
 
 func (h *health) add(kind, state string, sev problem.Severity, advisory bool, text string) {

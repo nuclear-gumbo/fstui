@@ -20,7 +20,7 @@ var Sections = []Section{
 		[]string{"theme", "units", "ascii", "mouse", "natural_scrolling", "ui."},
 	},
 	{
-		"Warnings", "Capacity, fragmentation, scrub and checkpoint warnings",
+		"Warnings", "Capacity, fragmentation, scrub, checkpoint and Btrfs space warnings",
 		[]string{"thresholds.", "expert"},
 	},
 	{"Refresh", "How often each view reads ZFS or Btrfs again", []string{"refresh."}},
@@ -82,6 +82,7 @@ var labels = map[string]string{
 	"thresholds.fragmentation_warn": "Fragmentation Warning At (%)",
 	"thresholds.scrub_overdue_days": "Scrub Overdue After (days)",
 	"thresholds.checkpoint_age":     "Checkpoint Held Too Long After",
+	"thresholds.btrfs_unallocated":  "Btrfs Unallocated Space per Device (GiB)",
 	"expert":                        "Hide Advisory Warnings",
 
 	"refresh.pools":            "Pools (seconds)",

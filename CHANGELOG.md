@@ -11,6 +11,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - With ZFS and Btrfs both present, `Z` and `B` switch between their views. `ui.storage` or `--storage` chooses the one shown first.
 - Without the ZFS tools, fstui shows Btrfs alone and says why ZFS is missing.
 - `refresh.btrfs` and `refresh.btrfs_subvolumes` set how often the Btrfs views read.
+- Btrfs device sizes and unallocated space, for every user. Over 50 GiB, a filesystem with less unallocated space than upstream advises is a warning (`thresholds.btrfs_unallocated`).
 - A build tag `fstui_nobtrfs` leaves out Btrfs.
 
 ## [0.10.0] - 2026-12-06

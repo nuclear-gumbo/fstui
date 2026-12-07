@@ -1,9 +1,9 @@
-  FILESYSTEM                                               ID  STATE        WRITE     READ    FLUSH  CORRUPT  GENERATION
-> fstuitest_capraid1                                        1  ok               0        0        0        0           0
-  fstuitest_capraid1                                        2  ok               0        0        0        0           0
-  fstuitest_capsingle                                       1  ok               0        0        0        0           0
-  fstuitest_capdegraded                                     1  ok               0        0        0        0           0
-  fstuitest_capdegraded                                     2  missing          0        0        0        0           0
-  fstuitest_capraid5meta                                    1  ok               0        0        0        0           0
-  fstuitest_capraid5meta                                    2  ok               0        0        0        0           0
-  fstuitest_capraid5meta                                    3  ok               0        0        0        0           0
+  FILESYSTEM          ID  DEVICE       STATE            SIZE   ALLOCATED    WRITE     READ    FLUSH  CORRUPT  GENERATION
+> fstuitest_capra…     1  …loop1raid1  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capra…     2  …loop2raid1  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capsi…     1  …oop1single  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capde…     1  …p1degraded  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capde…     2  …p2degraded  missing       1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capra…     1  …1raid5meta  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capra…     2  …2raid5meta  ok            1.0 GiB     100 MiB        0        0        0        0           0
+  fstuitest_capra…     3  …3raid5meta  ok            1.0 GiB     100 MiB        0        0        0        0           0

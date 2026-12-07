@@ -136,7 +136,7 @@ type userRow struct {
 // lines around it.
 func jsonLine(b []byte) []byte {
 	for _, l := range bytes.Split(b, []byte("\n")) {
-		if bytes.HasPrefix(l, []byte("[")) || bytes.Equal(l, []byte("null")) {
+		if bytes.HasPrefix(l, []byte("[")) || bytes.HasPrefix(l, []byte("{")) || bytes.Equal(l, []byte("null")) {
 			return l
 		}
 	}

@@ -55,6 +55,44 @@ type Device struct {
 	Errors        ErrorCounters
 	HasErrors     bool   // the kernel has error_stats (5.14)
 	ScrubSpeedMax uint64 // bytes a second, 0 none
+	// Info is the size and node from the device itself, when it could
+	// be read (a mount to ask through; sysfs does not have them).
+	Info    DevInfo
+	HasInfo bool
+}
+
+// DevInfo is what BTRFS_IOC_DEV_INFO says of a device: its size in the
+// filesystem, the bytes allocated on it, and its node ("/dev/sda2"; ""
+// when it is missing).
+type DevInfo struct {
+	Size, Allocated uint64
+	Path            string
+}
+
+// Unallocated is the space on the devices not yet allocated to any
+// block group, from the devices' own sizes; false when a device's size
+// is not known.
+func (f Filesystem) Unallocated() (uint64, bool) {
+	var n uint64
+	for _, d := range f.Devices {
+		if !d.HasInfo {
+			return 0, false
+		}
+		n += d.Info.Size - min(d.Info.Allocated, d.Info.Size)
+	}
+	return n, len(f.Devices) > 0
+}
+
+// Size is the devices' total size; false when one is not known.
+func (f Filesystem) Size() (uint64, bool) {
+	var n uint64
+	for _, d := range f.Devices {
+		if !d.HasInfo {
+			return 0, false
+		}
+		n += d.Info.Size
+	}
+	return n, len(f.Devices) > 0
 }
 
 // ErrorCounters are a device's error counters.

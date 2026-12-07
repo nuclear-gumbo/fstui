@@ -23,6 +23,7 @@ import (
 // the architectures this file builds for.
 const (
 	iocTreeSearchV2     = 3<<30 | 112<<16 | 0x94<<8 | 17  // _IOWR, btrfs_ioctl_search_args_v2
+	iocDevInfo          = 3<<30 | 4096<<16 | 0x94<<8 | 30 // _IOWR, btrfs_ioctl_dev_info_args
 	iocInoLookup        = 3<<30 | 4096<<16 | 0x94<<8 | 18 // _IOWR, btrfs_ioctl_ino_lookup_args
 	iocGetSubvolInfo    = 2<<30 | 504<<16 | 0x94<<8 | 60  // _IOR, btrfs_ioctl_get_subvol_info_args
 	iocGetSubvolRootref = 3<<30 | 4096<<16 | 0x94<<8 | 61 // _IOWR, btrfs_ioctl_get_subvol_rootref_args
@@ -381,4 +382,32 @@ func subvolInfo(fd int) (Subvolume, error) {
 		CreatedGen: ne.Uint64(buf[352:]),
 		Created:    timespec(ne.Uint64(buf[392:]), ne.Uint32(buf[400:])),
 	}, nil
+}
+
+// DeviceInfo reads the size, allocated bytes and node of each device ids
+// names, of the filesystem mounted at mount (BTRFS_IOC_DEV_INFO, which
+// asks for no privilege: any user who can open the mount). Layout of
+// struct btrfs_ioctl_dev_info_args (4096 bytes): devid 0, uuid 8,
+// bytes_used 24, total_bytes 32, fsid 40, path 3072 (1024 bytes).
+func DeviceInfo(mount string, ids []uint64) (map[uint64]DevInfo, error) {
+	f, err := os.Open(mount) //nolint:gosec // a mount point from /proc/self/mountinfo
+	if err != nil {
+		return nil, fmt.Errorf("opening %s: %w", mount, err)
+	}
+	defer f.Close() //nolint:errcheck // read only
+	out := make(map[uint64]DevInfo, len(ids))
+	buf := make([]byte, 4096)
+	for _, id := range ids {
+		clear(buf)
+		ne.PutUint64(buf[0:], id)
+		err := ioctl(int(f.Fd()), iocDevInfo, buf)
+		if errors.Is(err, unix.ENODEV) {
+			continue // removed since sysfs was read
+		}
+		if err != nil {
+			return nil, fmt.Errorf("reading device %d: %w", id, err)
+		}
+		out[id] = DevInfo{Allocated: ne.Uint64(buf[24:]), Size: ne.Uint64(buf[32:]), Path: string(cString(buf[3072:]))}
+	}
+	return out, nil
 }

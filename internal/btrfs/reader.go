@@ -25,6 +25,9 @@ type Reader struct {
 	// List lists a mounted filesystem's subvolumes (ListSubvolumes);
 	// nil where they cannot be read.
 	List func(mount, subvol string) ([]Subvolume, error)
+	// Devices reads devices' sizes through a mount (DeviceInfo); nil
+	// where they cannot be read.
+	Devices func(mount string, ids []uint64) (map[uint64]DevInfo, error)
 }
 
 // NewReader reads this machine's filesystems.
@@ -34,6 +37,7 @@ func NewReader() *Reader {
 		Mountinfo: func() ([]byte, error) { return os.ReadFile("/proc/self/mountinfo") },
 		Resolve:   filepath.EvalSymlinks,
 		List:      ListSubvolumes,
+		Devices:   DeviceInfo,
 	}
 }
 
@@ -59,7 +63,32 @@ func (r *Reader) Filesystems(context.Context) ([]Filesystem, error) {
 		return nil, err
 	}
 	AttachMounts(fss, mounts, r.Resolve)
+	for i := range fss {
+		r.addDeviceInfo(&fss[i])
+	}
 	return fss, nil
+}
+
+// addDeviceInfo adds the devices' sizes, read through one of f's
+// mounts. Without them, f lacks "device sizes" (Missing): space that
+// depends on them is unknown, not guessed.
+func (r *Reader) addDeviceInfo(f *Filesystem) {
+	if r.Devices == nil || len(f.Mounts) == 0 {
+		f.Missing = append(f.Missing, "device sizes")
+		return
+	}
+	ids := make([]uint64, len(f.Devices))
+	for i, d := range f.Devices {
+		ids[i] = d.ID
+	}
+	info, err := r.Devices(f.Mounts[0].Point.Raw(), ids)
+	if err != nil {
+		f.Missing = append(f.Missing, "device sizes")
+		return
+	}
+	for i, d := range f.Devices {
+		f.Devices[i].Info, f.Devices[i].HasInfo = info[d.ID]
+	}
 }
 
 // ErrNotMounted is returned for subvolumes of a filesystem fstui sees no

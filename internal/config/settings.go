@@ -48,6 +48,7 @@ var registry = []Spec{
 	intSpec("thresholds.capacity_error", "Capacity shown as FULL from this percentage", 1, percentMax, func(c *Config) *int { return &c.Thresholds.CapacityError }),
 	intSpec("thresholds.fragmentation_warn", "Warn about free-space fragmentation from this percentage", 1, percentMax, func(c *Config) *int { return &c.Thresholds.FragmentationWarn }),
 	intSpec("thresholds.scrub_overdue_days", "Warn when the last scrub is older than this many days", 1, scrubDaysMax, func(c *Config) *int { return &c.Thresholds.ScrubOverdueDays }),
+	intSpec("thresholds.btrfs_unallocated", "On a Btrfs filesystem over 50 GiB, warn when less space is unallocated than this many GiB times its devices plus two, upstream's room for new metadata; 0 is off", 0, 1024, func(c *Config) *int { return &c.Thresholds.BtrfsUnallocated }),
 	durationSpec("thresholds.checkpoint_age", "Warn about a checkpoint held longer than this", time.Hour, 365*day, func(c *Config) *time.Duration { return &c.Thresholds.CheckpointAge }),
 
 	secondsSpec("refresh.pools", "Seconds between pool reads", refreshPoolsMin, func(c *Config) *time.Duration { return &c.Refresh.Pools }),

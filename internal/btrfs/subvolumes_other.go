@@ -6,6 +6,11 @@ package btrfs
 
 import "errors"
 
+// DeviceInfo needs Linux's Btrfs ioctls in their generic encoding.
+func DeviceInfo(string, []uint64) (map[uint64]DevInfo, error) {
+	return nil, errors.New("reading Btrfs devices is not supported on this system")
+}
+
 // ListSubvolumes needs Linux's Btrfs ioctls in their generic encoding.
 func ListSubvolumes(string, string) ([]Subvolume, error) {
 	return nil, errors.New("listing Btrfs subvolumes is not supported on this system")

@@ -79,12 +79,17 @@ type list[T any] struct {
 	cursor view.Cursor
 }
 
-func newList[T any](l *list[T], read func(context.Context) ([]T, error), o Options) *list[T] {
-	settings := o.Settings
-	if settings == nil {
+// settingsOr is s, or the defaults when there is none (tests).
+func settingsOr(s *config.Config) *config.Config {
+	if s == nil {
 		d := config.Default()
-		settings = &d
+		return &d
 	}
+	return s
+}
+
+func newList[T any](l *list[T], read func(context.Context) ([]T, error), o Options) *list[T] {
+	settings := settingsOr(o.Settings)
 	l.poll = view.Poller[[]T]{Read: read, Interval: l.interval(*settings), Now: o.Now, Limits: &settings.Limits}
 	return l
 }

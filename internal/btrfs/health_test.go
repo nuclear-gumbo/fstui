@@ -32,7 +32,7 @@ func TestHealthOnRecordings(t *testing.T) {
 		if err != nil || len(fss) != 1 {
 			t.Fatalf("%s: %v, %d", scenario, err, len(fss))
 		}
-		if got := kinds(Health(fss[0])); !slices.Equal(got, want) {
+		if got := kinds(Health(fss[0], HealthOptions{UnallocatedPerDevice: 1 << 30})); !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", scenario, got, want)
 		}
 	}
@@ -43,7 +43,7 @@ func TestHealthDevicesAndMounts(t *testing.T) {
 		UUID: "u", Devices: []Device{{ID: 1}, {ID: 2, Missing: true, Errors: ErrorCounters{Read: 3, Corruption: 1}}},
 		Mounts: []Mount{{Degraded: true}},
 	}
-	got := Health(f)
+	got := Health(f, HealthOptions{})
 	if k := kinds(got); !slices.Equal(k, []string{"btrfs_degraded/error", "btrfs_device_errors/warning", "btrfs_missing/error"}) {
 		t.Fatalf("%v", k)
 	}
@@ -54,7 +54,34 @@ func TestHealthDevicesAndMounts(t *testing.T) {
 	}
 	// A balance converting profiles has two for a while: not a problem.
 	conv := Filesystem{UUID: "u", Exclusive: "balance", Space: Space{Data: Allocation{Profiles: []ProfileSpace{{Profile: "single"}, {Profile: "raid1"}}}}}
-	if len(Health(conv)) != 0 {
-		t.Errorf("%v", Health(conv))
+	if len(Health(conv, HealthOptions{})) != 0 {
+		t.Errorf("%v", Health(conv, HealthOptions{}))
+	}
+}
+
+// Upstream's rule: over 50 GiB, keep 1 GiB times the devices plus two
+// unallocated. Smaller filesystems, and unknown sizes, are left alone.
+func TestHealthUnallocated(t *testing.T) {
+	dev := func(size, alloc uint64) Device {
+		return Device{ID: 1, HasInfo: true, Info: DevInfo{Size: size, Allocated: alloc}}
+	}
+	o := HealthOptions{UnallocatedPerDevice: 1 << 30}
+	for _, c := range []struct {
+		devs []Device
+		want bool
+	}{
+		{[]Device{dev(100<<30, 98<<30), dev(100<<30, 98<<30)}, false}, // 4 GiB left, 4 wanted
+		{[]Device{dev(100<<30, 99<<30), dev(100<<30, 98<<30)}, true},  // 3 GiB left
+		{[]Device{dev(40<<30, 40<<30)}, false},                        // small
+		{[]Device{{ID: 1}}, false},                                    // size unknown
+	} {
+		got := kinds(Health(Filesystem{UUID: "u", Devices: c.devs}, o))
+		if slices.Contains(got, "btrfs_unallocated/warning") != c.want {
+			t.Errorf("%+v: %v", c.devs, got)
+		}
+	}
+	full := Filesystem{UUID: "u", Devices: []Device{dev(100<<30, 100<<30)}}
+	if len(Health(full, HealthOptions{})) != 0 {
+		t.Error("0 is off")
 	}
 }

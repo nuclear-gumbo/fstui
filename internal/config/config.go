@@ -46,6 +46,9 @@ type Thresholds struct {
 	FragmentationWarn int // percent
 	ScrubOverdueDays  int
 	CheckpointAge     time.Duration // a checkpoint held longer is a problem
+	// BtrfsUnallocated is upstream's room for new metadata, in GiB per
+	// device plus two, on a Btrfs filesystem over 50 GiB; 0 is off.
+	BtrfsUnallocated int
 }
 
 // Refresh holds polling intervals.
@@ -174,6 +177,7 @@ func Default() Config {
 			FragmentationWarn: defaultFragmentationWarn,
 			ScrubOverdueDays:  defaultScrubOverdueDays,
 			CheckpointAge:     24 * time.Hour,
+			BtrfsUnallocated:  1,
 		},
 		Refresh: Refresh{
 			Pools: defaultRefreshPools, Datasets: defaultRefreshDatasets, ARC: defaultRefreshARC,

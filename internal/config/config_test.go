@@ -76,7 +76,7 @@ refresh:
 	if len(ps) != 0 {
 		t.Fatalf("problems: %v", ps)
 	}
-	want := Thresholds{CapacityWarn: 70, CapacityError: 85, FragmentationWarn: 40, ScrubOverdueDays: 14, CheckpointAge: 24 * time.Hour}
+	want := Thresholds{CapacityWarn: 70, CapacityError: 85, FragmentationWarn: 40, ScrubOverdueDays: 14, CheckpointAge: 24 * time.Hour, BtrfsUnallocated: 1}
 	if c.Theme != "nord" || c.Units != Exact || c.ASCII != ASCIIOn || c.Mouse || !c.Expert || c.Thresholds != want {
 		t.Fatalf("config = %+v", c)
 	}
