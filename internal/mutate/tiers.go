@@ -90,6 +90,14 @@ const (
 	ScheduleSet
 	Transfer
 	ReceiveAbort
+	// Btrfs: scrubs and balances of a filesystem.
+	BtrfsScrubStart
+	BtrfsScrubCancel
+	BtrfsScrubResume
+	BtrfsBalanceStart
+	BtrfsBalancePause
+	BtrfsBalanceResume
+	BtrfsBalanceCancel
 	opEnd // not an operation: one past the last
 )
 
@@ -209,6 +217,18 @@ var table = map[Op]row{
 		}
 		return Medium
 	}},
+	// A scrub reads and repairs; it can be cancelled and resumed.
+	BtrfsScrubStart:  {name: "btrfs-scrub-start", base: Low},
+	BtrfsScrubResume: {name: "btrfs-scrub-resume", base: Low},
+	// Cancelling keeps where it stopped for resume, but stops a check
+	// someone may be waiting on.
+	BtrfsScrubCancel: {name: "btrfs-scrub-cancel", base: Medium},
+	// A balance rewrites block groups and slows everything while it
+	// runs; pausing is harmless, resuming and cancelling are not.
+	BtrfsBalanceStart:  {name: "btrfs-balance-start", base: Medium},
+	BtrfsBalancePause:  {name: "btrfs-balance-pause", base: Low},
+	BtrfsBalanceResume: {name: "btrfs-balance-resume", base: Medium},
+	BtrfsBalanceCancel: {name: "btrfs-balance-cancel", base: Medium},
 	PoolAdd: {name: "pool-add", base: Medium, refine: func(p *Plan) Tier {
 		if p.Params["data"] != "" || p.Params["special"] != "" {
 			return High

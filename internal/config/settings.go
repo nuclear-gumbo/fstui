@@ -81,6 +81,10 @@ var registry = []Spec{
 	restart(durationSpec("limits.history_timeout", "Longest zpool history may take", 30*time.Second, 2*time.Hour, func(c *Config) *time.Duration { return &c.Limits.HistoryTimeout })),
 	intSpec("limits.audit_entries", "Audit records the Audit tab reads, newest first", 100, 100000, func(c *Config) *int { return &c.Limits.AuditEntries }),
 
+	choiceSpec("btrfs.scrub_priority", "I/O priority of a Btrfs scrub: idle, or normal (best-effort, level 4, as btrfsmaintenance)", []string{"idle", "normal"}, func(c *Config) *string { return &c.Btrfs.ScrubPriority }),
+	boolSpec("btrfs.scrub_read_only", "A Btrfs scrub checks without repairing", func(c *Config) *bool { return &c.Btrfs.ScrubReadOnly }),
+	stringSpec("btrfs.balance_data_usage", "The usage steps a Btrfs balance offers for data block groups, in percent, smallest first; 0 frees empty ones only", "numbers from 0 to 100 separated by spaces, such as 0 5 10", usageSteps, func(c *Config) *string { return &c.Btrfs.BalanceData }),
+	stringSpec("btrfs.balance_metadata_usage", "The usage steps a Btrfs balance offers for metadata block groups, in percent", "numbers from 0 to 100 separated by spaces, such as 0 5", usageSteps, func(c *Config) *string { return &c.Btrfs.BalanceMetadata }),
 	restart(choiceSpec("ui.start_view", "The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number", Views, func(c *Config) *string { return &c.UI.StartView })),
 	restart(choiceSpec("ui.storage", "Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides", []string{StorageAuto, StorageZFS, StorageBtrfs}, func(c *Config) *string { return &c.UI.Storage })),
 	boolSpec("ui.cursor_blink", "A typing cursor blinks", func(c *Config) *bool { return &c.UI.CursorBlink }),
@@ -137,6 +141,9 @@ var registry = []Spec{
 	floatSpec("tune.poor_ratio", "An expensive compression earning less than this ratio is worth a look", 1, 10, func(c *Config) *float64 { return &c.Tune.PoorRatio }),
 	floatSpec("tune.incompressible", "Files saving less than this ratio do not compress", 1, 10, func(c *Config) *float64 { return &c.Tune.Incompressible }),
 }
+
+// usageSteps are balance usage steps: up to ten percentages.
+var usageSteps = regexp.MustCompile(`^(100|[1-9]?[0-9])( (100|[1-9]?[0-9])){0,9}$`)
 
 // restart marks a setting as read only when fstui starts.
 func restart(s Spec) Spec {

@@ -88,6 +88,16 @@ type Limits struct {
 	AuditEntries   int           // audit records the Audit tab reads
 }
 
+// Btrfs holds how fstui scrubs and balances Btrfs filesystems, as
+// btrfsmaintenance does by default.
+type Btrfs struct {
+	ScrubPriority string // idle, or normal (best-effort, level 4)
+	ScrubReadOnly bool   // check without repairing
+	// BalanceData and BalanceMetadata are the usage steps a balance
+	// offers, in percent: "0 5 10" (0 frees empty block groups only).
+	BalanceData, BalanceMetadata string
+}
+
 // UI holds settings of the interface itself.
 type UI struct {
 	StartView string // the view fstui opens on; --dashboard overrides
@@ -121,6 +131,7 @@ type Config struct {
 	UI               UI
 	Tune             Tune
 	Schedules        Schedules
+	Btrfs            Btrfs
 	// Hosts are the other machines fstui can read over SSH; Remote is
 	// how it connects to them.
 	Hosts  []Host
@@ -194,6 +205,7 @@ func Default() Config {
 		Tune:          defaultTune(),
 		Schedules:     defaultSchedules(),
 		Remote:        defaultRemote(),
+		Btrfs:         Btrfs{ScrubPriority: "idle", BalanceData: "0 5 10", BalanceMetadata: "0 5"},
 		Events:        Events{Retention: defaultRetention},
 		Notifications: defaultNotifications(),
 		Dashboard:     defaultDashboard(),

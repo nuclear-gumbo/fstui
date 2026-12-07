@@ -32,6 +32,7 @@ var Sections = []Section{
 	{"Schedules", "When scheduled checks, scrubs and trims run", []string{"schedules."}},
 	{"Tune", "How long the Tune tab measures, and its margins", []string{"tune."}},
 	{"Remote Hosts", "How fstui connects to other hosts over SSH", []string{"remote."}},
+	{"Btrfs", "How Btrfs filesystems are scrubbed and balanced", []string{"btrfs."}},
 }
 
 // PlaceIn is where a setting comes within its section: the index of the
@@ -62,20 +63,24 @@ func SectionOf(path string) int {
 // labels are what the Config view calls each setting: a name a person
 // would use, with its unit. The path is shown beside the selected one.
 var labels = map[string]string{
-	"theme":                  "Colour Theme",
-	"units":                  "Size Units",
-	"ascii":                  "Plain Characters Only",
-	"mouse":                  "Mouse",
-	"natural_scrolling":      "Natural Scrolling",
-	"ui.start_view":          "Open on View",
-	"ui.storage":             "Open on ZFS or Btrfs",
-	"ui.cursor_blink":        "Blinking Cursor",
-	"ui.split_from":          "Side-by-Side Detail from Width",
-	"ui.text_width":          "Text Wraps at Width",
-	"remote.connect_timeout": "Connect Timeout",
-	"remote.alive_interval":  "Check a Quiet Connection Every",
-	"remote.persist":         "Keep an Unused Connection For",
-	"remote.identity_file":   "Key File",
+	"theme":                        "Colour Theme",
+	"units":                        "Size Units",
+	"ascii":                        "Plain Characters Only",
+	"mouse":                        "Mouse",
+	"natural_scrolling":            "Natural Scrolling",
+	"ui.start_view":                "Open on View",
+	"ui.storage":                   "Open on ZFS or Btrfs",
+	"btrfs.scrub_priority":         "Scrub Priority",
+	"btrfs.scrub_read_only":        "Scrub Without Repairing",
+	"btrfs.balance_data_usage":     "Balance Steps for Data (%)",
+	"btrfs.balance_metadata_usage": "Balance Steps for Metadata (%)",
+	"ui.cursor_blink":              "Blinking Cursor",
+	"ui.split_from":                "Side-by-Side Detail from Width",
+	"ui.text_width":                "Text Wraps at Width",
+	"remote.connect_timeout":       "Connect Timeout",
+	"remote.alive_interval":        "Check a Quiet Connection Every",
+	"remote.persist":               "Keep an Unused Connection For",
+	"remote.identity_file":         "Key File",
 
 	"thresholds.capacity_warn":      "Capacity Warning At (%)",
 	"thresholds.capacity_error":     "Capacity Full At (%)",

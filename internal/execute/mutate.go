@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
@@ -262,7 +263,7 @@ func (m *Mutator) step(mode Mode, a Argv, stdin []byte) (Result, error) {
 // command is what runs a: the tool itself, or ssh running it on the
 // remote host.
 func (m *Mutator) command(a Argv) (Argv, error) {
-	if m.remote != nil && a.Detached {
+	if m.remote != nil && (a.Detached || a.Background) {
 		return Argv{}, fmt.Errorf("%s: a command that keeps running in the background runs only on this machine", a.Tool)
 	}
 	if m.remote != nil {
@@ -307,9 +308,12 @@ func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
 	start := time.Now()
 	var res Result
 	var err error
-	if run.Detached {
+	switch {
+	case run.Background:
+		res, err = runBackground(cmd, BackgroundGrace)
+	case run.Detached:
 		res, err = runDetached(cmd)
-	} else {
+	default:
 		stdout := &limitedBuffer{max: maxMutateOutput}
 		stderr := &limitedBuffer{max: maxMutateOutput}
 		cmd.Stdout, cmd.Stderr = stdout, stderr
@@ -354,4 +358,31 @@ func runDetached(cmd *exec.Cmd) (Result, error) {
 	out := make([]byte, maxMutateOutput)
 	n, _ := f.ReadAt(out, 0)                                     // short or empty output reads as what there is
 	return Result{Stderr: termtext.New(string(out[:n]))}, runErr //nolint:wrapcheck // the caller reads its *exec.ExitError
+}
+
+// runBackground starts cmd in its own session with its output in a new
+// file (Argv.Background) and waits grace for it to fail; still running
+// then, it is left to finish, reaped when it does.
+func runBackground(cmd *exec.Cmd, grace time.Duration) (Result, error) {
+	f, err := os.CreateTemp("", "fstui-step-*")
+	if err != nil {
+		return Result{ExitCode: -1}, fmt.Errorf("a file for the output: %w", err)
+	}
+	defer os.Remove(f.Name()) //nolint:errcheck // a private temporary file; nothing to do if it stays
+	defer f.Close()           //nolint:errcheck // read below
+	cmd.Stdout, cmd.Stderr = f, f
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return Result{ExitCode: -1}, fmt.Errorf("starting %s: %w", cmd.Path, err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	var runErr error
+	select {
+	case runErr = <-done:
+	case <-time.After(grace):
+	}
+	out := make([]byte, maxMutateOutput)
+	n, _ := f.ReadAt(out, 0)                                     // short or empty output reads as what there is
+	return Result{Stderr: termtext.New(string(out[:n]))}, runErr // the caller reads its *exec.ExitError
 }

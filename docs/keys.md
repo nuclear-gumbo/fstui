@@ -66,6 +66,19 @@ In the send size window, `c`, `w` and `I` switch compressed, raw and intermediat
 
 `a` opens the changes for the selection. Changes that are not possible now are listed below "Unavailable" with the reason.
 
+### Btrfs filesystem
+
+| Key | Change |
+|---|---|
+| `s` | Scrub |
+| `d` | Scrub One Device |
+| `r` | Resume the Scrub |
+| `c` | Cancel the Scrub |
+| `b` | Balance Nearly Empty Block Groups |
+| `p` | Pause the Balance |
+| `R` | Resume the Balance |
+| `C` | Cancel the Balance |
+
 ### Pool
 
 | Key | Change |

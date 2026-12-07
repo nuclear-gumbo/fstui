@@ -359,7 +359,7 @@ func openBackends(cfg config.Config, choice ui.HostEntry) (opened, string, strin
 	}
 	host, _ := os.Hostname() // empty is shown as empty; nothing depends on it
 	o, err := zfsScreens(cfg)
-	btr, hasBtrfs := btrfsScreens(cfg)
+	btr, hasBtrfs, addBtrfsWrite := btrfsScreens(cfg)
 	switch {
 	case err != nil && btr == nil:
 		return o, host, privilege(), err
@@ -370,6 +370,9 @@ func openBackends(cfg config.Config, choice ui.HostEntry) (opened, string, strin
 		o.hasZFS = len(o.poolNames()) > 0
 	}
 	o.btrfs, o.hasBtrfs = btr, hasBtrfs
+	if addBtrfsWrite != nil {
+		o.write = addBtrfsWrite(o.write)
+	}
 	return o, host, privilege(), nil
 }
 

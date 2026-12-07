@@ -80,8 +80,9 @@ type list[T any] struct {
 	// target is what the change menu acts on for a row; nil offers none.
 	target func(r T) ui.Target
 
-	poll   view.Poller[[]T]
-	cursor view.Cursor
+	poll     view.Poller[[]T]
+	cursor   view.Cursor
+	settings *config.Config // shared by the views; updated when the Config view saves
 }
 
 // settingsOr is s, or the defaults when there is none (tests).
@@ -95,6 +96,7 @@ func settingsOr(s *config.Config) *config.Config {
 
 func newList[T any](l *list[T], read func(context.Context) ([]T, error), o Options) *list[T] {
 	settings := settingsOr(o.Settings)
+	l.settings = settings
 	l.poll = view.Poller[[]T]{Read: read, Interval: l.interval(*settings), Now: o.Now, Limits: &settings.Limits}
 	return l
 }
@@ -128,6 +130,7 @@ func (l *list[T]) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 	}
 	switch msg := msg.(type) {
 	case ui.ConfigMsg:
+		*l.settings = msg.Config
 		l.poll.Interval = l.interval(msg.Config)
 	case ui.ChangedMsg:
 		return l, l.poll.Refresh()

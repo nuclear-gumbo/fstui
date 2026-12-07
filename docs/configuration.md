@@ -169,6 +169,15 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `limits.history_timeout` | `10m` | 30s to 2h | Longest zpool history may take; applies after a restart |
 | `limits.audit_entries` | `2000` | 100 to 100000 | Audit records the Audit tab reads, newest first |
 
+#### `btrfs:`
+
+| Setting | Default | Accepts | Meaning |
+|---|---|---|---|
+| `btrfs.scrub_priority` | `idle` | `idle`, `normal` | I/O priority of a Btrfs scrub: idle, or normal (best-effort, level 4, as btrfsmaintenance) |
+| `btrfs.scrub_read_only` | `false` | `true`, `false` | A Btrfs scrub checks without repairing |
+| `btrfs.balance_data_usage` | `0 5 10` | numbers from 0 to 100 separated by spaces, such as 0 5 10 | The usage steps a Btrfs balance offers for data block groups, in percent, smallest first; 0 frees empty ones only |
+| `btrfs.balance_metadata_usage` | `0 5` | numbers from 0 to 100 separated by spaces, such as 0 5 | The usage steps a Btrfs balance offers for metadata block groups, in percent |
+
 #### `ui:`
 
 | Setting | Default | Accepts | Meaning |

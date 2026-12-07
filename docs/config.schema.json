@@ -14,6 +14,37 @@
         false
       ]
     },
+    "btrfs": {
+      "additionalProperties": false,
+      "properties": {
+        "balance_data_usage": {
+          "default": "0 5 10",
+          "description": "The usage steps a Btrfs balance offers for data block groups, in percent, smallest first; 0 frees empty ones only.",
+          "pattern": "^(100|[1-9]?[0-9])( (100|[1-9]?[0-9])){0,9}$",
+          "type": "string"
+        },
+        "balance_metadata_usage": {
+          "default": "0 5",
+          "description": "The usage steps a Btrfs balance offers for metadata block groups, in percent.",
+          "pattern": "^(100|[1-9]?[0-9])( (100|[1-9]?[0-9])){0,9}$",
+          "type": "string"
+        },
+        "scrub_priority": {
+          "default": "idle",
+          "description": "I/O priority of a Btrfs scrub: idle, or normal (best-effort, level 4, as btrfsmaintenance).",
+          "enum": [
+            "idle",
+            "normal"
+          ]
+        },
+        "scrub_read_only": {
+          "default": false,
+          "description": "A Btrfs scrub checks without repairing.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "charts": {
       "additionalProperties": false,
       "properties": {

@@ -48,32 +48,40 @@ func btrfsCheckSource() check.Source {
 	return btrfs.CheckSource{Reader: r}
 }
 
-// btrfsScreens are the Btrfs views of this machine, and whether it has a
-// filesystem to show; none when the kernel has no Btrfs.
-func btrfsScreens(cfg config.Config) ([]ui.Screen, bool) {
+// btrfsScreens are the Btrfs views of this machine, whether it has a
+// filesystem to show, and what adds its changes to the write module's;
+// none when the kernel has no Btrfs.
+func btrfsScreens(cfg config.Config) ([]ui.Screen, bool, func(writeHooks) writeHooks) {
 	r := btrfs.NewReader()
 	if !r.Supported() {
-		return nil, false
+		return nil, false, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.Limits.ReadTimeout)
 	defer cancel()
 	fss, _ := r.Filesystems(ctx) // the views report a read that fails
 	settings := &cfg             // shared by the views, updated when the Config view saves
 	o := btrfsview.Options{Settings: settings, Now: time.Now}
-	if st, ok := btrfsStatus(cfg); ok {
+	st, tools, ok := btrfsStatus(cfg)
+	if ok {
 		o.Status = st
 	}
-	return btrfsview.Views(r, o), len(fss) > 0
+	addWrite := func(h writeHooks) writeHooks {
+		if !ok {
+			return h // without the btrfs command, no changes
+		}
+		return withBtrfsWrite(h, r, st, tools, settings)
+	}
+	return btrfsview.Views(r, o), len(fss) > 0, addWrite
 }
 
 // btrfsStatus reads scrub and balance status with the btrfs command, if
 // fstui found it where it trusts tools to be.
-func btrfsStatus(cfg config.Config) (btrfs.StatusReader, bool) {
+func btrfsStatus(cfg config.Config) (btrfs.StatusReader, *execute.Tools, bool) {
 	tools, err := execute.Resolve(execute.Btrfs)
 	if err != nil {
-		return btrfs.StatusReader{}, false
+		return btrfs.StatusReader{}, nil, false
 	}
 	run := execute.NewRunner(tools)
 	run.ReadTimeout = cfg.Limits.ReadTimeout
-	return btrfs.StatusReader{Run: run, Root: os.Geteuid() == 0, Loc: time.Local}, true
+	return btrfs.StatusReader{Run: run, Root: os.Geteuid() == 0, Loc: time.Local}, tools, true
 }

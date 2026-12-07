@@ -26,6 +26,7 @@ Select something and press `a`. The menu lists the changes possible now, and bel
 | Device (Pools, `enter`, Topology, `j` `k` to a device) | bring online, take offline, clear its errors; attach a device (a mirror, or one more device in a raidz vdev); replace it; detach it from its mirror; remove it from the pool with its vdev |
 | ARC (5) | set its limits now, or keep them after reboot in `/etc/modprobe.d/zfs.conf` |
 | Schedule (Config, 9, Schedules tab) | a scrub or trim weekly, monthly or off; `fstui check` or `fstui watch` on or off ([configuration.md](configuration.md#schedules)) |
+| Btrfs filesystem (Btrfs Filesystems, 1, or Maintenance, 6) | scrub it, or one device of it; resume or cancel a scrub; balance nearly empty block groups; pause, resume or cancel a balance ([Btrfs](#btrfs)) |
 | Tune tab (Pools, `enter`, Tune) | what the findings point to: a dataset's `recordsize` or `compression=lz4`; `zfs_prefetch_disable` or `zfs_arc_meta_balance` raised until reboot (never lowered); the ARC limits |
 
 [keys.md](keys.md#change-menus) lists the menu letters.
@@ -84,6 +85,15 @@ Send to a Dataset (`s` on a snapshot, or on several marked snapshots of one data
 - **Options.** "Compressed" (`-c`, on by default) sends blocks as they are compressed on disk. "Every snapshot between" (`-I`) also sends the snapshots between the marked ones.
 
 As a user with delegated rights, sending needs `send`, `hold` and `release` on the source, and the target needs `receive` (or `receive:append`), `create` and `mount`.
+
+## Btrfs
+
+Btrfs changes need root, and run on this machine only.
+
+- **Scrub** reads every block and checks it against its checksum, repairing it from a good copy where there is one (`btrfs scrub start`). It runs in the background at idle I/O priority, as btrfsmaintenance does; `btrfs.scrub_priority: normal` uses best-effort, level 4. "Check Only, Repair Nothing" (`-r`) repairs nothing; `btrfs.scrub_read_only` sets its default. Cancel keeps where it stopped, and Resume carries on from there. The Maintenance view (6) shows its progress and what it found.
+- **One device at a time on RAID5 and RAID6.** Upstream asks for scrubs of those one device at a time, so the whole filesystem is not offered; Scrub One Device takes a device ID from the Devices view (4).
+- **Balance** rewrites the block groups at most so full into others, and the space they held goes back to unallocated (`btrfs balance start --bg -dusage=N -musage=M`). Usage 0 only removes empty block groups and moves nothing. The form starts at the smallest step of `btrfs.balance_data_usage` and `btrfs.balance_metadata_usage` (0 5 10 and 0 5, as btrfsmaintenance); run it again with the next step if more is needed. A balance without filters is not offered: it rewrites everything, which a filesystem rarely needs.
+- **Pause, Resume, Cancel.** Pausing and cancelling wait for the block group being moved. A resumed balance runs on in the background after the change ends, and after fstui quits.
 
 ## Running
 

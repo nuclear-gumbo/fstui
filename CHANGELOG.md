@@ -15,7 +15,13 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - `refresh.btrfs` and `refresh.btrfs_subvolumes` set how often the Btrfs views read.
 - Btrfs device sizes and unallocated space, for every user. Over 50 GiB, a filesystem with less unallocated space than upstream advises is a warning (`thresholds.btrfs_unallocated`).
 - `fstui check` and `fstui watch` look at Btrfs too, with five new alerts. They cover a missing device, device errors, little space left to allocate, RAID5 or RAID6 metadata, and an unfinished conversion (`docs/notifications.md`). `{name}` is another way to write `{pool}` in a message.
+- Btrfs changes in write mode: scrub a filesystem or one device, resume or cancel a scrub, and balance nearly empty block groups. A balance can be paused, resumed and cancelled. They need root (`docs/changes.md`, Btrfs).
+- `btrfs.scrub_priority`, `btrfs.scrub_read_only`, `btrfs.balance_data_usage` and `btrfs.balance_metadata_usage` set how scrubs and balances run.
 - A build tag `fstui_nobtrfs` leaves out Btrfs.
+
+### Fixed
+
+- A confirmation window too tall for the terminal broke its frame, and its buttons fell outside it. It scrolls inside its frame now.
 
 ## [0.10.0] - 2026-12-06
 

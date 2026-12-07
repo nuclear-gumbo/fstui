@@ -18,4 +18,6 @@ func registerBtrfs(*registry.Registry) {}
 func btrfsCheckSource() check.Source { return nil }
 
 // btrfsScreens has nothing to open in builds without the Btrfs backend.
-func btrfsScreens(config.Config) ([]ui.Screen, bool) { return nil, false }
+func btrfsScreens(config.Config) ([]ui.Screen, bool, func(writeHooks) writeHooks) {
+	return nil, false, nil
+}
