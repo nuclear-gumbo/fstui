@@ -143,6 +143,40 @@ func (fs *FS) Write(rel string, n int) {
 // Sync commits the filesystem.
 func (fs *FS) Sync() { fs.must("btrfs", "filesystem", "sync", fs.Mount) }
 
+// OpenToAll bind-mounts the filesystem where every user can reach it,
+// for tests of what a user who is not root sees (Dir is root's only),
+// and returns that path. It is unmounted when the test ends.
+func (fs *FS) OpenToAll() string {
+	fs.t.Helper()
+	dir, err := os.MkdirTemp("/run", Prefix)
+	if err != nil {
+		fs.t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o755); err != nil { //nolint:gosec // to be reachable by every user, for this test
+		fs.t.Fatal(err)
+	}
+	fs.must("mount", "--bind", fs.Mount, dir)
+	fs.t.Cleanup(func() {
+		_, _ = run("umount", dir)
+		_ = os.Remove(dir)
+	})
+	return dir
+}
+
+// AsNobody runs this test binary again as the user nobody, with only the
+// environment given, running the tests matched by run; it returns what
+// that run printed. Tests of what a user who is not root sees use it.
+func AsNobody(t testing.TB, run string, env ...string) ([]byte, error) {
+	t.Helper()
+	setpriv, err := lookPath("setpriv")
+	if err != nil {
+		t.Skip("needs setpriv")
+	}
+	cmd := exec.Command(setpriv, "--reuid=65534", "--regid=65534", "--clear-groups", os.Args[0], "-test.run", run) //nolint:gosec,noctx // this test binary
+	cmd.Env = env
+	return cmd.CombinedOutput() //nolint:wrapcheck // the test reports it
+}
+
 // CorruptData overwrites most of device i's image with random bytes,
 // leaving its first 100 MiB (the superblock at 64 KiB and its copy at 64
 // MiB) alone, so that the filesystem still mounts and the other copies of
