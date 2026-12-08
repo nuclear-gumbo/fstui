@@ -193,10 +193,17 @@ func (b *Btrfs) subvolumes(_, mount, _ string) ([]btrfs.Subvolume, error) {
 		path, of string
 		age      time.Duration
 	}
+	date := func(age time.Duration) string { return t.Add(-age).Format("2006-01-02") }
 	var list []sv
 	switch f.label {
 	case "home":
-		list = []sv{{"alice", "", 400 * day}, {"bob", "", 380 * day}, {".snapshots/alice/2026-12-01", "alice", 6 * day}, {".snapshots/alice/2026-12-06", "alice", day}, {".snapshots/bob/2026-12-06", "bob", day}}
+		list = []sv{
+			{"alice", "", 400 * day},
+			{"bob", "", 380 * day},
+			{".snapshots/alice/" + date(6*day), "alice", 6 * day},
+			{".snapshots/alice/" + date(day), "alice", day},
+			{".snapshots/bob/" + date(day), "bob", day},
+		}
 	case "photos":
 		list = []sv{{"2025", "", 340 * day}, {"2026", "", 6 * day}, {"2026-before-import", "2026", 2 * day}}
 	case "bulk":
@@ -204,7 +211,11 @@ func (b *Btrfs) subvolumes(_, mount, _ string) ([]btrfs.Subvolume, error) {
 	case "system":
 		list = []sv{{"@", "", 500 * day}, {"@var", "", 500 * day}, {"@-before-upgrade", "@", 9 * day}}
 	}
-	uuid := func(s string) string { return fmt.Sprintf("00000000-0000-4000-8000-%012x", hash(f.label+"/"+s)) }
+	fsIndex := slices.IndexFunc(btrfsFilesystems, func(x btrfsFS) bool { return x.label == f.label })
+	uuid := func(path string) string {
+		i := slices.IndexFunc(list, func(s sv) bool { return s.path == path })
+		return fmt.Sprintf("00000000-0000-4000-8000-%06x%06x", fsIndex, i)
+	}
 	out := make([]btrfs.Subvolume, len(list))
 	for i, s := range list {
 		out[i] = btrfs.Subvolume{
@@ -215,14 +226,6 @@ func (b *Btrfs) subvolumes(_, mount, _ string) ([]btrfs.Subvolume, error) {
 		}
 	}
 	return out, nil
-}
-
-func hash(s string) uint64 {
-	var h uint64 = 14695981039346656037
-	for i := range len(s) {
-		h = (h ^ uint64(s[i])) * 1099511628211
-	}
-	return h & (1<<48 - 1)
 }
 
 // devices are 4 TB disks (the system's a 512 GB SSD), a tenth used.
