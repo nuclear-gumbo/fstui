@@ -48,7 +48,7 @@ func byPath(subs []btrfs.Subvolume) map[string]btrfs.Subvolume {
 // flags and snapshot origin; the forged name is one subvolume.
 func TestIntegrationSubvolumesAsRoot(t *testing.T) {
 	fs := subvolumeTree(t)
-	subs, err := btrfs.ListSubvolumes(fs.Mount, "/")
+	subs, err := btrfs.ListSubvolumes(fs.UUID(), fs.Mount, "/")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestIntegrationSubvolumesAsRoot(t *testing.T) {
 func TestIntegrationSubvolumesAsUser(t *testing.T) {
 	fs := subvolumeTree(t)
 	open := fs.OpenToAll()
-	out, err := testbtrfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+open)
+	out, err := testbtrfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+open, "FSTUI_LIST_UUID="+fs.UUID())
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
@@ -90,7 +90,7 @@ func TestIntegrationSubvolumesAsUser(t *testing.T) {
 		subs[i] = r.Sub
 		subs[i].Path, subs[i].Name = termtext.New(r.Path), termtext.New(r.Name)
 	}
-	root, err := btrfs.ListSubvolumes(fs.Mount, "/")
+	root, err := btrfs.ListSubvolumes(fs.UUID(), fs.Mount, "/")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestHelperListAsUser(t *testing.T) {
 	if mount == "" {
 		t.Skip("a helper")
 	}
-	subs, err := btrfs.ListSubvolumes(mount, "/")
+	subs, err := btrfs.ListSubvolumes(os.Getenv("FSTUI_LIST_UUID"), mount, "/")
 	if err != nil && !errors.Is(err, btrfs.ErrPartial) {
 		t.Fatal(err)
 	}

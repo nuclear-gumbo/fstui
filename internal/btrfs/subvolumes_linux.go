@@ -9,7 +9,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 
 	"golang.org/x/sys/unix"
@@ -33,14 +32,15 @@ const (
 )
 
 // ListSubvolumes lists the subvolumes and snapshots of the filesystem
-// mounted at mount (a path from the mount table), the top level left
-// out. subvol is the subvolume mounted there ("/" for the top level).
-// As root every subvolume is read from the tree of tree roots; for
-// another user, those reachable from mount (ErrPartial if some were not).
-func ListSubvolumes(mount, subvol string) ([]Subvolume, error) {
-	f, err := os.Open(mount) //nolint:gosec // a mount point from /proc/self/mountinfo
+// uuid mounted at mount (a path from the mount table), the top level
+// left out. subvol is the subvolume mounted there ("/" for the top
+// level). As root every subvolume is read from the tree of tree roots;
+// for another user, those reachable from mount (ErrPartial if some were
+// not).
+func ListSubvolumes(uuid, mount, subvol string) ([]Subvolume, error) {
+	f, err := openMount(mount, uuid)
 	if err != nil {
-		return nil, fmt.Errorf("opening %s: %w", mount, err)
+		return nil, err
 	}
 	defer f.Close() //nolint:errcheck // read only
 	fd := int(f.Fd())

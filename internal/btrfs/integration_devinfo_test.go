@@ -20,7 +20,7 @@ func TestIntegrationDeviceInfo(t *testing.T) {
 	fs := testbtrfs.New(t, "raid1", 2)
 	fs.Write("f", 32<<20)
 	fs.Sync()
-	root, err := btrfs.DeviceInfo(fs.Mount, []uint64{1, 2, 3})
+	root, err := btrfs.DeviceInfo(fs.UUID(), fs.Mount, []uint64{1, 2, 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestIntegrationDeviceInfo(t *testing.T) {
 			t.Errorf("device %d: %+v", id, d)
 		}
 	}
-	out, err := testbtrfs.AsNobody(t, "^TestHelperDeviceInfoAsUser$", "FSTUI_LIST_MOUNT="+fs.OpenToAll())
+	out, err := testbtrfs.AsNobody(t, "^TestHelperDeviceInfoAsUser$", "FSTUI_LIST_MOUNT="+fs.OpenToAll(), "FSTUI_LIST_UUID="+fs.UUID())
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
@@ -72,10 +72,26 @@ func TestHelperDeviceInfoAsUser(t *testing.T) {
 	if mount == "" {
 		t.Skip("a helper")
 	}
-	info, err := btrfs.DeviceInfo(mount, []uint64{1, 2})
+	info, err := btrfs.DeviceInfo(os.Getenv("FSTUI_LIST_UUID"), mount, []uint64{1, 2})
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ := json.Marshal(info)
 	_, _ = os.Stdout.Write(append([]byte("\n{"), append(b[1:], '\n')...))
+}
+
+// A mount path that leads to another filesystem than the one meant is
+// refused: the owner of a directory on the path could have swapped it.
+func TestIntegrationOtherFilesystemRefused(t *testing.T) {
+	fs := testbtrfs.New(t, "single", 1)
+	other := "00000000-0000-4000-8000-000000000000"
+	if _, err := btrfs.DeviceInfo(other, fs.Mount, []uint64{1}); err == nil || !strings.Contains(err.Error(), "not "+other) {
+		t.Errorf("device info: %v", err)
+	}
+	if _, err := btrfs.ListSubvolumes(other, fs.Mount, "/"); err == nil {
+		t.Error("subvolumes listed through another filesystem's mount")
+	}
+	if _, err := btrfs.DeviceInfo(fs.UUID(), fs.Mount, []uint64{1}); err != nil {
+		t.Errorf("its own: %v", err)
+	}
 }

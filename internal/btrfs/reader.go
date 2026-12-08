@@ -26,10 +26,10 @@ type Reader struct {
 	Resolve func(string) (string, error)
 	// List lists a mounted filesystem's subvolumes (ListSubvolumes);
 	// nil where they cannot be read.
-	List func(mount, subvol string) ([]Subvolume, error)
+	List func(uuid, mount, subvol string) ([]Subvolume, error)
 	// Devices reads devices' sizes through a mount (DeviceInfo); nil
 	// where they cannot be read.
-	Devices func(mount string, ids []uint64) (map[uint64]DevInfo, error)
+	Devices func(uuid, mount string, ids []uint64) (map[uint64]DevInfo, error)
 }
 
 // NewReader reads this machine's filesystems.
@@ -120,7 +120,7 @@ func (r *Reader) addDeviceInfo(f *Filesystem) {
 	for i, d := range f.Devices {
 		ids[i] = d.ID
 	}
-	info, err := r.Devices(f.Mounts[0].Point.Raw(), ids)
+	info, err := r.Devices(f.UUID, f.Mounts[0].Point.Raw(), ids)
 	if err != nil {
 		f.Missing = append(f.Missing, "device sizes")
 		return
@@ -151,5 +151,5 @@ func (r *Reader) Subvolumes(_ context.Context, f Filesystem) ([]Subvolume, error
 	}
 	i := slices.IndexFunc(f.Mounts, func(m Mount) bool { return m.SubvolumeID == fsTreeObjectID })
 	m := f.Mounts[max(i, 0)]
-	return r.List(m.Point.Raw(), m.Subvolume.Raw())
+	return r.List(f.UUID, m.Point.Raw(), m.Subvolume.Raw())
 }

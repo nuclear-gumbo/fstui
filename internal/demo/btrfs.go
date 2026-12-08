@@ -183,7 +183,7 @@ func (b *Btrfs) fsAt(mount string) (btrfsFS, bool) {
 
 // subvolumes are made up: a home per user with a snapshot each, the
 // years of photos, a snapshot of the system before an upgrade.
-func (b *Btrfs) subvolumes(mount, _ string) ([]btrfs.Subvolume, error) {
+func (b *Btrfs) subvolumes(_, mount, _ string) ([]btrfs.Subvolume, error) {
 	f, ok := b.fsAt(mount)
 	if !ok {
 		return nil, btrfs.ErrNotMounted
@@ -227,7 +227,7 @@ func hash(s string) uint64 {
 }
 
 // devices are 4 TB disks (the system's a 512 GB SSD), a tenth used.
-func (b *Btrfs) devices(mount string, ids []uint64) (map[uint64]btrfs.DevInfo, error) {
+func (b *Btrfs) devices(_, mount string, ids []uint64) (map[uint64]btrfs.DevInfo, error) {
 	f, ok := b.fsAt(mount)
 	if !ok {
 		return nil, btrfs.ErrNotMounted
