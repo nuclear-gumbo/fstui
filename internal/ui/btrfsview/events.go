@@ -19,11 +19,6 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
-const (
-	eventsView    = 7
-	dashboardView = 10 // the 0 key
-)
-
 // eventRow is a change and when fstui saw it.
 type eventRow struct {
 	at time.Time

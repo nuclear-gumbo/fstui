@@ -13,8 +13,6 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 )
 
-const maintenanceView = 6
-
 // StatusSource reads scrub and balance status (btrfs.StatusReader).
 type StatusSource interface {
 	Scrub(ctx context.Context, mount string) (btrfs.ScrubStatus, error)

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package btrfsview is the Btrfs views: filesystems, subvolumes,
-// snapshots, devices and space. It knows nothing of ZFS.
+// Package btrfsview is the Btrfs views: the dashboard, filesystems,
+// subvolumes, snapshots, devices, space, maintenance and events. It
+// knows nothing of ZFS.
 package btrfsview
 
 import (
@@ -47,14 +48,17 @@ type Options struct {
 // otherHostNote is what a view that needs the kernel says on another host.
 const otherHostNote = "fstui reads %s through the kernel's own interface, which it reaches only on the machine it runs on. Run fstui on that host to see them."
 
-// The view numbers, as the view bar shows them (design: 0 Dashboard,
-// 1 Filesystems ... 7 Events; 8 and 9 are shared).
+// The view numbers, as the view bar shows them; 8 and 9 are the views
+// every backend shares, and the dashboard is on 0.
 const (
 	filesystemsView = 1
 	subvolumesView  = 2
 	snapshotsView   = 3
 	devicesView     = 4
 	spaceView       = 5
+	maintenanceView = 6
+	eventsView      = 7
+	dashboardView   = 10 // the 0 key
 )
 
 const (
