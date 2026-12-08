@@ -4,6 +4,12 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+fstui now shows Btrfs as well as ZFS. It lists filesystems, subvolumes, snapshots, devices and space, and says what is wrong. In write mode it can scrub and balance. `fstui check` sends alerts for Btrfs too.
+
+ZFS and Btrfs are separate. A machine with only one of them shows only that one. With both, `Z` and `B` switch between them.
+
+Tested on Linux 6.12 and 6.14 with btrfs-progs 6.14, on loop devices, a spare disk and a Debian 13 host over SSH. The ZFS tests ran again on OpenZFS 2.3.9.
+
 ### Added
 
 - Btrfs views: Dashboard, Filesystems, Subvolumes, Snapshots, Devices, Space, Maintenance and Events (`docs/usage.md`, ZFS and Btrfs). They read the kernel's records, so a subvolume's name cannot fake a row. Every user may see them. Another user sees the subvolumes below directories it may open.
@@ -20,6 +26,11 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - On a host shown over ssh, fstui shows its Btrfs filesystems, devices, errors and space, read from its sysfs with `grep`. Subvolumes, scrub status and changes are read on the machine fstui runs on only. A host with Btrfs and no ZFS can be shown, and `fstui check` looks at its Btrfs filesystems too. Tested against a Debian 13 host with Btrfs alone, as root and as another user.
 - The demo has Btrfs too: four recorded filesystems, one degraded and one RAID5, with scrubs and balances that run in write mode.
 - A build tag `fstui_nobtrfs` leaves out Btrfs.
+
+### Changed
+
+- Without `alerts:` in `config.yaml`, the five Btrfs alerts and the two scrub alerts are on by default, as the ZFS ones are. They send nothing on a machine without Btrfs.
+- The Gentoo ebuild has two more USE flags, `zfs` and `btrfs`, both on by default.
 
 ### Fixed
 
