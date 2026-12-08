@@ -63,6 +63,14 @@ type DevInfo struct {
 	Path            string
 }
 
+// Name is the filesystem's label, or its UUID without one.
+func (f Filesystem) Name() string {
+	if l := f.Label.Display(); l != "" {
+		return l
+	}
+	return f.UUID
+}
+
 // Unallocated is the space on the devices not yet allocated to any
 // block group, from the devices' own sizes; false when a device's size
 // is not known.

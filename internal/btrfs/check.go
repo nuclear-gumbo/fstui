@@ -81,12 +81,7 @@ func (CheckSource) Events(context.Context) ([]events.Event, int, error) { return
 // Measure is what fstui check measures of f.
 func Measure(f Filesystem) problem.Measure {
 	m := problem.Measure{Subject: f.Name(), Numbers: map[string]float64{}, Details: map[string]string{}}
-	var missing []string
-	for _, d := range f.Devices {
-		if d.Missing {
-			missing = append(missing, fmt.Sprint(d.ID))
-		}
-	}
+	missing := missingIDs(f)
 	switch {
 	case len(missing) > 0:
 		m.Numbers[MetricMissing] = float64(len(missing))
@@ -97,35 +92,17 @@ func Measure(f Filesystem) problem.Measure {
 	default:
 		m.Numbers[MetricMissing] = 0
 	}
-	var total uint64
-	var parts []string
-	for _, d := range f.Devices {
-		if n := d.Errors.Total(); n > 0 {
-			total += n
-			parts = append(parts, fmt.Sprintf("device %d: %s", d.ID, errorText(d.Errors)))
-		}
-	}
+	total, text := deviceErrors(f)
 	m.Numbers[MetricDeviceErrors] = float64(total)
-	if len(parts) > 0 {
-		m.Details[MetricDeviceErrors] = " (" + strings.Join(parts, "; ") + ")"
+	if total > 0 {
+		m.Details[MetricDeviceErrors] = " (" + text + ")"
 	}
 	if size, ok := f.Size(); ok && size > largeFilesystem {
 		if free, ok := f.Unallocated(); ok {
 			m.Numbers[MetricMetadataRoom] = float64(free / uint64(len(f.Devices)+2))
 		}
 	}
-	m.Numbers[MetricParityMetadata] = 0
-	if parityProfile(f.Space.Metadata) != "" || parityProfile(f.Space.System) != "" {
-		m.Numbers[MetricParityMetadata] = 1
-	}
-	mixed := 0
-	if !strings.HasPrefix(f.Exclusive, "balance") {
-		for _, a := range []Allocation{f.Space.Data, f.Space.Metadata, f.Space.System} {
-			if len(a.Profiles) > 1 {
-				mixed++
-			}
-		}
-	}
-	m.Numbers[MetricProfiles] = float64(mixed)
+	m.Numbers[MetricParityMetadata] = float64(min(len(parityMetadata(f)), 1))
+	m.Numbers[MetricProfiles] = float64(len(mixedProfiles(f)))
 	return m
 }

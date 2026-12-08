@@ -74,44 +74,79 @@ func (h *health) add(kind, state string, sev problem.Severity, advisory bool, te
 
 // devices: missing, a degraded mount, error counters.
 func (h *health) devices() {
-	var missing []string
-	for _, d := range h.f.Devices {
-		if d.Missing {
-			missing = append(missing, fmt.Sprint(d.ID))
-		}
-	}
-	if len(missing) > 0 {
+	if missing := missingIDs(h.f); len(missing) > 0 {
 		h.add("btrfs_missing", strings.Join(missing, ","), problem.Error, false,
 			fmt.Sprintf("device %s missing", strings.Join(missing, ", ")))
 	}
 	if h.f.Degraded() {
 		h.add("btrfs_degraded", "degraded", problem.Error, false, "mounted degraded, a device is missing")
 	}
-	for _, d := range h.f.Devices {
-		if n := d.Errors.Total(); n > 0 {
-			h.add("btrfs_device_errors", fmt.Sprintf("%d:%d", d.ID, n), problem.Warning, false,
-				fmt.Sprintf("device %d has %s", d.ID, errorText(d.Errors)))
+	if total, text := deviceErrors(h.f); total > 0 {
+		h.add("btrfs_device_errors", fmt.Sprint(total), problem.Warning, false, text)
+	}
+}
+
+// missingIDs are the IDs of f's missing devices.
+func missingIDs(f Filesystem) []string {
+	var out []string
+	for _, d := range f.Devices {
+		if d.Missing {
+			out = append(out, fmt.Sprint(d.ID))
 		}
 	}
+	return out
+}
+
+// deviceErrors is the sum of f's error counters, and what they are by
+// device: "device 2 has 3 read errors; device 3 has 1 flush error".
+func deviceErrors(f Filesystem) (uint64, string) {
+	var total uint64
+	var parts []string
+	for _, d := range f.Devices {
+		if n := d.Errors.Total(); n > 0 {
+			total += n
+			parts = append(parts, fmt.Sprintf("device %d has %s", d.ID, errorText(d.Errors)))
+		}
+	}
+	return total, strings.Join(parts, "; ")
+}
+
+// parityMetadata says which of metadata and system are RAID5 or RAID6.
+func parityMetadata(f Filesystem) []string {
+	var out []string
+	for _, t := range []struct {
+		kind string
+		a    Allocation
+	}{{"metadata", f.Space.Metadata}, {"system", f.Space.System}} {
+		if p := parityProfile(t.a); p != "" {
+			out = append(out, t.kind+" is "+strings.ToUpper(p))
+		}
+	}
+	return out
+}
+
+// mixedProfiles says which types have two profiles, a conversion that
+// did not finish; none while a balance runs, which converts.
+func mixedProfiles(f Filesystem) []string {
+	if strings.HasPrefix(f.Exclusive, "balance") {
+		return nil
+	}
+	var out []string
+	for _, t := range []struct {
+		kind string
+		a    Allocation
+	}{{"data", f.Space.Data}, {"metadata", f.Space.Metadata}, {"system", f.Space.System}} {
+		if len(t.a.Profiles) > 1 {
+			out = append(out, t.kind+" is "+profileNames(t.a))
+		}
+	}
+	return out
 }
 
 // profiles: RAID5 or RAID6 where upstream advises against it, and two
 // profiles for one type.
 func (h *health) profiles() {
-	types := []struct {
-		kind string
-		a    Allocation
-	}{{"data", h.f.Space.Data}, {"metadata", h.f.Space.Metadata}, {"system", h.f.Space.System}}
-	var parity, mixed []string
-	for _, t := range types {
-		if p := parityProfile(t.a); p != "" && t.kind != "data" {
-			parity = append(parity, t.kind+" is "+strings.ToUpper(p))
-		}
-		if len(t.a.Profiles) > 1 {
-			mixed = append(mixed, t.kind+" is "+profileNames(t.a))
-		}
-	}
-	if len(parity) > 0 {
+	if parity := parityMetadata(h.f); len(parity) > 0 {
 		h.add("btrfs_parity_metadata", strings.Join(parity, ","), problem.Error, false,
 			strings.Join(parity, " and ")+"; upstream says never to use RAID5 or RAID6 for metadata (raid1 or raid1c3 instead)")
 	}
@@ -119,19 +154,10 @@ func (h *health) profiles() {
 		h.add("btrfs_parity_data", p, problem.Warning, true,
 			fmt.Sprintf("data is %s, which upstream says is not for production use", strings.ToUpper(p)))
 	}
-	// A balance converting has two profiles for a while.
-	if len(mixed) > 0 && !strings.HasPrefix(h.f.Exclusive, "balance") {
+	if mixed := mixedProfiles(h.f); len(mixed) > 0 {
 		h.add("btrfs_profiles", strings.Join(mixed, ","), problem.Warning, false,
 			strings.Join(mixed, " and ")+", a conversion that did not finish (balance with convert to finish it)")
 	}
-}
-
-// Name is the filesystem's label, or its UUID without one.
-func (f Filesystem) Name() string {
-	if l := f.Label.Display(); l != "" {
-		return l
-	}
-	return f.UUID
 }
 
 func parityProfile(a Allocation) string {
@@ -159,11 +185,7 @@ func errorText(e ErrorCounters) string {
 		what string
 	}{{e.Write, "write"}, {e.Read, "read"}, {e.Flush, "flush"}, {e.Corruption, "corruption"}, {e.Generation, "generation"}} {
 		if c.n > 0 {
-			s := "s"
-			if c.n == 1 {
-				s = ""
-			}
-			parts = append(parts, fmt.Sprintf("%d %s error%s", c.n, c.what, s))
+			parts = append(parts, fmt.Sprintf("%d %s %s", c.n, c.what, format.Plural(int(min(c.n, 2)), "error", "errors")))
 		}
 	}
 	return strings.Join(parts, ", ")

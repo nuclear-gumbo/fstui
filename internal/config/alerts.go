@@ -50,7 +50,7 @@ var Metrics = []Metric{
 	{"write_wait", "ms", "write wait", "how long writes wait on average, over one second", "64", ""},
 	{"versions_differ", "count", "version mismatch", "whether the zfs commands and the kernel module are different versions", "1", " (userland 2.3.9, kernel module 2.3.8)"},
 	{"btrfs_missing", "count", "Btrfs devices missing", "devices a Btrfs filesystem is missing; 1 for one mounted degraded", "1", ": device 2 missing"},
-	{"btrfs_device_errors", "count", "Btrfs device errors", "write, read, flush, corruption and generation errors counted on a Btrfs filesystem's devices", "3", " (device 2: 3 read errors)"},
+	{"btrfs_device_errors", "count", "Btrfs device errors", "write, read, flush, corruption and generation errors counted on a Btrfs filesystem's devices", "3", " (device 2 has 3 read errors)"},
 	{"btrfs_metadata_room", "bytes", "room for new metadata", "a Btrfs filesystem's unallocated space per device plus two, measured over 50 GiB; upstream asks for 1G", "800M", ""},
 	{"btrfs_parity_metadata", "count", "RAID5 or RAID6 metadata", "whether a Btrfs filesystem's metadata is RAID5 or RAID6", "1", ""},
 	{"btrfs_scrub_errors", "count", "errors the last Btrfs scrub found", "errors the last finished scrub of a Btrfs filesystem found, fixed or not; read as root", "2", ", 1 it could not fix"},

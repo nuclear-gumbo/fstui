@@ -41,7 +41,7 @@ func TestMeasureSpaceAndErrors(t *testing.T) {
 	f := Filesystem{UUID: "u", Label: termtext.New("data"), Devices: []Device{dev(1, ErrorCounters{}), dev(2, ErrorCounters{Read: 3})}}
 	m := Measure(f)
 	if m.Subject != "data" || m.Numbers[MetricMetadataRoom] != float64(1<<30) || m.Numbers[MetricDeviceErrors] != 3 ||
-		m.Details[MetricDeviceErrors] != " (device 2: 3 read errors)" {
+		m.Details[MetricDeviceErrors] != " (device 2 has 3 read errors)" {
 		t.Errorf("%+v", m)
 	}
 }

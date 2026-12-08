@@ -85,3 +85,15 @@ func TestHealthUnallocated(t *testing.T) {
 		t.Error("0 is off")
 	}
 }
+
+// Errors on several devices are one problem, naming each.
+func TestHealthErrorsOnTwoDevices(t *testing.T) {
+	f := Filesystem{UUID: "u", Devices: []Device{
+		{ID: 1, Writeable: true, Errors: ErrorCounters{Read: 1}},
+		{ID: 2, Writeable: true, Errors: ErrorCounters{Flush: 2, Corruption: 1}},
+	}}
+	got := Health(f, HealthOptions{})
+	if len(got) != 1 || got[0].Text != "u: device 1 has 1 read error; device 2 has 2 flush errors, 1 corruption error" || got[0].State != "4" {
+		t.Errorf("%+v", got)
+	}
+}
