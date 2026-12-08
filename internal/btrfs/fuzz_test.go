@@ -15,6 +15,7 @@ func FuzzParsers(f *testing.F) {
 		_, _ = ParseErrorStats(s)
 		_ = unescape(s)
 		_, _ = ParseScrubStatus(s, nil)
+		_, _ = ReadFilesystems(DumpFS([]byte(s), map[string][]string{"11111111-2222-3333-4444-555555555555": {s, "sda"}}))
 		_, _ = ParseBalanceStatus(s)
 	})
 }

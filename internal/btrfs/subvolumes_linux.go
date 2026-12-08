@@ -302,7 +302,13 @@ func (w *userWalk) child(dirfd int, prefix []byte, r [2]uint64, depth int) error
 		return err
 	}
 	rel := slices.Concat(path, name)
-	child, err := unix.Openat(dirfd, string(rel), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	// The path is opened below dirfd without following any symbolic
+	// link (a directory on it could be swapped for one since the lookup),
+	// and must lead to the subvolume the kernel named.
+	child, err := unix.Openat2(dirfd, string(rel), &unix.OpenHow{
+		Flags:   unix.O_RDONLY | unix.O_DIRECTORY | unix.O_CLOEXEC,
+		Resolve: unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS | unix.RESOLVE_NO_MAGICLINKS,
+	})
 	if err != nil {
 		w.partial = true
 		return nil
@@ -311,6 +317,10 @@ func (w *userWalk) child(dirfd int, prefix []byte, r [2]uint64, depth int) error
 	s, err := subvolInfo(child)
 	if err != nil {
 		return err
+	}
+	if s.ID != r[0] {
+		w.partial = true // moved since the lookup
+		return nil
 	}
 	full := slices.Concat(prefix, slashed(prefix), rel)
 	s.Path, s.Name = termtext.New(string(full)), termtext.New(string(name))
