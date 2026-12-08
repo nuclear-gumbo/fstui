@@ -96,7 +96,7 @@ echo "sys-fs/fstui ~amd64" >> /etc/portage/package.accept_keywords/fstui
 emerge --ask sys-fs/fstui
 ```
 
-The USE flags `remote` and `write`, both on by default, leave out other hosts and changes to storage (below). The ebuild builds from the release's source with its vendored modules and runs the tests with `FEATURES=test`.
+The USE flags `zfs`, `btrfs`, `remote` and `write`, all on by default, leave out ZFS, Btrfs, other hosts and changes to storage (below); at least one of `zfs` and `btrfs` is needed. The ebuild builds from the release's source with its vendored modules and runs the tests with `FEATURES=test`.
 
 ## Without the code that changes storage
 
@@ -112,7 +112,18 @@ This binary only reads: write mode, the change menus, schedule changes, saved pl
 go build -tags fstui_noremote -o fstui ./cmd/fstui
 ```
 
-This binary looks at the machine it runs on only: `--host`, the host list (`H`), the Config view's Hosts tab, Proxmox VE discovery and checks of other hosts are left out, and it never runs `ssh`. Tags combine: `-tags "fstui_nowrite fstui_noremote"`. A Gentoo ebuild maps the USE flags `write` and `remote` to these tags.
+This binary looks at the machine it runs on only: `--host`, the host list (`H`), the Config view's Hosts tab, Proxmox VE discovery and checks of other hosts are left out, and it never runs `ssh`.
+
+## Without ZFS or without Btrfs
+
+```sh
+go build -tags fstui_nobtrfs -o fstui ./cmd/fstui
+go build -tags fstui_nozfs -o fstui ./cmd/fstui
+```
+
+The first binary has no Btrfs views, checks or changes; the second no ZFS ones. Neither contains the other backend's code. A binary with both shows whichever the machine has; with both there, `Z` and `B` switch between them.
+
+Tags combine: `-tags "fstui_nowrite fstui_noremote"`. The Gentoo ebuild maps the USE flags `zfs`, `btrfs`, `write` and `remote` to these tags.
 
 ## Demo container
 

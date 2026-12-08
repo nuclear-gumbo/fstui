@@ -85,9 +85,9 @@ const usageHeader = `Usage: fstui [options]
        fstui check [options]
        fstui watch [options]
 
-A terminal UI for looking at ZFS pools, datasets, snapshots and volumes.
-fstui check looks at every pool once and sends notifications; fstui watch
-does so until stopped, for a service.
+A terminal UI for looking at ZFS pools and Btrfs filesystems.
+fstui check looks at every pool and filesystem once and sends
+notifications; fstui watch does so until stopped, for a service.
 `
 
 // opened is what the compiled-in backends opened: their views, and what
@@ -131,7 +131,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := pflag.NewFlagSet("fstui", pflag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.SortFlags = false
-	showVersion := fs.BoolP("version", "V", false, "print the version, compiled-in modules and OpenZFS versions, then exit")
+	showVersion := fs.BoolP("version", "V", false, "print the version, compiled-in modules and what each found (OpenZFS versions, Btrfs filesystems), then exit")
 	listThemes := fs.Bool("list-themes", false, "list the themes fstui can use, then exit")
 	expert := fs.Bool("expert", false, "hide advisory warnings, never confirmations (also expert: true in config.yaml)")
 	// The deprecated name of --expert, accepted until 0.10.0.

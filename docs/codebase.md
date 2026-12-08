@@ -17,6 +17,9 @@ internal/
     name/             validated pool, dataset and snapshot names
     health/           ZFS pool warnings, and the measures alerts compare
     plan/             ZFS changes as plans
+  btrfs/              the Btrfs backend: sysfs, the mount table, the kernel's ioctls, btrfs status output
+    plan/             Btrfs changes (scrub, balance) as plans
+    btrfstest/        the recorded filesystems, for tests
   mutate/             plans, confirmation tiers, the re-check before running, saved plans
   audit/              the audit log of every change
   check/              fstui check and fstui watch: alerts, what was sent, sending
@@ -32,11 +35,16 @@ internal/
   registry/           which modules a build contains
   ui/                 the root model, shared components, the Config view
     keys/             the keymap
+    view/             what every backend's views share: the poller, the list cursor
     zfsview/          views of ZFS concepts
+    btrfsview/        views of Btrfs concepts
     actions/          the write module's interface: menus, forms, confirmation, Plans and Audit
-  demo/               the demo backend: recorded zfs and zpool output
+    btrfsactions/     the change menu of a Btrfs filesystem
+  demo/               the demo backend: recorded zfs and zpool output, and Btrfs sysfs
   testpool/           test pools on sparse files, for integration tests only
+  testbtrfs/          test Btrfs filesystems on loop devices or the spare disk, for integration tests only
 testdata/zfs/2.3.9/   real command output the parsers and the demo are tested against
+testdata/btrfs/6.14/  Btrfs sysfs and btrfs output recorded on Linux 6.14 (scripts/capture-btrfs.sh)
 testdata/pve/9.2/     a Proxmox VE cluster's files, names and addresses replaced
 ```
 
@@ -50,6 +58,7 @@ Every backend and optional module can be left out (`make check` builds each comb
 |---|---|---|
 | `fstui_nowrite` | everything that changes storage or system files | `*_write.go`, `module_write.go`; the stand-ins are `*_nowrite.go` |
 | `fstui_nozfs` | the ZFS backend | `module_zfs*.go`; `module_nozfs.go` |
+| `fstui_nobtrfs` | the Btrfs backend | `module_btrfs*.go`, `write_btrfs.go`; `module_nobtrfs.go` |
 | `fstui_noremote` | other hosts over SSH (`--host`, `hosts:`) | `module_remote.go`; `module_noremote.go` |
 | `fstui_demo` | the real backend, for the demo backend | `module_demo*.go` |
 
