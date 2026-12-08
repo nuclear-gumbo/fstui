@@ -352,6 +352,7 @@ func NewSubvolumes(src Source, o Options) ui.Screen {
 		below: func(d ui.Display, rows []subRow, _ int) []string {
 			return partialNote(d, slices.ContainsFunc(rows, func(r subRow) bool { return r.partial }))
 		},
+		unavailable: otherHost(o, "subvolumes"),
 	}, read, o)
 }
 
@@ -386,7 +387,16 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 		below: func(d ui.Display, rows []snapRow, _ int) []string {
 			return partialNote(d, slices.ContainsFunc(rows, func(r snapRow) bool { return r.partial }))
 		},
+		unavailable: otherHost(o, "snapshots"),
 	}, read, o)
+}
+
+// otherHost is otherHostNote for what, on another host; "" here.
+func otherHost(o Options, what string) string {
+	if !o.OtherHost {
+		return ""
+	}
+	return fmt.Sprintf(otherHostNote, what)
 }
 
 // Views are the Btrfs views in view-bar order, the dashboard first.

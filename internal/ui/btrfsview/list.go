@@ -38,7 +38,14 @@ type Options struct {
 	// Status reads scrub and balance status for the Maintenance view;
 	// nil where the btrfs command cannot be run.
 	Status StatusSource
+	// OtherHost marks views of a host shown over ssh: what fstui reads
+	// through the kernel's ioctls (subvolumes, scrub and balance) is
+	// said to be read on the machine fstui runs on, not tried.
+	OtherHost bool
 }
+
+// otherHostNote is what a view that needs the kernel says on another host.
+const otherHostNote = "fstui reads %s through the kernel's own interface, which it reaches only on the machine it runs on. Run fstui on that host to see them."
 
 // The view numbers, as the view bar shows them (design: 0 Dashboard,
 // 1 Filesystems ... 7 Events; 8 and 9 are shared).
@@ -79,6 +86,9 @@ type list[T any] struct {
 	below func(d ui.Display, rows []T, width int) []string
 	// target is what the change menu acts on for a row; nil offers none.
 	target func(r T) ui.Target
+	// unavailable, if set, is shown instead of the list, which is not
+	// read at all.
+	unavailable string
 
 	poll     view.Poller[[]T]
 	cursor   view.Cursor
@@ -116,7 +126,12 @@ func (l *list[T]) Keys() []key.Binding {
 func (l *list[T]) Nested() bool { return false }
 
 // Init implements ui.Screen.
-func (l *list[T]) Init() tea.Cmd { return l.poll.Start() }
+func (l *list[T]) Init() tea.Cmd {
+	if l.unavailable != "" {
+		return nil
+	}
+	return l.poll.Start()
+}
 
 // Update implements ui.Screen.
 func (l *list[T]) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
@@ -149,6 +164,8 @@ func (l *list[T]) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 func (l *list[T]) Render(d ui.Display, width, height int) string {
 	muted := d.Palette.Style(theme.Muted)
 	switch {
+	case l.unavailable != "":
+		return strings.Join(wrap(l.unavailable, width), "\n")
 	case l.poll.Loaded.IsZero() && l.poll.LastErr.IsEmpty():
 		return muted.Render("Reading " + l.nouns)
 	case l.poll.Loaded.IsZero():
@@ -244,9 +261,17 @@ func filesystemTarget(f btrfs.Filesystem) ui.Target {
 
 // Status implements ui.Screen.
 func (l *list[T]) Status() ui.Status {
+	if l.unavailable != "" {
+		return ui.Status{Static: true}
+	}
 	st := ui.Status{Refreshed: l.poll.Loaded, LastError: l.poll.LastErr}
 	if !l.poll.Loaded.IsZero() {
 		st.Figure = fmt.Sprintf("%d %s", len(l.poll.Data), format.Plural(len(l.poll.Data), l.noun, l.nouns))
 	}
 	return st
+}
+
+// wrap breaks s into lines of at most width columns, at spaces.
+func wrap(s string, width int) []string {
+	return strings.Split(ansi.Wrap(s, max(width, 10), " "), "\n")
 }

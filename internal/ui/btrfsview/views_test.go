@@ -130,3 +130,16 @@ func TestMaintenanceGolden(t *testing.T) {
 		t.Errorf("%+v", tg)
 	}
 }
+
+// On another host, what needs the kernel says so and reads nothing.
+func TestOtherHost(t *testing.T) {
+	for _, s := range Views(machine(t), Options{Now: time.Now, OtherHost: true}) {
+		out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 100, 10)), "\n", " ")
+		switch s.Name() {
+		case "Subvolumes", "Snapshots", "Maintenance":
+			if s.Init() != nil || !strings.Contains(out, "only on the machine it runs on") || !s.Status().Static {
+				t.Errorf("%s: %q", s.Name(), out)
+			}
+		}
+	}
+}

@@ -93,7 +93,7 @@ func remoteBtrfs(ctx context.Context, rem *execute.Remote, p execute.Probe, cfg 
 	r := btrfs.HostReader(rem.GrepBtrfs, rem.ReadDir, func() ([]byte, error) { return rem.ReadFile("/proc/self/mountinfo") })
 	fss, _ := r.Filesystems(ctx) // the views report a read that fails
 	settings := &cfg
-	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now}), len(fss) > 0
+	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now, OtherHost: true}), len(fss) > 0
 }
 
 // btrfsStatus reads scrub and balance status with the btrfs command, if
