@@ -229,7 +229,16 @@ func inoLookup(fd int, tree, dirid uint64) ([]byte, error) {
 // their own details (GET_SUBVOL_INFO).
 func listUnprivileged(fd int, subvol string) ([]Subvolume, error) {
 	w := &userWalk{}
-	if err := w.walk(fd, []byte(trimSlashes(subvol)), 0); err != nil {
+	prefix := []byte(trimSlashes(subvol))
+	if len(prefix) > 0 { // the subvolume mounted, below the top level
+		s, err := subvolInfo(fd)
+		if err != nil {
+			return nil, err
+		}
+		s.Path = termtext.New(string(prefix))
+		w.out = append(w.out, s)
+	}
+	if err := w.walk(fd, prefix, 0); err != nil {
 		return nil, err
 	}
 	slices.SortFunc(w.out, func(a, b Subvolume) int { return bytes.Compare([]byte(a.Path.Raw()), []byte(b.Path.Raw())) })

@@ -255,6 +255,25 @@ func (fs *FS) OpenToAll() string {
 	return dir
 }
 
+// MountSubvolume mounts the subvolume rel alone where every user can
+// reach it, as OpenToAll does, and returns that path.
+func (fs *FS) MountSubvolume(rel string) string {
+	fs.t.Helper()
+	dir, err := os.MkdirTemp("/run", Prefix)
+	if err != nil {
+		fs.t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o755); err != nil { //nolint:gosec // to be reachable by every user, for this test
+		fs.t.Fatal(err)
+	}
+	fs.must("mount", "-t", "btrfs", "-o", "subvol="+rel, fs.Devices[0], dir)
+	fs.t.Cleanup(func() {
+		_, _ = run("umount", dir)
+		_ = os.Remove(dir)
+	})
+	return dir
+}
+
 // AsNobody runs this test binary again as the user nobody, with only the
 // environment given, running the tests matched by run; it returns what
 // that run printed. Tests of what a user who is not root sees use it.

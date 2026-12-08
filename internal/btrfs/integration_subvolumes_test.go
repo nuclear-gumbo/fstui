@@ -6,9 +6,11 @@ package btrfs_test
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
@@ -110,7 +112,7 @@ func TestHelperListAsUser(t *testing.T) {
 	if mount == "" {
 		t.Skip("a helper")
 	}
-	subs, err := btrfs.ListSubvolumes(os.Getenv("FSTUI_LIST_UUID"), mount, "/")
+	subs, err := btrfs.ListSubvolumes(os.Getenv("FSTUI_LIST_UUID"), mount, cmp.Or(os.Getenv("FSTUI_LIST_SUBVOL"), "/"))
 	if err != nil && !errors.Is(err, btrfs.ErrPartial) {
 		t.Fatal(err)
 	}
@@ -138,4 +140,26 @@ func jsonLine(b []byte) []byte {
 		}
 	}
 	return nil
+}
+
+// As another user, through a mount of a subvolume below the top level:
+// that subvolume, and those in it, with paths from the top level.
+func TestIntegrationSubvolumesAsUserBelowTop(t *testing.T) {
+	fs := subvolumeTree(t)
+	sub := fs.MountSubvolume("home")
+	out, err := testbtrfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+sub, "FSTUI_LIST_UUID="+fs.UUID(), "FSTUI_LIST_SUBVOL=/home")
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	var rows []userRow
+	if err := json.Unmarshal(jsonLine(out), &rows); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	var paths []string
+	for _, r := range rows {
+		paths = append(paths, r.Path)
+	}
+	if strings.Join(paths, ",") != "home,home/user" {
+		t.Errorf("%q", paths)
+	}
 }
