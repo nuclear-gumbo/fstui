@@ -97,6 +97,7 @@ integration-build:
 	$(GO) test -c -tags fstui_integration -o bin/integration.test ./internal/zfs
 	$(GO) test -c -tags fstui_integration -o bin/integration-btrfs.test ./internal/btrfs
 	$(GO) test -c -tags fstui_integration -o bin/integration-btrfs-plan.test ./internal/btrfs/plan
+	$(GO) test -c -tags fstui_integration -o bin/integration-testbtrfs.test ./internal/testbtrfs
 
 # Destroys leftover fstuitest_ pools and their backing files. Must run as root.
 test-clean:
