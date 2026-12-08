@@ -37,7 +37,7 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 	settings := settingsOr(o.Settings)
 	read := func(ctx context.Context) ([]fsRow, error) {
 		fss, err := src.Filesystems(ctx)
-		ho := HealthOptions(*settings)
+		ho := healthOptions(*settings)
 		rows := make([]fsRow, len(fss))
 		for i, f := range fss {
 			rows[i] = fsRow{f: f, problems: btrfs.Health(f, ho)}
@@ -91,8 +91,8 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 	}, read, o)
 }
 
-// HealthOptions are the thresholds of btrfs.Health from the settings.
-func HealthOptions(c config.Config) btrfs.HealthOptions {
+// healthOptions are the thresholds of btrfs.Health from the settings.
+func healthOptions(c config.Config) btrfs.HealthOptions {
 	return btrfs.HealthOptions{UnallocatedPerDevice: uint64(max(c.Thresholds.BtrfsUnallocated, 0)) << 30}
 }
 
@@ -330,9 +330,6 @@ func subvolumeRows(ctx context.Context, src Source, snapshots bool) ([]subRow, e
 		partial := errors.Is(err, btrfs.ErrPartial)
 		if errors.Is(err, btrfs.ErrNotMounted) {
 			continue
-		}
-		if errors.Is(err, btrfs.ErrThisMachine) {
-			return nil, errors.New("subvolumes are read on the machine fstui runs on only, through the kernel; run fstui on that host to see them")
 		}
 		if err != nil && !partial {
 			return nil, fmt.Errorf("%s: %w", f.Name(), err)
