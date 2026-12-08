@@ -72,27 +72,17 @@ type Argv struct {
 	// passphrase). Other steps get none, so a passphrase reaches only
 	// the command that needs it.
 	Stdin bool
-	// Detached marks a command that leaves a child running with its
-	// output still open: btrfs scrub start and resume fork, and the
-	// child writes to the same output until the scrub ends. Its output
-	// goes to a file, never a pipe: fstui does not wait for the child,
-	// and never closes a pipe under it (a write to a closed pipe would
-	// kill it, and the scrub with it). What the command printed before
-	// it returned is read back from the file. This machine only.
+	// Detached marks a command that forks a child which keeps writing
+	// to its output (btrfs scrub start): the output goes to a file, so
+	// fstui neither waits for the child nor kills it by closing a pipe.
+	// This machine only.
 	Detached bool
-	// Background marks a command that works until its job is done and
-	// is to be left doing it: btrfs balance resume, which before
-	// btrfs-progs gained --bg for it (after 6.17) holds on until the
-	// balance ends. It starts in a session of its own (it outlives
-	// fstui), with its output in a file; the step has succeeded if it
-	// still runs after BackgroundGrace, and failed if it exits non-zero
-	// before. This machine only.
+	// Background marks a command left running once it has started
+	// (btrfs balance resume, which holds on until the balance ends): in
+	// a session of its own, output to a file; it fails only if it exits
+	// non-zero within backgroundGrace. This machine only.
 	Background bool
 }
-
-// BackgroundGrace is how long a Background step must keep running to
-// count as started: a refusal (nothing paused) comes at once.
-var BackgroundGrace = 2 * time.Second
 
 // Args returns the arguments after the program name.
 func (a Argv) Args() []string {

@@ -310,7 +310,7 @@ func (m *Mutator) start(a, run Argv, stdin []byte) (Result, error) {
 	var err error
 	switch {
 	case run.Background:
-		res, err = runBackground(cmd, BackgroundGrace)
+		res, err = runBackground(cmd, backgroundGrace)
 	case run.Detached:
 		res, err = runDetached(cmd)
 	default:
@@ -359,6 +359,10 @@ func runDetached(cmd *exec.Cmd) (Result, error) {
 	n, _ := f.ReadAt(out, 0)                                     // short or empty output reads as what there is
 	return Result{Stderr: termtext.New(string(out[:n]))}, runErr //nolint:wrapcheck // the caller reads its *exec.ExitError
 }
+
+// backgroundGrace is how long a Background step must keep running to
+// count as started: a refusal (nothing paused) comes at once.
+const backgroundGrace = 2 * time.Second
 
 // runBackground starts cmd in its own session with its output in a new
 // file (Argv.Background) and waits grace for it to fail; still running

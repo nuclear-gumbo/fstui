@@ -236,8 +236,8 @@ func steps(s state, op mutate.Op, params map[string]string) (*mutate.Plan, error
 		affects(p, "the balance of "+name+" stops after the block group it is moving, and can be resumed")
 	case mutate.BtrfsBalanceResume:
 		p.Summary = "Resume the balance of " + name
-		// No --bg: btrfs-progs gained it for resume only after 6.17. The
-		// command holds on until the balance ends, so it is left running.
+		// balance resume has no --bg in btrfs-progs 7.3 and before: it
+		// holds on until the balance ends, so it is left running.
 		resume := argv(false, s.mount, "balance", "resume")
 		resume.Background = true
 		p.Steps = []execute.Argv{resume}
