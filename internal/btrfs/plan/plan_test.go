@@ -79,7 +79,8 @@ func TestSteps(t *testing.T) {
 // Blocked where btrfs would refuse or do nothing.
 func TestBlocked(t *testing.T) {
 	idle := builder(scrubs{"/mnt/data": btrfs.ScrubFinished}, fs("data", "none", "raid1"), fs("parity", "balance", "raid5"))
-	avail, err := idle.Availability(t.Context(), "data-uuid")
+	a, err := idle.Availability(t.Context(), "data-uuid")
+	avail := a.Reasons
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +93,11 @@ func TestBlocked(t *testing.T) {
 			t.Errorf("%s: %q, want %q", op, got, want)
 		}
 	}
-	par, _ := idle.Availability(t.Context(), "parity-uuid")
+	pa, _ := idle.Availability(t.Context(), "parity-uuid")
+	par := pa.Reasons
+	if pa.DeviceScrub != "" {
+		t.Errorf("one device of RAID5: %q", pa.DeviceScrub)
+	}
 	if !strings.Contains(par[mutate.BtrfsScrubStart], "one device at a time") || par[mutate.BtrfsBalancePause] != "" ||
 		!strings.Contains(par[mutate.BtrfsBalanceStart], "busy: balance") {
 		t.Errorf("%v", par)

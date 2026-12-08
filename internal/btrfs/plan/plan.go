@@ -89,18 +89,27 @@ func (s state) fingerprint() mutate.Fingerprint {
 	}
 }
 
-// Availability says, for each change, why it cannot be made now on the
-// filesystem uuid names; "" where it can.
-func (b Builder) Availability(ctx context.Context, uuid string) (map[mutate.Op]string, error) {
+// Availability reads why each change cannot be made now on the
+// filesystem uuid names.
+func (b Builder) Availability(ctx context.Context, uuid string) (Availability, error) {
 	s, err := b.state(ctx, uuid)
 	if err != nil {
-		return nil, err
+		return Availability{}, err
 	}
-	out := map[mutate.Op]string{}
+	a := Availability{Reasons: map[mutate.Op]string{}}
 	for _, op := range Ops {
-		out[op] = b.why(s, op, nil)
+		a.Reasons[op] = b.why(s, op, nil)
 	}
-	return out, nil
+	a.DeviceScrub = b.why(s, mutate.BtrfsScrubStart, map[string]string{ParamDevice: "any"})
+	return a, nil
+}
+
+// Availability is why each change to a filesystem cannot be made now
+// ("" where it can): Reasons by change, of the whole filesystem, and
+// DeviceScrub for a scrub of one of its devices.
+type Availability struct {
+	Reasons     map[mutate.Op]string
+	DeviceScrub string
 }
 
 // why says why op cannot run on s now, or "".

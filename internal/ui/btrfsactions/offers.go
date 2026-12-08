@@ -37,16 +37,16 @@ func Offers(b plan.Builder, settings *config.Config) func(ui.Target) (string, []
 
 func offers(b plan.Builder, c config.Config, uuid string) []actions.Offer {
 	// One read answers every offer's check.
-	avail := sync.OnceValues(func() (map[mutate.Op]string, error) {
+	avail := sync.OnceValues(func() (plan.Availability, error) {
 		return b.Availability(context.Background(), uuid)
 	})
 	check := func(op mutate.Op) func(context.Context) string {
 		return func(context.Context) string {
-			reasons, err := avail()
+			a, err := avail()
 			if err != nil {
 				return err.Error()
 			}
-			return reasons[op]
+			return a.Reasons[op]
 		}
 	}
 	build := func(op mutate.Op, fixed map[string]string) actions.Build {
@@ -67,27 +67,23 @@ func offers(b plan.Builder, c config.Config, uuid string) []actions.Offer {
 	scrub := map[string]string{plan.ParamPriority: c.Btrfs.ScrubPriority}
 	readOnly := actions.Field{Name: plan.ParamReadOnly, Label: "Check Only, Repair Nothing", Switch: true, Default: strconv.FormatBool(c.Btrfs.ScrubReadOnly)}
 	data, meta := first(c.Btrfs.BalanceData), first(c.Btrfs.BalanceMetadata)
-	devCheck := func(context.Context) string {
-		reasons, err := avail()
+	device := offer("d", "Scrub One Device", mutate.BtrfsScrubStart, scrub,
+		actions.Field{Name: plan.ParamDevice, Label: "Device ID (from the Devices View)"}, readOnly)
+	device.Check = func(context.Context) string {
+		a, err := avail()
 		if err != nil {
 			return err.Error()
 		}
-		if why := reasons[mutate.BtrfsScrubStart]; why != "" && !strings.Contains(why, "one device at a time") {
-			return why
-		}
-		return ""
+		return a.DeviceScrub
 	}
-	device := offer("d", "Scrub One Device", mutate.BtrfsScrubStart, scrub,
-		actions.Field{Name: plan.ParamDevice, Label: "Device ID (the Devices view lists them)"}, readOnly)
-	device.Check = devCheck
 	return []actions.Offer{
 		offer("s", "Scrub", mutate.BtrfsScrubStart, scrub, readOnly),
 		device,
 		offer("r", "Resume the Scrub", mutate.BtrfsScrubResume, scrub),
 		offer("c", "Cancel the Scrub", mutate.BtrfsScrubCancel, nil),
 		offer("b", "Balance Nearly Empty Block Groups", mutate.BtrfsBalanceStart, nil,
-			actions.Field{Name: plan.ParamData, Label: "Data at Most This Full (%; steps " + c.Btrfs.BalanceData + ")", Default: data},
-			actions.Field{Name: plan.ParamMetadata, Label: "Metadata at Most This Full (%; steps " + c.Btrfs.BalanceMetadata + ")", Default: meta}),
+			actions.Field{Name: plan.ParamData, Label: "Data at Most This Full (%, Steps " + c.Btrfs.BalanceData + ")", Default: data},
+			actions.Field{Name: plan.ParamMetadata, Label: "Metadata at Most This Full (%, Steps " + c.Btrfs.BalanceMetadata + ")", Default: meta}),
 		offer("p", "Pause the Balance", mutate.BtrfsBalancePause, nil),
 		offer("R", "Resume the Balance", mutate.BtrfsBalanceResume, nil),
 		offer("C", "Cancel the Balance", mutate.BtrfsBalanceCancel, nil),
