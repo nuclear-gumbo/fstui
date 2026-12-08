@@ -25,6 +25,11 @@ func remoteBtrfs(context.Context, *execute.Remote, execute.Probe, config.Config)
 	return nil, false
 }
 
+// remoteBtrfsCheck has nothing to check without the Btrfs backend.
+//
+//lint:ignore U1000 used where the remote module is built in
+func remoteBtrfsCheck(*execute.Remote, execute.Probe) check.Source { return nil }
+
 // btrfsCheckSource has nothing to check without the Btrfs backend.
 func btrfsCheckSource() check.Source { return nil }
 

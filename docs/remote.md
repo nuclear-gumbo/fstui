@@ -74,4 +74,4 @@ A build with the tag `fstui_noremote` (Gentoo USE flag `remote` off) leaves all 
 
 ## Btrfs on other hosts
 
-fstui shows a host's Btrfs filesystems, devices, errors and space from its sysfs, read with `grep`, `ls` and `cat` from the system directories, checked as `zfs` is. Subvolumes, snapshots, scrub status, device sizes and changes need the kernel's ioctls, so they are shown only on the machine fstui runs on. A host with Btrfs and without ZFS is shown with its Btrfs views alone.
+fstui shows a host's Btrfs filesystems, devices, errors and space from its sysfs, read with `grep`, `ls` and `cat` from the system directories, checked as `zfs` is. Subvolumes, snapshots, scrub status, device sizes and changes need the kernel's ioctls, so they are shown only on the machine fstui runs on. A host with Btrfs and without ZFS is shown with its Btrfs views alone. `fstui check` and `fstui watch` check a host's Btrfs filesystems as they do this machine's, but for scrub errors and age, which need the scrub status read there.

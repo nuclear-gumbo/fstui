@@ -97,13 +97,13 @@ func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Ver
 
 // checkHost probes the host and reads its OpenZFS version: what must
 // hold before anything else is read there.
-func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, zfs.Version, error) {
+func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, error) {
 	p, err := rem.Probe(ctx)
 	if err != nil {
-		return p, zfs.Version{}, err
+		return p, err
 	}
-	v, err := hostZFS(ctx, rem, p)
-	return p, v, err
+	_, err = hostZFS(ctx, rem, p)
+	return p, err
 }
 
 // target is a host to connect to, with the name fstui shows for it.
@@ -240,7 +240,7 @@ func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current 
 	if err != nil {
 		return err.Error(), nil
 	}
-	if _, _, err := checkHost(ctx, rem); err != nil {
+	if _, err := checkHost(ctx, rem); err != nil {
 		return err.Error(), nil
 	}
 	summary := poolSummary(ctx, zfs.NewReader(rem))
@@ -334,17 +334,28 @@ func remoteRuns(local check.Run, hosts []config.Host) ([]check.Run, []string) {
 func hostSource(cfg config.Config, rem *execute.Remote) (check.Source, string, check.ZED) {
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.Remote.ConnectTimeout+cfg.Limits.ReadTimeout)
 	defer cancel()
-	_, v, err := checkHost(ctx, rem)
+	p, err := rem.Probe(ctx)
 	if err != nil {
 		return failedSource{err}, "", check.ZED{}
 	}
+	v, zfsErr := hostZFS(ctx, rem, p)
+	btr := remoteBtrfsCheck(rem, p)
+	boot, _ := rem.ReadFile(bootIDPath) // none: kernel events start over, as on a first run
+	switch {
+	case zfsErr != nil && btr == nil:
+		return failedSource{zfsErr}, "", check.ZED{}
+	case zfsErr != nil: // a host with Btrfs alone
+		return btr, strings.TrimSpace(string(boot)), check.ZED{}
+	}
 	reader := newReader(rem, cfg)
 	reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
-	boot, _ := rem.ReadFile(bootIDPath) // none: kernel events start over, as on a first run
 	_, zedErr := rem.Read(ctx, execute.Argv{Tool: execute.Systemctl, Options: []string{"is-active", "--quiet", "zfs-zed.service"}})
 	rc, _ := rem.ReadFile(check.ZEDConfig) // none: ZED sends nothing
-	return health.Source{Reader: reader, Options: health.Options{Thresholds: cfg.Thresholds, Version: v}},
-		strings.TrimSpace(string(boot)), check.ZEDFrom(zedErr == nil, rc)
+	var src check.Source = health.Source{Reader: reader, Options: health.Options{Thresholds: cfg.Thresholds, Version: v}}
+	if btr != nil {
+		src = check.Combined{src, btr}
+	}
+	return src, strings.TrimSpace(string(boot)), check.ZEDFrom(zedErr == nil, rc)
 }
 
 // failedSource is a host that could not be read: every check reports

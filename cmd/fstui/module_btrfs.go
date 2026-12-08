@@ -96,6 +96,18 @@ func remoteBtrfs(ctx context.Context, rem *execute.Remote, p execute.Probe, cfg 
 	return btrfsview.Views(r, btrfsview.Options{Settings: settings, Now: time.Now, OtherHost: true}), len(fss) > 0
 }
 
+// remoteBtrfsCheck is fstui check on a host's Btrfs filesystems, from
+// its sysfs; nil when it has none, or lacks grep, ls or cat.
+func remoteBtrfsCheck(rem *execute.Remote, p execute.Probe) check.Source {
+	if p.Require(execute.Grep, execute.Ls, execute.Cat) != nil {
+		return nil
+	}
+	if _, err := rem.ReadDir(btrfs.SysRoot); err != nil {
+		return nil
+	}
+	return btrfs.CheckSource{Reader: btrfs.HostReader(rem.GrepBtrfs, rem.ReadDir, func() ([]byte, error) { return rem.ReadFile("/proc/self/mountinfo") })}
+}
+
 // btrfsStatus reads scrub and balance status with the btrfs command, if
 // fstui found it where it trusts tools to be.
 func btrfsStatus(cfg config.Config) (btrfs.StatusReader, *execute.Tools, bool) {

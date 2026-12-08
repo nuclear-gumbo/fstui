@@ -61,7 +61,7 @@ func (c *peerHosts) get(ctx context.Context, name string) (*peerHost, error) {
 	if err != nil {
 		return nil, err
 	}
-	probe, _, err := checkHost(ctx, rem)
+	probe, err := checkHost(ctx, rem)
 	if err != nil {
 		return nil, fmt.Errorf("host %s (%s): %w", name, h.Destination, err)
 	}

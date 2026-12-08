@@ -17,7 +17,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - `fstui check` and `fstui watch` look at Btrfs too, with seven new alerts. They cover a missing device, device errors, little space left to allocate, RAID5 or RAID6 metadata, an unfinished conversion, errors a scrub found, and an overdue scrub (`docs/notifications.md`). `{name}` is another way to write `{pool}` in a message.
 - Btrfs changes in write mode: scrub a filesystem or one device, resume or cancel a scrub, and balance nearly empty block groups. A balance can be paused, resumed and cancelled. They need root (`docs/changes.md`, Btrfs).
 - `btrfs.scrub_priority`, `btrfs.scrub_read_only`, `btrfs.balance_data_usage` and `btrfs.balance_metadata_usage` set how scrubs and balances run.
-- On a host shown over ssh, fstui shows its Btrfs filesystems, devices, errors and space, read from its sysfs with `grep`. Subvolumes, scrub status and changes are read on the machine fstui runs on only. A host with Btrfs and no ZFS can be shown.
+- On a host shown over ssh, fstui shows its Btrfs filesystems, devices, errors and space, read from its sysfs with `grep`. Subvolumes, scrub status and changes are read on the machine fstui runs on only. A host with Btrfs and no ZFS can be shown, and `fstui check` looks at its Btrfs filesystems too. Tested against a Debian 13 host with Btrfs alone, as root and as another user.
 - A build tag `fstui_nobtrfs` leaves out Btrfs.
 
 ### Fixed
