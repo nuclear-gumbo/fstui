@@ -135,7 +135,8 @@ func (a Argv) String() string {
 
 // Shell renders the command for a POSIX shell, to copy and run: every
 // argument that is not made only of characters a shell leaves alone is
-// put in single quotes, with any single quote in it written as '\”.
+// put in single quotes, with any single quote in it closed, escaped and
+// reopened (quote, backslash, quote, quote).
 // String is for showing a command; Shell is for running it by hand.
 func (a Argv) Shell() string {
 	parts := []string{string(a.Tool)}
