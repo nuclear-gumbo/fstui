@@ -4,6 +4,8 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
 fstui now shows Btrfs as well as ZFS. It lists filesystems, subvolumes, snapshots, devices and space, and says what is wrong. In write mode it can scrub and balance. `fstui check` sends alerts for Btrfs too.
 
 ZFS and Btrfs are separate. A machine with only one of them shows only that one. With both, `Z` and `B` switch between them.
@@ -401,7 +403,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...v0.10.0
 [0.9.6]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.3...v0.9.5
