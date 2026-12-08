@@ -15,6 +15,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/btrfs/btrfstest"
+	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
@@ -151,6 +152,17 @@ func TestMissingSaid(t *testing.T) {
 	s := load(t, NewFilesystems(r, Options{Now: time.Now}))
 	out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 200, 30)), "\n", " ")
 	if !strings.Contains(out, "fstuitest_capraid1: not read here, so shown as ?: device sizes") {
+		t.Errorf("%s", out)
+	}
+}
+
+// Expert mode hides advisory problems (RAID5 data), never the others.
+func TestExpertHidesAdvice(t *testing.T) {
+	c := config.Default()
+	c.Expert = true
+	s := load(t, NewFilesystems(machine(t), Options{Now: time.Now, Settings: &c}))
+	out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 200, 30)), "\n", " ")
+	if strings.Contains(out, "not for production") || !strings.Contains(out, "metadata is RAID5") {
 		t.Errorf("%s", out)
 	}
 }

@@ -147,7 +147,7 @@ func (d *Dashboard) Render(disp ui.Display, width, height int) string {
 		lines = append(lines, d.fs.empty)
 	}
 	for _, r := range d.fs.poll.Data {
-		word, tok := state(r)
+		word, tok := state(shown(r.problems, d.fs.settings.Expert))
 		f := r.f
 		used := f.Space.Data.Used + f.Space.Metadata.Used + f.Space.System.Used
 		size := "?"
@@ -161,7 +161,7 @@ func (d *Dashboard) Render(disp ui.Display, width, height int) string {
 		lines = append(lines, "  "+cell(column{}, 16, f.Name())+sp+cell(column{}, 8, disp.Palette.Style(tok).Render(word))+sp+
 			cell(column{right: true}, sizeWidth, format.Size(used, disp.Exact))+muted.Render(" of ")+cell(column{right: true}, sizeWidth, size)+sp+running)
 	}
-	if probs := problemLines(disp, d.fs.poll.Data, width); len(probs) > 0 {
+	if probs := problemLines(disp, d.fs.poll.Data, width, d.fs.settings.Expert); len(probs) > 0 {
 		lines = append(append(lines, "", bold.Render("Problems")), probs...)
 	}
 	lines = append(lines, "", bold.Render("Latest changes"))

@@ -61,7 +61,7 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 		cells: func(d ui.Display, r fsRow) []string {
 			f := r.f
 			sp := f.Space
-			word, tok := state(r)
+			word, tok := state(shown(r.problems, settings.Expert))
 			running := f.Exclusive
 			if running == "none" || running == "" {
 				running = "-"
@@ -84,7 +84,9 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 				size, fmt.Sprint(len(f.Devices)), running, mounted,
 			}
 		},
-		below:  problemLines,
+		below: func(d ui.Display, rows []fsRow, width int) []string {
+			return problemLines(d, rows, width, settings.Expert)
+		},
 		target: func(r fsRow) ui.Target { return filesystemTarget(r.f) },
 	}, read, o)
 }
@@ -94,11 +96,20 @@ func HealthOptions(c config.Config) btrfs.HealthOptions {
 	return btrfs.HealthOptions{UnallocatedPerDevice: uint64(max(c.Thresholds.BtrfsUnallocated, 0)) << 30}
 }
 
+// shown are the problems a view shows: in expert mode, not the advisory
+// ones.
+func shown(ps []problem.Problem, expert bool) []problem.Problem {
+	if !expert {
+		return ps
+	}
+	return slices.DeleteFunc(slices.Clone(ps), func(p problem.Problem) bool { return p.Advisory })
+}
+
 // state is the filesystem's state word: DEGRADED with a device missing,
 // else the worst problem's severity.
-func state(r fsRow) (string, theme.Token) {
+func state(ps []problem.Problem) (string, theme.Token) {
 	worst := problem.Severity(-1)
-	for _, p := range r.problems {
+	for _, p := range ps {
 		if p.Kind == "btrfs_missing" || p.Kind == "btrfs_degraded" {
 			return "DEGRADED", theme.Error
 		}
@@ -122,25 +133,34 @@ func profiles(a btrfs.Allocation) string {
 	return cmp.Or(strings.Join(names, "+"), "?")
 }
 
-// problemLines lists every filesystem's problems, worst first.
-func problemLines(d ui.Display, rows []fsRow, _ int) []string {
+// problemLines lists every filesystem's problems, worst first, wrapped
+// to width, then what could not be read (shown as ? above).
+func problemLines(d ui.Display, rows []fsRow, width int, expert bool) []string {
 	var ps []problem.Problem
 	for _, r := range rows {
-		ps = append(ps, r.problems...)
+		ps = append(ps, shown(r.problems, expert)...)
 	}
 	slices.SortStableFunc(ps, func(a, b problem.Problem) int { return cmp.Compare(b.Severity, a.Severity) })
-	out := make([]string, 0, len(ps))
+	var out []string
 	for _, p := range ps {
 		tok := theme.Warn
 		if p.Severity == problem.Error {
 			tok = theme.Error
 		}
-		out = append(out, d.Palette.Style(tok).Render("! ")+p.Text)
+		for i, l := range wrap(p.Text, width-2) {
+			mark := "  "
+			if i == 0 {
+				mark = d.Palette.Style(tok).Render("! ")
+			}
+			out = append(out, mark+l)
+		}
 	}
-	// What could not be read is said, not guessed: shown as ? above.
+	muted := d.Palette.Style(theme.Muted)
 	for _, r := range rows {
 		if len(r.f.Missing) > 0 {
-			out = append(out, d.Palette.Style(theme.Muted).Render(r.f.Name()+": not read here, so shown as ?: "+missingText(r.f.Missing)))
+			for _, l := range wrap(r.f.Name()+": not read here, so shown as ?: "+missingText(r.f.Missing), width) {
+				out = append(out, muted.Render(l))
+			}
 		}
 	}
 	return out
