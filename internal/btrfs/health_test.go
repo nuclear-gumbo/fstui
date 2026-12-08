@@ -97,3 +97,14 @@ func TestHealthErrorsOnTwoDevices(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// A missing device's space is not unallocated space.
+func TestUnallocatedLeavesOutMissing(t *testing.T) {
+	f := Filesystem{Devices: []Device{
+		{ID: 1, HasInfo: true, Info: DevInfo{Size: 100, Allocated: 40}},
+		{ID: 2, Missing: true, HasInfo: true, Info: DevInfo{Size: 100, Allocated: 40}},
+	}}
+	if n, ok := f.Unallocated(); !ok || n != 60 {
+		t.Errorf("%d, %v", n, ok)
+	}
+}

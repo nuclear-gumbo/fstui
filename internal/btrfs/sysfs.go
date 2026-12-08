@@ -71,16 +71,18 @@ func (f Filesystem) Name() string {
 	return f.UUID
 }
 
-// Unallocated is the space on the devices not yet allocated to any
-// block group, from the devices' own sizes; false when a device's size
-// is not known.
+// Unallocated is the space on the present devices not yet allocated to
+// any block group, from the devices' own sizes (a missing device's space
+// cannot be allocated); false when a device's size is not known.
 func (f Filesystem) Unallocated() (uint64, bool) {
 	var n uint64
 	for _, d := range f.Devices {
-		if !d.HasInfo {
+		switch {
+		case !d.HasInfo:
 			return 0, false
+		case !d.Missing:
+			n += d.Info.Size - min(d.Info.Allocated, d.Info.Size)
 		}
-		n += d.Info.Size - min(d.Info.Allocated, d.Info.Size)
 	}
 	return n, len(f.Devices) > 0
 }

@@ -13,4 +13,4 @@
   fstuitest_capdegraded                                               metadata     raid1       102 MiB     128 KiB    0%
   fstuitest_capdegraded                                               system       raid1       8.0 MiB    16.0 KiB    0%
   fstuitest_capdegraded                                               reserve      -           5.5 MiB         0 B    0%
-  fstuitest_capdegraded                                               unallocated  -           1.8 GiB           -     -
+  fstuitest_capdegraded                                               unallocated  -           924 MiB           -     -
