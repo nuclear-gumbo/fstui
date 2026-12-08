@@ -49,9 +49,9 @@ expect "fstui_nobtrfs" "zfs, write, remote" 2 "needs a terminal"
 expect "fstui_nozfs fstui_nowrite" "btrfs" 2 "needs a terminal"
 expect "fstui_nozfs fstui_nobtrfs" "write" 2 "includes no storage backends"
 expect "fstui_nozfs fstui_nobtrfs fstui_nowrite" "none" 2 "includes no storage backends"
-expect "fstui_demo" "demo, write, remote" 2 "needs a terminal"
-expect "fstui_demo fstui_noremote" "demo, write" 2 "needs a terminal"
-expect "fstui_demo fstui_nowrite" "demo, remote" 2 "needs a terminal"
+expect "fstui_demo" "demo, btrfs, write, remote" 2 "needs a terminal"
+expect "fstui_demo fstui_noremote" "demo, btrfs, write" 2 "needs a terminal"
+expect "fstui_demo fstui_nowrite" "demo, btrfs, remote" 2 "needs a terminal"
 
 # Without the write module the binary contains no code that changes
 # storage: none of these packages may be linked in. The demo

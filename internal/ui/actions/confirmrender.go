@@ -32,6 +32,7 @@ const maxModalWidth = 100
 func (c *Confirm) Render(d ui.Display, width, height int) string {
 	w := min(width, maxModalWidth)
 	iw, _ := ui.Inner(w, height)
+	// Entries may hold several lines (a wrapped message): count lines.
 	body := c.body(d, iw)
 	foot := c.footer(d, iw)
 	room := max(height-3-len(foot), 1) // the border, and a blank line above the footer

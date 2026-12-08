@@ -95,7 +95,7 @@ func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Ver
 	return zfs.DetectVersionOn(ctx, rem)
 }
 
-// checkHost probes the host and reads its OpenZFS version: what must
+// checkHost probes the host and checks its ZFS tools: what must
 // hold before anything else is read there.
 func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, error) {
 	p, err := rem.Probe(ctx)

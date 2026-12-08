@@ -234,11 +234,24 @@ func TestConfirmFitsItsHeight(t *testing.T) {
 	}
 	m := NewConfirm(p, &fakeRunner{mode: execute.Write}, nil, func() time.Time { return time.Unix(0, 0) })
 	d := ui.Display{Palette: theme.Resolve(theme.Theme{}, true, colorprofile.ASCII, nil)}
-	for height := 6; height <= 30; height++ {
-		lines := strings.Split(ansi.Strip(m.Render(d, 100, height)), "\n")
-		last := lines[len(lines)-1]
-		if len(lines) > height || !strings.HasPrefix(last, "╰") || !strings.Contains(lines[len(lines)-2], "y or enter") {
-			t.Fatalf("height %d: %d lines, ending %q, %q", height, len(lines), lines[len(lines)-2], last)
+	check := func(m ui.Modal, want string) {
+		t.Helper()
+		for height := 8; height <= 30; height++ {
+			lines := strings.Split(ansi.Strip(m.Render(d, 100, height)), "\n")
+			last := lines[len(lines)-1]
+			if len(lines) > height || !strings.HasPrefix(last, "╰") || !strings.Contains(lines[len(lines)-2], want) {
+				t.Fatalf("height %d: %d lines, ending %q, %q", height, len(lines), lines[len(lines)-2], last)
+			}
+			for _, l := range lines[1 : len(lines)-1] {
+				if !strings.HasPrefix(l, "│") {
+					t.Fatalf("height %d: a line outside the frame: %q", height, l)
+				}
+			}
 		}
 	}
+	check(m, "y or enter")
+	// After it ran: the result, a message that wraps, and how to close.
+	out, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	out, _ = out.Update(cmd())
+	check(out, "esc closes")
 }

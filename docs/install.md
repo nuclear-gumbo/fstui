@@ -123,8 +123,9 @@ podman run -it --rm -e COLORTERM ghcr.io/nuclear-gumbo/fstui-demo
 The demo runs fstui on output recorded from OpenZFS 2.3.9 pools, with simulated I/O and ARC activity. It runs no `zfs` or `zpool` command, needs no ZFS, and behaves as fstui does on a real system:
 
 - In write mode every change is carried out on the demo's copy of the pools, in memory: snapshots, filesystems and volumes; scrubs, device states and checkpoints; creating, importing, exporting and upgrading pools; adding, attaching, replacing, detaching and removing devices; rewinding to a checkpoint; the ARC limits.
+- `B` shows four Btrfs filesystems, from sysfs recorded on Linux 6.14: `home` (RAID1), `photos` (RAID1 with a device missing), `bulk` (RAID5, metadata too) and `system`. Their subvolumes, snapshots, device sizes and scrub history are made up. Scrubs and balances run for a minute or so and end; they can be cancelled, paused and resumed.
 - The Tune tab measures kernel statistics replayed from a real pool under known workloads.
 - The Schedules tab changes schedules in a systemd of the demo's own, in a temporary directory removed when fstui exits.
-- `fstui check` and `fstui watch` look at the demo's pools and print each message instead of sending it; a test message from the Notifications tab is not sent either.
+- `fstui check` and `fstui watch` look at the demo's pools and Btrfs filesystems and print each message instead of sending it; a test message from the Notifications tab is not sent either.
 
 `docker run` works the same way. `-e COLORTERM` passes on whether your terminal shows full colour; without it the container sees only `TERM=xterm-256color`, and every colour is drawn from the 256-colour palette, close to but not the theme's own.
