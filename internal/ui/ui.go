@@ -455,11 +455,6 @@ func (m Model) broadcast(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m Model) isSetKey(msg tea.KeyPressMsg) bool {
-	_, ok := m.setKey(msg)
-	return ok
-}
-
 // switchSet shows set j's views, on the same view number where it has
 // one (the shared views keep theirs), else its first.
 func (m Model) switchSet(j int) (tea.Model, tea.Cmd) {
@@ -485,17 +480,13 @@ func (m Model) switchSet(j int) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-// setKey is the set whose key msg is, if fstui has more than one.
-func (m Model) setKey(msg tea.KeyPressMsg) (int, bool) {
+// setFor is the set whose key msg is, or -1: with one set or none, its
+// keys mean nothing.
+func (m Model) setFor(msg tea.KeyPressMsg) int {
 	if len(m.opts.Sets) < 2 {
-		return 0, false
+		return -1
 	}
-	for j, s := range m.opts.Sets {
-		if key.Matches(msg, keys.Get(s.Key)) {
-			return j, true
-		}
-	}
-	return 0, false
+	return slices.IndexFunc(m.opts.Sets, func(s Set) bool { return key.Matches(msg, keys.Get(s.Key)) })
 }
 
 // SetName is the name of the set shown, "" with one or none.
@@ -542,9 +533,8 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.activate(i)
 		}
 		return m, nil
-	case m.isSetKey(msg):
-		j, _ := m.setKey(msg)
-		return m.switchSet(j)
+	case m.setFor(msg) >= 0:
+		return m.switchSet(m.setFor(msg))
 	case key.Matches(msg, keys.Get(keys.Back)) && (len(m.screens) == 0 || !m.screens[m.active].Nested()):
 		return m, tea.Quit
 	case len(m.screens) == 0:
