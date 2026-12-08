@@ -74,8 +74,13 @@ func HostReader(grep func(ctx context.Context) ([]byte, error), ls func(dir stri
 }
 
 // Supported reports whether the kernel has Btrfs: /sys/fs/btrfs exists
-// once the module is loaded, with or without a filesystem mounted.
+// once the module is loaded, with or without a filesystem mounted. A
+// reader of another host (Load) answers false: its caller lists the
+// directory there.
 func (r *Reader) Supported() bool {
+	if r.Sys == nil {
+		return false
+	}
 	_, err := fs.Stat(r.Sys, ".")
 	return err == nil
 }
