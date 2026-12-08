@@ -63,12 +63,9 @@ func TestIntegrationSubvolumesAsRoot(t *testing.T) {
 		}
 	}
 	home, user, snap := m["home"], m["home/user"], m["home-snap"]
-	if user.ParentID != home.ID || home.ParentID != 5 || !snap.ReadOnly || home.ReadOnly ||
+	if user.UUID == "" || user.Snapshot() || !snap.ReadOnly || home.ReadOnly ||
 		!snap.Snapshot() || snap.ParentUUID != home.UUID || home.UUID == "" || snap.Created.IsZero() {
 		t.Errorf("home %+v, user %+v, snap %+v", home, user, snap)
-	}
-	if m["srv/"+forged].Name.Raw() != forged {
-		t.Errorf("name %q", m["srv/"+forged].Name.Raw())
 	}
 }
 
@@ -88,7 +85,7 @@ func TestIntegrationSubvolumesAsUser(t *testing.T) {
 	subs := make([]btrfs.Subvolume, len(rows))
 	for i, r := range rows {
 		subs[i] = r.Sub
-		subs[i].Path, subs[i].Name = termtext.New(r.Path), termtext.New(r.Name)
+		subs[i].Path = termtext.New(r.Path)
 	}
 	root, err := btrfs.ListSubvolumes(fs.UUID(), fs.Mount, "/")
 	if err != nil {
@@ -100,7 +97,7 @@ func TestIntegrationSubvolumesAsUser(t *testing.T) {
 	want := byPath(root)
 	for _, s := range subs {
 		r := want[s.Path.Raw()]
-		if r.ID != s.ID || r.UUID != s.UUID || r.ReadOnly != s.ReadOnly || r.ParentUUID != s.ParentUUID || r.ParentID != s.ParentID {
+		if r.ID != s.ID || r.UUID != s.UUID || r.ReadOnly != s.ReadOnly || r.ParentUUID != s.ParentUUID {
 			t.Errorf("%q: as a user %+v, as root %+v", s.Path.Raw(), s, r)
 		}
 	}
@@ -119,17 +116,17 @@ func TestHelperListAsUser(t *testing.T) {
 	}
 	rows := make([]userRow, len(subs))
 	for i, s := range subs {
-		rows[i] = userRow{Sub: s, Path: s.Path.Raw(), Name: s.Name.Raw()}
+		rows[i] = userRow{Sub: s, Path: s.Path.Raw()}
 	}
 	b, _ := json.Marshal(rows)
 	_, _ = os.Stdout.Write(append([]byte("\n"), append(b, '\n')...))
 }
 
 // userRow carries a subvolume from the child: termtext.Text keeps its
-// text unexported, so the path and name travel as strings.
+// text unexported, so the path travels as a string.
 type userRow struct {
-	Sub        btrfs.Subvolume
-	Path, Name string
+	Sub  btrfs.Subvolume
+	Path string
 }
 
 // jsonLine is the child's JSON line: the test framework prints its own

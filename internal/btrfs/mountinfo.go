@@ -21,9 +21,7 @@ type Mount struct {
 	Subvolume   termtext.Text
 	SubvolumeID uint64
 	Source      string // the device mount was given ("/dev/sda2")
-	ReadOnly    bool
-	Degraded    bool // mounted -o degraded: a device is missing
-	Options     []string
+	Degraded    bool   // mounted -o degraded: a device is missing
 }
 
 // ParseMountinfo reads the Btrfs mounts of /proc/self/mountinfo.
@@ -44,11 +42,6 @@ func ParseMountinfo(data string) ([]Mount, error) {
 			continue
 		}
 		m := Mount{Point: termtext.New(unescape(f[4])), Source: unescape(f[sep+2])}
-		for _, o := range strings.Split(f[5], ",") {
-			if o == "ro" {
-				m.ReadOnly = true
-			}
-		}
 		if err := m.superOptions(f[sep+3]); err != nil {
 			return nil, fmt.Errorf("mountinfo line %d: %w", n+1, err)
 		}
@@ -60,8 +53,7 @@ func ParseMountinfo(data string) ([]Mount, error) {
 // superOptions reads the filesystem's own options: degraded, and which
 // subvolume is mounted.
 func (m *Mount) superOptions(opts string) error {
-	m.Options = strings.Split(opts, ",")
-	for _, o := range m.Options {
+	for _, o := range strings.Split(opts, ",") {
 		k, v, _ := strings.Cut(o, "=")
 		switch k {
 		case "degraded":

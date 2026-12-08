@@ -75,7 +75,7 @@ func listPrivileged(fd int) ([]Subvolume, error) {
 		if !ok {
 			continue
 		}
-		s := Subvolume{ID: id, ParentID: refs[id].parent, Path: termtext.New(string(p)), Name: termtext.New(string(refs[id].name))}
+		s := Subvolume{ID: id, Path: termtext.New(string(p))}
 		if err := decodeRootItem(&s, item); err != nil {
 			return nil, err
 		}
@@ -293,7 +293,7 @@ func (w *userWalk) child(dirfd int, prefix []byte, r [2]uint64, depth int) error
 		return nil
 	}
 	full := slices.Concat(prefix, slashed(prefix), rel)
-	s.Path, s.Name = termtext.New(string(full)), termtext.New(string(name))
+	s.Path = termtext.New(string(full))
 	w.out = append(w.out, s)
 	return w.walk(child, full, depth+1)
 }
@@ -356,10 +356,9 @@ func subvolInfo(fd int) (Subvolume, error) {
 		return Subvolume{}, fmt.Errorf("reading a subvolume: %w", err)
 	}
 	return Subvolume{
-		ID: ne.Uint64(buf[0:]), ParentID: ne.Uint64(buf[264:]), Generation: ne.Uint64(buf[280:]),
+		ID:       ne.Uint64(buf[0:]),
 		ReadOnly: ne.Uint64(buf[288:])&rootSubvolRDOnly != 0,
-		UUID:     uuidString(buf[296:312]), ParentUUID: uuidString(buf[312:328]), ReceivedUUID: uuidString(buf[328:344]),
-		CreatedGen: ne.Uint64(buf[352:]),
-		Created:    timespec(ne.Uint64(buf[392:]), ne.Uint32(buf[400:])),
+		UUID:     uuidString(buf[296:312]), ParentUUID: uuidString(buf[312:328]),
+		Created: timespec(ne.Uint64(buf[392:]), ne.Uint32(buf[400:])),
 	}, nil
 }

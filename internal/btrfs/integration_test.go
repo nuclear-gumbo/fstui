@@ -51,7 +51,7 @@ func TestIntegrationSysfs(t *testing.T) {
 		f.Mounts[0].Point.Raw() != fs.Mount || f.Mounts[0].SubvolumeID != 5 || f.Degraded() {
 		t.Fatalf("%+v", f)
 	}
-	if f.Space.Data.Used < 64<<20 || f.Space.Data.DiskUsed != 2*f.Space.Data.Used || f.Space.Data.Profiles[0].Profile != "raid1" {
+	if f.Space.Data.Used < 64<<20 || f.Space.Data.Profiles[0].Profile != "raid1" {
 		t.Errorf("space %+v", f.Space.Data)
 	}
 	if len(f.Missing) != 0 {

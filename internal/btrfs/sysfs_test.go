@@ -73,7 +73,7 @@ func readScenario(t *testing.T, scenario string) Filesystem {
 func TestReadFilesystemRAID1(t *testing.T) {
 	f := readScenario(t, "raid1")
 	if f.Label.Raw() != "fstuitest_capraid1" || len(f.Devices) != 2 || len(f.Nodes) != 2 || f.Exclusive != "none" ||
-		f.NodeSize != 16384 || !strings.HasPrefix(f.Checksum, "crc32c") || len(f.Missing) != 0 || len(f.Mounts) != 1 {
+		len(f.Missing) != 0 || len(f.Mounts) != 1 {
 		t.Fatalf("%+v", f)
 	}
 	for _, d := range f.Devices {
@@ -186,7 +186,7 @@ func TestParseMountinfo(t *testing.T) {
 		t.Fatalf("%+v, %v", ms, err)
 	}
 	m := ms[0]
-	if m.Point.Raw() != "/srv/a b" || m.Subvolume.Raw() != "/home" || m.SubvolumeID != 256 || !m.Degraded || m.ReadOnly || m.Source != "/dev/mapper/x" {
+	if m.Point.Raw() != "/srv/a b" || m.Subvolume.Raw() != "/home" || m.SubvolumeID != 256 || !m.Degraded || m.Source != "/dev/mapper/x" {
 		t.Errorf("%+v", m)
 	}
 	if _, err := ParseMountinfo("garbage\n"); err == nil {

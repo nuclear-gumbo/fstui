@@ -44,9 +44,9 @@ func machine(t *testing.T) *btrfs.Reader {
 		}
 		at := time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local)
 		return []btrfs.Subvolume{
-			{ID: 256, ParentID: 5, Path: termtext.New("home"), UUID: "u1", Created: at},
-			{ID: 257, ParentID: 5, Path: termtext.New("snaps/home-1"), UUID: "u2", ParentUUID: "u1", ReadOnly: true, Created: at.Add(time.Hour)},
-			{ID: 258, ParentID: 5, Path: termtext.New("snaps/old"), UUID: "u3", ParentUUID: "gone", ReadOnly: true, Created: at},
+			{ID: 256, Path: termtext.New("home"), UUID: "u1", Created: at},
+			{ID: 257, Path: termtext.New("snaps/home-1"), UUID: "u2", ParentUUID: "u1", ReadOnly: true, Created: at.Add(time.Hour)},
+			{ID: 258, Path: termtext.New("snaps/old"), UUID: "u3", ParentUUID: "gone", ReadOnly: true, Created: at},
 		}, btrfs.ErrPartial
 	}
 	return r

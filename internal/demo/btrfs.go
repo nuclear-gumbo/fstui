@@ -204,12 +204,11 @@ func (b *Btrfs) subvolumes(_, mount, _ string) ([]btrfs.Subvolume, error) {
 	case "system":
 		list = []sv{{"@", "", 500 * day}, {"@var", "", 500 * day}, {"@-before-upgrade", "@", 9 * day}}
 	}
-	uuid := func(s string) string { return fmt.Sprintf("%08x-0000-4000-8000-%012x", len(s)*7919, hash(f.label+s)) }
+	uuid := func(s string) string { return fmt.Sprintf("00000000-0000-4000-8000-%012x", hash(f.label+"/"+s)) }
 	out := make([]btrfs.Subvolume, len(list))
 	for i, s := range list {
 		out[i] = btrfs.Subvolume{
-			ID: uint64(256 + i), ParentID: 5, Path: termtext.New(s.path), Name: termtext.New(path.Base(s.path)),
-			UUID: uuid(s.path), Created: t.Add(-s.age), Generation: uint64(1000 + i), CreatedGen: uint64(100 + i),
+			ID: uint64(256 + i), Path: termtext.New(s.path), UUID: uuid(s.path), Created: t.Add(-s.age),
 		}
 		if s.of != "" {
 			out[i].ParentUUID, out[i].ReadOnly = uuid(s.of), true

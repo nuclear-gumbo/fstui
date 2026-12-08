@@ -2,7 +2,7 @@
 
 // Package btrfs reads Btrfs filesystems: from sysfs and the mount table,
 // which every user may read, and from the btrfs tool and the kernel's
-// ioctls where root's view is needed (docs/btrfs.md). It knows nothing of
+// ioctls where root's view is needed. It knows nothing of
 // ZFS: either backend builds and runs without the other.
 package btrfs
 
@@ -22,13 +22,8 @@ import (
 // Filesystem is a mounted Btrfs filesystem as sysfs describes it
 // (/sys/fs/btrfs/UUID, Documentation/ch-sysfs.rst of btrfs-progs).
 type Filesystem struct {
-	UUID       string
-	Label      termtext.Text
-	Generation uint64
-	Checksum   string // "crc32c (crc32c-intel)"
-	NodeSize   uint64
-	SectorSize uint64
-	Features   []string
+	UUID  string
+	Label termtext.Text
 	// Exclusive is the operation running that excludes the others:
 	// "none", "balance", "balance paused", "device add", "device
 	// delete", "device replace", "resize", "swapfile activate".
@@ -38,8 +33,8 @@ type Filesystem struct {
 	// "dm-0"): sysfs does not say which device ID each one is.
 	Nodes []string
 	Space Space
-	// Missing lists what this kernel's sysfs lacks (older kernels):
-	// shown as unknown, never guessed.
+	// Missing lists what could not be read: files an older kernel's sysfs
+	// lacks, or "device sizes". Shown as unknown, never guessed.
 	Missing []string
 	Mounts  []Mount
 }
@@ -52,9 +47,8 @@ type Device struct {
 	ReplaceTarget bool
 	// Errors are the device's error counters, kept on disk since the
 	// filesystem was made or the counters reset (btrfs device stats).
-	Errors        ErrorCounters
-	HasErrors     bool   // the kernel has error_stats (5.14)
-	ScrubSpeedMax uint64 // bytes a second, 0 none
+	Errors    ErrorCounters
+	HasErrors bool // the kernel has error_stats (5.14)
 	// Info is the size and node from the device itself, when it could
 	// be read (a mount to ask through; sysfs does not have them).
 	Info    DevInfo
@@ -113,11 +107,10 @@ type Space struct {
 }
 
 // Allocation is one block group type's space: what is allocated to it and
-// used, logically and on disk, and by profile.
+// used, in logical bytes, and by profile.
 type Allocation struct {
-	Total, Used         uint64 // logical bytes
-	DiskTotal, DiskUsed uint64 // raw bytes on the devices
-	Profiles            []ProfileSpace
+	Total, Used uint64
+	Profiles    []ProfileSpace
 }
 
 // ProfileSpace is the space of one profile ("raid1", "single", "dup").
@@ -159,12 +152,7 @@ func ReadFilesystem(dir fs.FS, uuid string) (Filesystem, error) {
 	r := sysReader{dir: dir}
 	f := Filesystem{UUID: uuid}
 	f.Label = termtext.New(r.text("label"))
-	f.Generation = r.number("generation")
-	f.Checksum = r.text("checksum")
-	f.NodeSize = r.number("nodesize")
-	f.SectorSize = r.number("sectorsize")
 	f.Exclusive = r.text("exclusive_operation")
-	f.Features = r.names("features", false)
 	f.Nodes = r.names("devices", true)
 	for _, id := range r.names("devinfo", false) {
 		d, err := r.device(id)
@@ -251,7 +239,7 @@ func (r *sysReader) names(dir string, links bool) []string {
 	}
 	var out []string
 	for _, e := range entries {
-		if links || dir == "features" || e.IsDir() {
+		if links || e.IsDir() {
 			out = append(out, e.Name())
 		}
 	}
@@ -269,7 +257,6 @@ func (r *sysReader) device(id string) (Device, error) {
 	d.Missing = r.flag(p + "missing")
 	d.Writeable = r.flag(p + "writeable")
 	d.ReplaceTarget = r.flag(p + "replace_target")
-	d.ScrubSpeedMax = r.number(p + "scrub_speed_max")
 	if s, ok := r.read(p + "error_stats"); ok {
 		e, err := ParseErrorStats(s)
 		if err != nil {
@@ -281,10 +268,7 @@ func (r *sysReader) device(id string) (Device, error) {
 }
 
 func (r *sysReader) allocation(dir string) Allocation {
-	a := Allocation{
-		Total: r.number(dir + "/total_bytes"), Used: r.number(dir + "/bytes_used"),
-		DiskTotal: r.number(dir + "/disk_total"), DiskUsed: r.number(dir + "/disk_used"),
-	}
+	a := Allocation{Total: r.number(dir + "/total_bytes"), Used: r.number(dir + "/bytes_used")}
 	for _, p := range r.names(dir, false) {
 		a.Profiles = append(a.Profiles, ProfileSpace{
 			Profile: p, Total: r.number(path.Join(dir, p, "total_bytes")), Used: r.number(path.Join(dir, p, "used_bytes")),

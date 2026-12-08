@@ -14,20 +14,16 @@ import (
 
 // Subvolume is a subvolume or snapshot, read from the kernel's own
 // records (ioctls), never from the text of btrfs subvolume list, whose
-// names another user can forge (docs/btrfs.md).
+// names another user can forge with a newline.
 type Subvolume struct {
-	ID       uint64
-	ParentID uint64 // the subvolume it is inside; 5 is the top level
-	// Path is relative to the top level ("home/user"), Name its last
-	// part; both as the kernel holds them, any bytes but / and NUL.
-	Path, Name   termtext.Text
-	UUID         string
-	ParentUUID   string // set for a snapshot: the subvolume it was taken of
-	ReceivedUUID string // set for a received one
-	Generation   uint64
-	Created      time.Time // otime
-	CreatedGen   uint64    // otransid
-	ReadOnly     bool
+	ID uint64
+	// Path is relative to the top level ("home/user"), as the kernel
+	// holds it: any bytes but NUL.
+	Path       termtext.Text
+	UUID       string
+	ParentUUID string    // set for a snapshot: the subvolume it was taken of
+	Created    time.Time // otime
+	ReadOnly   bool
 }
 
 // Snapshot reports whether s was made as a snapshot of another.
@@ -37,11 +33,11 @@ func (s Subvolume) Snapshot() bool { return s.ParentUUID != "" }
 // could reach: those below directories the user cannot open are left out.
 var ErrPartial = errors.New("some subvolumes are in directories you cannot open")
 
-// rootItemSize is struct btrfs_root_item (btrfs_tree.h, packed); an item
-// written by an old kernel ends at legacyRootItemSize, before the UUIDs.
 // fsTreeObjectID is the top-level subvolume (BTRFS_FS_TREE_OBJECTID).
 const fsTreeObjectID = 5
 
+// rootItemSize is struct btrfs_root_item (btrfs_tree.h, packed); an item
+// written by an old kernel ends at legacyRootItemSize, before the UUIDs.
 const (
 	rootItemSize       = 439
 	legacyRootItemSize = 239
@@ -54,13 +50,10 @@ const (
 // and four timespecs of 12 bytes. Checked against python-btrfs's
 // struct formats and libbtrfsutil's copy_root_item.
 const (
-	offGeneration   = 160
-	offFlags        = 208
-	offUUID         = 247
-	offParentUUID   = 263
-	offReceivedUUID = 279
-	offOtransid     = 303
-	offOtime        = 339
+	offFlags      = 208
+	offUUID       = 247
+	offParentUUID = 263
+	offOtime      = 339
 )
 
 const rootSubvolRDOnly = 1 << 0 // BTRFS_ROOT_SUBVOL_RDONLY
@@ -71,15 +64,12 @@ func decodeRootItem(s *Subvolume, b []byte) error {
 		return fmt.Errorf("root item of subvolume %d: %d bytes", s.ID, len(b))
 	}
 	le := binary.LittleEndian
-	s.Generation = le.Uint64(b[offGeneration:])
 	s.ReadOnly = le.Uint64(b[offFlags:])&rootSubvolRDOnly != 0
 	if len(b) < rootItemSize {
 		return nil // written before the UUIDs and times existed
 	}
 	s.UUID = uuidString(b[offUUID : offUUID+16])
 	s.ParentUUID = uuidString(b[offParentUUID : offParentUUID+16])
-	s.ReceivedUUID = uuidString(b[offReceivedUUID : offReceivedUUID+16])
-	s.CreatedGen = le.Uint64(b[offOtransid:])
 	s.Created = timespec(le.Uint64(b[offOtime:]), le.Uint32(b[offOtime+8:]))
 	return nil
 }
