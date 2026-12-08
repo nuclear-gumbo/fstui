@@ -21,6 +21,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,8 +50,10 @@ type FS struct {
 	Label   string
 	Images  []string // backing files, in mkfs order
 	Devices []string // their loop devices, in the same order
-	Mount   string
-	t       testing.TB
+	// disk is the real disk of OnDisk, wiped again when the test ends.
+	disk  string
+	Mount string
+	t     testing.TB
 }
 
 // New makes a Btrfs filesystem of n sparse files with the data and
@@ -91,6 +94,95 @@ func New(t testing.TB, profile string, n int) *FS {
 	}
 	fs.must("mount", "-t", "btrfs", fs.Devices[0], fs.Mount)
 	return fs
+}
+
+// OnDisk makes a single-device filesystem on the first real disk a
+// person listed in testdata/allowed-devices.conf (CONTRIBUTING.md),
+// which scripts/integration.sh names in FSTUI_ALLOWED_DEVICES. The disk
+// must be empty, with no partitions and no signature blkid knows; when
+// the test ends the filesystem is unmounted and its signature wiped,
+// leaving it empty again. Without such a disk the test is skipped.
+func OnDisk(t testing.TB) *FS {
+	t.Helper()
+	if os.Geteuid() != 0 {
+		t.Skip("needs root: mkfs and mounts")
+	}
+	allowed := allowedDevices(t)
+	if len(allowed) == 0 {
+		t.Skip("no device in testdata/allowed-devices.conf")
+	}
+	dev, err := filepath.EvalSymlinks(allowed[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if why := notEmpty(dev); why != "" {
+		t.Skipf("%s (%s) is not empty: %s", allowed[0], dev, why)
+	}
+	suffix := make([]byte, 4)
+	_, _ = rand.Read(suffix)
+	fs := &FS{Label: Prefix + "d" + hex.EncodeToString(suffix), t: t, Devices: []string{dev}}
+	if err := prepareDir(Dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := prepareDir(filepath.Join(Dir, "mnt")); err != nil {
+		t.Fatal(err)
+	}
+	fs.must("mkfs.btrfs", "-q", "-L", fs.Label, dev)
+	fs.disk = dev
+	t.Cleanup(fs.destroy)
+	fs.Mount = filepath.Join(Dir, "mnt", fs.Label)
+	if err := os.Mkdir(fs.Mount, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	fs.must("mount", "-t", "btrfs", dev, fs.Mount)
+	return fs
+}
+
+// notEmpty says why a disk is not empty: partitions, or a signature.
+func notEmpty(dev string) string {
+	name := filepath.Base(dev)
+	entries, err := os.ReadDir(filepath.Join("/sys/block", name))
+	if err != nil {
+		return err.Error()
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), name) {
+			return "it has partition " + e.Name()
+		}
+	}
+	if out, err := run("blkid", "-p", dev); err == nil {
+		return "blkid finds " + strings.TrimSpace(string(out))
+	}
+	return ""
+}
+
+// allowedDevices are the /dev/disk/by-id paths in the file
+// FSTUI_ALLOWED_DEVICES names; none without it.
+func allowedDevices(t testing.TB) []string {
+	t.Helper()
+	path := os.Getenv("FSTUI_ALLOWED_DEVICES")
+	if path == "" {
+		return nil
+	}
+	b, err := os.ReadFile(path) //nolint:gosec // the list a person wrote, named by the test runner
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case line == "" || strings.HasPrefix(line, "#"):
+		case !strings.HasPrefix(line, "/dev/disk/by-id/") || strings.Contains(line, ".."):
+			t.Fatalf("testbtrfs: %s lists %q, which is not a /dev/disk/by-id path", path, line)
+		default:
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 // Guard refuses a device unless it is a loop device whose backing file is
@@ -270,6 +362,12 @@ func (fs *FS) destroy() {
 			return
 		}
 		_ = os.Remove(fs.Mount)
+	}
+	if fs.disk != "" {
+		if out, err := run("wipefs", "-q", "-a", fs.disk); err != nil {
+			fs.t.Errorf("testbtrfs: wiping %s: %v: %s", fs.disk, err, out)
+		}
+		return
 	}
 	for _, dev := range fs.Devices {
 		if Guard(dev) == nil {
