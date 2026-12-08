@@ -143,3 +143,14 @@ func TestOtherHost(t *testing.T) {
 		}
 	}
 }
+
+// What was not read is said under the list, not left as an unexplained ?.
+func TestMissingSaid(t *testing.T) {
+	r := machine(t)
+	r.Devices = nil // as on another host
+	s := load(t, NewFilesystems(r, Options{Now: time.Now}))
+	out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 200, 30)), "\n", " ")
+	if !strings.Contains(out, "fstuitest_capraid1: not read here, so shown as ?: device sizes") {
+		t.Errorf("%s", out)
+	}
+}

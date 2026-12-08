@@ -137,7 +137,28 @@ func problemLines(d ui.Display, rows []fsRow, _ int) []string {
 		}
 		out = append(out, d.Palette.Style(tok).Render("! ")+p.Text)
 	}
+	// What could not be read is said, not guessed: shown as ? above.
+	for _, r := range rows {
+		if len(r.f.Missing) > 0 {
+			out = append(out, d.Palette.Style(theme.Muted).Render(r.f.Name()+": not read here, so shown as ?: "+missingText(r.f.Missing)))
+		}
+	}
 	return out
+}
+
+// missingText names what a filesystem's sysfs or this machine lacked:
+// device sizes on another host, or files an older kernel does not have.
+func missingText(missing []string) string {
+	var out []string
+	for _, m := range missing {
+		switch m {
+		case "device sizes":
+			out = append(out, "device sizes (read through the kernel on the machine fstui runs on)")
+		default:
+			out = append(out, m+" (not in this kernel's sysfs)")
+		}
+	}
+	return strings.Join(slices.Compact(out), ", ")
 }
 
 // devRow is one device of a filesystem.
