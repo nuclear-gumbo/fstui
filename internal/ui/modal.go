@@ -61,6 +61,9 @@ type Target struct {
 	Kind    string   // "pool", "device", "filesystem", "volume", "snapshot"
 	Names   []string // full names; one unless several are marked
 	Parent  string   // the pool of a device
+	// Label names the selection in the change menu where Names are IDs:
+	// a Btrfs filesystem's label (or UUID), its Names its UUID.
+	Label string
 }
 
 // Selector is implemented by screens whose selection changes can act on.

@@ -164,7 +164,7 @@ func (d *Dashboard) Render(disp ui.Display, width, height int) string {
 	if probs := problemLines(disp, d.fs.poll.Data, width, d.fs.settings.Expert); len(probs) > 0 {
 		lines = append(append(lines, "", bold.Render("Problems")), probs...)
 	}
-	lines = append(lines, "", bold.Render("Latest changes"))
+	lines = append(lines, "", bold.Render("Latest Changes"))
 	room := height - len(lines)
 	switch {
 	case len(d.evs.poll.Data) == 0:

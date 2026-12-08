@@ -13,6 +13,6 @@ Problems
 ! fstuitest_capraid1: device 1 has 2 read errors
 ! fstuitest_capraid5meta: data is RAID5, which upstream says is not for production use
 
-Latest changes
+Latest Changes
   09:00:00  error    fstuitest_capraid1: device 2 missing
   09:00:00  warning  fstuitest_capraid1: device 1: 2 read errors more, 2 in all

@@ -31,7 +31,7 @@ func Offers(b plan.Builder, settings *config.Config) func(ui.Target) (string, []
 		if t.Backend != Backend || t.Kind != "filesystem" || len(t.Names) != 1 {
 			return "", nil
 		}
-		return "Btrfs filesystem", offers(b, *settings, t.Names[0])
+		return t.Label, offers(b, *settings, t.Names[0])
 	}
 }
 

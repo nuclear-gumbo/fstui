@@ -256,7 +256,7 @@ const Backend = "btrfs"
 
 // filesystemTarget is a filesystem, by UUID, for the change menu.
 func filesystemTarget(f btrfs.Filesystem) ui.Target {
-	return ui.Target{Backend: Backend, Kind: "filesystem", Names: []string{f.UUID}}
+	return ui.Target{Backend: Backend, Kind: "filesystem", Names: []string{f.UUID}, Label: f.Name()}
 }
 
 // Status implements ui.Screen.
