@@ -37,6 +37,6 @@ func btrfsScreens(cfg config.Config) ([]ui.Screen, bool, func(writeHooks) writeH
 }
 
 // btrfsCheckSource is fstui check on the demo's filesystems.
-func btrfsCheckSource() check.Source {
+func btrfsCheckSource(config.Config) check.Source {
 	return btrfs.CheckSource{Reader: demoBtrfs.Reader(), Scrubs: demoBtrfs}
 }

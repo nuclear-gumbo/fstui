@@ -40,13 +40,13 @@ func describeBtrfs(ctx context.Context) string {
 
 // btrfsCheckSource is fstui check on this machine's Btrfs filesystems;
 // nil when the kernel has no Btrfs.
-func btrfsCheckSource() check.Source {
+func btrfsCheckSource(cfg config.Config) check.Source {
 	r := btrfs.NewReader()
 	if !r.Supported() {
 		return nil
 	}
 	src := btrfs.CheckSource{Reader: r}
-	if st, _, ok := btrfsStatus(config.Default()); ok && st.Root {
+	if st, _, ok := btrfsStatus(cfg); ok && st.Root {
 		src.Scrubs = st
 	}
 	return src

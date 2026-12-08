@@ -114,7 +114,7 @@ func checkRun() (check.Run, []string, error) {
 		notices = append(notices, p.String())
 	}
 	src, err := checkSource(cfg)
-	switch btr := btrfsCheckSource(); {
+	switch btr := btrfsCheckSource(cfg); {
 	case btr != nil && err != nil: // Btrfs is checked without ZFS
 		first, _, _ := strings.Cut(err.Error(), "\n")
 		notices = append(notices, "ZFS is not checked: "+first)

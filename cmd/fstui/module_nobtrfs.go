@@ -31,7 +31,7 @@ func remoteBtrfs(context.Context, *execute.Remote, execute.Probe, config.Config)
 func remoteBtrfsCheck(*execute.Remote, execute.Probe) check.Source { return nil }
 
 // btrfsCheckSource has nothing to check without the Btrfs backend.
-func btrfsCheckSource() check.Source { return nil }
+func btrfsCheckSource(config.Config) check.Source { return nil }
 
 // btrfsScreens has nothing to open in builds without the Btrfs backend.
 func btrfsScreens(config.Config) ([]ui.Screen, bool, func(writeHooks) writeHooks) {
