@@ -15,8 +15,9 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 )
 
-// Kernel is the kernel the recordings were made on.
-const Kernel = "6.14"
+// Version is the btrfs-progs version the recordings were made with, and
+// their directory's name (Linux 6.12).
+const Version = "6.14"
 
 // Dir is the recordings' directory, found from the test's own directory
 // (go test runs in the package's): the nearest one above with go.mod.
@@ -28,7 +29,7 @@ func Dir(t testing.TB) string {
 	}
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return filepath.Join(dir, "testdata", "btrfs", Kernel)
+			return filepath.Join(dir, "testdata", "btrfs", Version)
 		}
 		up := filepath.Dir(dir)
 		if up == dir {

@@ -44,7 +44,7 @@ internal/
   testpool/           test pools on sparse files, for integration tests only
   testbtrfs/          test Btrfs filesystems on loop devices or the spare disk, for integration tests only
 testdata/zfs/2.3.9/   real command output the parsers and the demo are tested against
-testdata/btrfs/6.14/  Btrfs sysfs and btrfs output recorded on Linux 6.14 (scripts/capture-btrfs.sh)
+testdata/btrfs/6.14/  Btrfs sysfs and the output of btrfs-progs 6.14, recorded on Linux 6.12 (scripts/capture-btrfs.sh)
 testdata/pve/9.2/     a Proxmox VE cluster's files, names and addresses replaced
 ```
 

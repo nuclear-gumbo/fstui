@@ -22,7 +22,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 )
 
-// The demo's Btrfs machine: four recorded filesystems (Linux 6.14,
+// The demo's Btrfs machine: four recorded filesystems (Linux 6.12, btrfs-progs 6.14,
 // scripts/capture-btrfs.sh), named as on a small server, with
 // subvolumes, device sizes and a scrub history made up around them.
 // Scrubs and balances started in the demo run for a while and end.

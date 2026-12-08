@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Every state recorded on 6.14 (scripts/capture-btrfs.sh).
+// Every state recorded with btrfs-progs 6.14 (scripts/capture-btrfs.sh).
 func TestParseScrubStatus(t *testing.T) {
 	for scenario, want := range map[string]ScrubState{
 		"raid1": ScrubNone, "scrub-starting": ScrubNone, "scrub-running": ScrubRunning,

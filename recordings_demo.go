@@ -11,7 +11,8 @@ import "embed"
 
 // Recorded is testdata/zfs/2.3.9: output of OpenZFS 2.3.9 on throwaway
 // pools, captured by scripts/capture-golden.sh; and testdata/btrfs/6.14,
-// Btrfs sysfs on Linux 6.14 (scripts/capture-btrfs.sh).
+// Btrfs sysfs and btrfs output, btrfs-progs 6.14 on Linux 6.12
+// (scripts/capture-btrfs.sh).
 //
 //go:embed testdata/zfs/2.3.9 testdata/systemd/257 testdata/pve/9.2 testdata/btrfs/6.14
 var Recorded embed.FS

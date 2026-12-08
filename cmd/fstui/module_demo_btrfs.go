@@ -23,7 +23,7 @@ var demoBtrfs = demo.NewBtrfs(time.Now)
 
 func registerBtrfs(r *registry.Registry) {
 	r.Add(registry.Module{Name: "btrfs", Kind: registry.Backend, Describe: func(context.Context) string {
-		return "the demo's four recorded filesystems (Linux 6.14)"
+		return "the demo's four recorded filesystems (Linux 6.12)"
 	}})
 }
 

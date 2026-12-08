@@ -8,7 +8,7 @@ fstui now shows Btrfs as well as ZFS. It lists filesystems, subvolumes, snapshot
 
 ZFS and Btrfs are separate. A machine with only one of them shows only that one. With both, `Z` and `B` switch between them.
 
-Tested on Linux 6.12 and 6.14 with btrfs-progs 6.14, on loop devices, a spare disk and a Debian 13 host over SSH. The ZFS tests ran again on OpenZFS 2.3.9.
+Tested on Linux 6.12 with btrfs-progs 6.14, on loop devices, a spare disk and a Debian 13 host over SSH. The ZFS tests ran again on OpenZFS 2.3.9.
 
 ### Added
 
