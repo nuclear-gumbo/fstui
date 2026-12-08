@@ -79,8 +79,8 @@ func btrfsScreens(cfg config.Config) ([]ui.Screen, bool, func(writeHooks) writeH
 }
 
 // remoteBtrfs are the Btrfs views of a host shown over ssh, from its
-// sysfs and mount table (decision: no subvolumes, scrub status or
-// changes there in 0.11), and whether it has a filesystem to show; none
+// sysfs and mount table (subvolumes, scrub status and changes need the
+// kernel's ioctls there), and whether it has a filesystem to show; none
 // when it has no Btrfs, or lacks grep, ls or cat where fstui trusts
 // tools to be.
 func remoteBtrfs(ctx context.Context, rem *execute.Remote, p execute.Probe, cfg config.Config) ([]ui.Screen, bool) {

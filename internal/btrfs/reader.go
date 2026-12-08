@@ -44,7 +44,7 @@ func NewReader() *Reader {
 }
 
 // HostReader reads another host's filesystems from its sysfs, through
-// grep (grep -rs ” over /sys/fs/btrfs, but qgroups, which may be many)
+// grep (every file under /sys/fs/btrfs but qgroups, which may be many)
 // and ls (the device links), and its mount table through cat (mountinfo):
 // the filesystems, devices, errors, space and mounts, without subvolumes
 // or device sizes, which need ioctls there.

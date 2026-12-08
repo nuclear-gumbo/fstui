@@ -14,7 +14,7 @@ import (
 const SysRoot = "/sys/fs/btrfs"
 
 // DumpFS is /sys/fs/btrfs from one read of another host: the output of
-// grep -rs ” /sys/fs/btrfs ("path:line" for every line of every file
+// grep -rs -e "" /sys/fs/btrfs ("path:line" for every line of every file
 // it could read), and the device links of each filesystem (links, by
 // UUID), which grep does not follow. A line whose path is not under
 // SysRoot is ignored.

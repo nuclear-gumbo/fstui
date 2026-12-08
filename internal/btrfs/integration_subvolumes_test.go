@@ -17,7 +17,7 @@ import (
 )
 
 // forged is a subvolume name that makes a false row in the text of
-// btrfs subvolume list (docs/btrfs.md): the kernel's records keep it one
+// btrfs subvolume list: the kernel's records keep it one
 // subvolume with that exact name.
 const forged = "evil\n999\t1\t1\t5\t5\t-\t-\t11111111-2222-3333-4444-555555555555\tforged"
 
