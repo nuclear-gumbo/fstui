@@ -141,12 +141,12 @@ func TestReadFilesystemStates(t *testing.T) {
 func TestReadFilesystemOlderKernel(t *testing.T) {
 	sys, uuid := scenarioSys(t, "single")
 	for name := range sys {
-		if strings.HasSuffix(name, "/error_stats") || strings.HasSuffix(name, "/exclusive_operation") {
+		if strings.HasSuffix(name, "/error_stats") || strings.HasSuffix(name, "/exclusive_operation") || strings.HasSuffix(name, "/writeable") {
 			delete(sys, name)
 		}
 	}
 	f, err := ReadFilesystem(mustSub(t, sys, uuid), uuid)
-	if err != nil || f.Devices[0].HasErrors || len(f.Missing) != 2 || f.Exclusive != "" {
+	if err != nil || f.Devices[0].HasErrors || !f.Devices[0].Writeable || len(f.Missing) != 3 || f.Exclusive != "" {
 		t.Errorf("%+v, %v", f, err)
 	}
 }

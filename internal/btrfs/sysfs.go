@@ -235,6 +235,15 @@ func (r *sysReader) number(name string) uint64 {
 
 func (r *sysReader) flag(name string) bool { return r.number(name) == 1 }
 
+// flagOr is flag, or def when the kernel does not have the file.
+func (r *sysReader) flagOr(name string, def bool) bool {
+	if _, err := fs.Stat(r.dir, name); errors.Is(err, fs.ErrNotExist) {
+		r.missing = append(r.missing, name)
+		return def
+	}
+	return r.flag(name)
+}
+
 // names lists a directory's entries: directories, or with links any
 // entry (devices/ holds symbolic links).
 func (r *sysReader) names(dir string, links bool) []string {
@@ -265,7 +274,7 @@ func (r *sysReader) device(id string) (Device, error) {
 	p := "devinfo/" + id + "/"
 	d := Device{ID: n}
 	d.Missing = r.flag(p + "missing")
-	d.Writeable = r.flag(p + "writeable")
+	d.Writeable = r.flagOr(p+"writeable", true) // unknown on an older kernel: not called read-only
 	d.ReplaceTarget = r.flag(p + "replace_target")
 	if s, ok := r.read(p + "error_stats"); ok {
 		e, err := ParseErrorStats(s)
