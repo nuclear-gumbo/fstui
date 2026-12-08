@@ -5,7 +5,7 @@
 package btrfs
 
 import (
-	"bytes"
+	"cmp"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -81,7 +81,7 @@ func listPrivileged(fd int) ([]Subvolume, error) {
 		}
 		out = append(out, s)
 	}
-	slices.SortFunc(out, func(a, b Subvolume) int { return bytes.Compare([]byte(a.Path.Raw()), []byte(b.Path.Raw())) })
+	slices.SortFunc(out, byPath)
 	return out, nil
 }
 
@@ -241,7 +241,7 @@ func listUnprivileged(fd int, subvol string) ([]Subvolume, error) {
 	if err := w.walk(fd, prefix, 0); err != nil {
 		return nil, err
 	}
-	slices.SortFunc(w.out, func(a, b Subvolume) int { return bytes.Compare([]byte(a.Path.Raw()), []byte(b.Path.Raw())) })
+	slices.SortFunc(w.out, byPath)
 	if w.partial {
 		return w.out, ErrPartial
 	}
@@ -371,3 +371,5 @@ func subvolInfo(fd int) (Subvolume, error) {
 		Created: timespec(ne.Uint64(buf[392:]), ne.Uint32(buf[400:])),
 	}, nil
 }
+
+func byPath(a, b Subvolume) int { return cmp.Compare(a.Path.Raw(), b.Path.Raw()) }
