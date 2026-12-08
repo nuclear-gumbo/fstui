@@ -75,7 +75,7 @@ fstui shows ZFS, Btrfs, or both. With both, the view bar starts with the one sho
 
 Which one fstui opens on is `ui.storage` in [configuration.md](configuration.md#reference), or `--storage` for one run: `zfs`, `btrfs`, or `auto`, the first with something to show, ZFS first. Without the ZFS tools or kernel module, the Btrfs views are shown alone, and the status bar says why ZFS is not.
 
-The Btrfs views read the kernel's own records, not the text of the `btrfs` command, and every user may see them:
+The Btrfs views read the kernel's own records, not the text of the `btrfs` command, and every user may see them, but for Maintenance, which needs root:
 
 - **0 Dashboard**: the filesystems with their state and space, what is wrong, and the latest changes. `fstui --dashboard` starts here.
 - **1 Filesystems**: each mounted filesystem, its state, profiles, space and mount points, with what is wrong listed below: a device missing, a degraded mount, device errors, RAID5 or RAID6 for metadata or data, a profile conversion that did not finish, or too little unallocated space for new metadata (upstream's rule: on a filesystem over 50 GiB, 1 GiB times the devices plus two; `thresholds.btrfs_unallocated`).
