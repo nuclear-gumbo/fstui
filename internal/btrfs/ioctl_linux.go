@@ -53,6 +53,16 @@ func openMount(mount, uuid string) (*os.File, error) {
 	return f, nil
 }
 
+// CheckMount reports whether the path mount leads to the filesystem
+// uuid, as openMount checks it; nil when it does.
+func CheckMount(mount, uuid string) error {
+	f, err := openMount(mount, uuid)
+	if err != nil {
+		return err
+	}
+	return f.Close() //nolint:wrapcheck // a directory opened to read
+}
+
 func ioctl(fd int, req uintptr, buf []byte) error {
 	_, _, e := unix.Syscall(unix.SYS_IOCTL, uintptr(fd), req, uintptr(unsafe.Pointer(&buf[0]))) //nolint:gosec // buf is sized to the request's struct
 	if e != 0 {

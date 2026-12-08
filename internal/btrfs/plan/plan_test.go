@@ -6,6 +6,7 @@ package plan
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -132,5 +133,15 @@ func TestBadParams(t *testing.T) {
 	}
 	if _, err := b.Build(t.Context(), mutate.ScrubStart, map[string]string{ParamUUID: "data-uuid"}); err == nil {
 		t.Error("a ZFS op accepted")
+	}
+}
+
+// A mount path that leads elsewhere blocks the change.
+func TestWrongMountBlocks(t *testing.T) {
+	b := builder(scrubs{}, fs("data", "none", "raid1"))
+	b.CheckMount = func(string, string) error { return errors.New("/mnt/data is filesystem x now, not data-uuid") }
+	p := build(t, b, mutate.BtrfsScrubStart, map[string]string{ParamUUID: "data-uuid"})
+	if !slices.Contains(p.Blocked, "/mnt/data is filesystem x now, not data-uuid") {
+		t.Errorf("%v", p.Blocked)
 	}
 }

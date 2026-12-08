@@ -30,6 +30,9 @@ type Status interface {
 type Builder struct {
 	Read   func(ctx context.Context) ([]btrfs.Filesystem, error)
 	Status Status
+	// CheckMount checks a mount path still leads to the filesystem meant
+	// (btrfs.CheckMount); nil checks nothing (the demo).
+	CheckMount func(mount, uuid string) error
 	// Unprivileged blocks every change: they need root.
 	Unprivileged bool
 }
@@ -58,8 +61,10 @@ const (
 type state struct {
 	f     btrfs.Filesystem
 	mount string
-	scrub btrfs.ScrubStatus
-	err   error // why the scrub status could not be read
+	// wrongMount says why mount no longer leads to f; "" when it does.
+	wrongMount string
+	scrub      btrfs.ScrubStatus
+	err        error // why the scrub status could not be read
 }
 
 func (b Builder) state(ctx context.Context, uuid string) (state, error) {
@@ -74,6 +79,11 @@ func (b Builder) state(ctx context.Context, uuid string) (state, error) {
 	s := state{f: fss[i], err: btrfs.ErrNotMounted}
 	if len(s.f.Mounts) > 0 {
 		s.mount = s.f.Mounts[0].Point.Raw()
+		if b.CheckMount != nil {
+			if err := b.CheckMount(s.mount, uuid); err != nil {
+				s.wrongMount = err.Error()
+			}
+		}
 		if b.Status != nil {
 			s.scrub, s.err = b.Status.Scrub(ctx, s.mount)
 		}
@@ -83,7 +93,7 @@ func (b Builder) state(ctx context.Context, uuid string) (state, error) {
 
 func (s state) fingerprint() mutate.Fingerprint {
 	return mutate.Fingerprint{
-		s.f.UUID + " (mounted at)": s.mount,
+		s.f.UUID + " (mounted at)": s.mount + " " + s.wrongMount,
 		s.f.UUID + " (operation)":  s.f.Exclusive,
 		s.f.UUID + " (scrub)":      s.scrub.State.String(),
 	}
@@ -120,6 +130,8 @@ func (b Builder) why(s state, op mutate.Op, params map[string]string) string {
 		return "Btrfs changes need root"
 	case s.mount == "":
 		return name + " is not mounted"
+	case s.wrongMount != "":
+		return s.wrongMount
 	}
 	switch op { //nolint:exhaustive // the Btrfs changes only (Ops)
 	case mutate.BtrfsScrubStart:

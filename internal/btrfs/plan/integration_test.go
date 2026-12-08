@@ -30,7 +30,7 @@ func setup(t *testing.T) (plan.Builder, *mutate.Pipeline, btrfs.StatusReader) {
 	mode := new(execute.Switch)
 	mode.Set(execute.Write)
 	st := btrfs.StatusReader{Run: execute.NewRunner(tools), Root: os.Geteuid() == 0, Loc: time.Local}
-	b := plan.Builder{Read: btrfs.NewReader().Filesystems, Status: st}
+	b := plan.Builder{Read: btrfs.NewReader().Filesystems, Status: st, CheckMount: btrfs.CheckMount}
 	return b, &mutate.Pipeline{Mode: mode, Mutator: execute.NewMutator(tools, mode, nolog{})}, st
 }
 
