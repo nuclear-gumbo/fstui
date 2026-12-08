@@ -438,7 +438,9 @@ func otherHost(o Options, what string) string {
 }
 
 // Views are the Btrfs views in view-bar order, the dashboard first.
+// They share each read of src.
 func Views(src Source, o Options) []ui.Screen {
+	src = share(src)
 	fss, evs := newFilesystems(src, o), newEvents(src, o)
 	return []ui.Screen{
 		NewDashboard(fss, evs), fss, NewSubvolumes(src, o), NewSnapshots(src, o), NewDevices(src, o), NewSpace(src, o),

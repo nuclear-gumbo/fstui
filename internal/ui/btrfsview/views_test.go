@@ -166,3 +166,33 @@ func TestExpertHidesAdvice(t *testing.T) {
 		t.Errorf("%s", out)
 	}
 }
+
+// counting counts reads of a source.
+type counting struct {
+	Source
+	fss, subs int
+}
+
+func (c *counting) Filesystems(ctx context.Context) ([]btrfs.Filesystem, error) {
+	c.fss++
+	return c.Source.Filesystems(ctx)
+}
+
+func (c *counting) Subvolumes(ctx context.Context, f btrfs.Filesystem) ([]btrfs.Subvolume, error) {
+	c.subs++
+	return c.Source.Subvolumes(ctx, f)
+}
+
+// Every view reading at once makes one read of the filesystems, and one
+// of each filesystem's subvolumes.
+func TestViewsShareReads(t *testing.T) {
+	src := &counting{Source: machine(t)}
+	for _, s := range Views(src, Options{Now: time.Now}) {
+		if cmd := s.Init(); cmd != nil {
+			s.Update(cmd())
+		}
+	}
+	if src.fss != 1 || src.subs != 4 {
+		t.Errorf("%d reads of the filesystems, %d of subvolumes", src.fss, src.subs)
+	}
+}
