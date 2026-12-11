@@ -4,7 +4,7 @@ fstui is usually run as root on machines that hold important data. Report securi
 
 ## Reporting
 
-Use GitHub's private vulnerability reporting: the **Report a vulnerability** button under the repository's Security tab. You can also send a direct message on Matrix to `@gumbo:goc.dev`. Do not open a public issue for a vulnerability.
+Use GitHub's private vulnerability reporting: the **Report a vulnerability** button under the repository's Security tab. You can also send a direct message on Matrix to `@gumbo:goc.dev`, or send me an email to `goc@tuta.com`. Do not open a public issue for a vulnerability.
 
 Include the fstui version (`fstui --version`), what an attacker controls (for example a dataset name, a property value or a configuration file), what happens, and how to reproduce it. You will get an answer, and a fix will be released, credited to you if you wish, before the details are made public.
 
