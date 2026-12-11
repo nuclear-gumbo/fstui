@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-10
+
+A security release. fstui is now built with Go 1.27.5, which fixes four problems in Go's standard library.
+
 ### Security
 
 - Built with Go 1.27.5, which fixes GO-2026-7038 (memory use when decoding JSON, which fstui reads from zfs and zpool, on other hosts too), GO-2026-7049, GO-2026-7051 and GO-2026-7052 (in the HTTP client the notifications use).
@@ -407,7 +411,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...v0.10.0
 [0.9.6]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.5...v0.9.6
