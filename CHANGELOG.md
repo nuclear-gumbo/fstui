@@ -4,10 +4,19 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-11
+
+Everything on screen now takes the mouse, and the Hosts tab no longer crashes.
+
 ### Added
 
 - Windows take the mouse: menus, forms, the confirmation, the host list, the properties and pool windows. A click selects, and a click on the selection does what enter does. A confirmation still takes as many steps as with keys. A click outside a list, menu or message closes it.
 - Key File, in the Config view and in a host's form, lists the private keys in your `~/.ssh` to choose from.
+- Forms and reviews have buttons: Cancel and See What It Does, Done, or Keep the Old File and Write.
+
+### Changed
+
+- The roadmap covers ZFS and Btrfs only, in smaller steps.
 
 ### Fixed
 
@@ -454,7 +463,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.3...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.4...HEAD
+[0.11.4]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...v0.11.1
