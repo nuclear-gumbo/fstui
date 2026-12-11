@@ -11,7 +11,7 @@ Each [release](https://github.com/nuclear-gumbo/fstui/releases) has:
 - `SHA256SUMS`: checksums of both.
 
 ```sh
-v=0.11.1
+v=0.11.2
 curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v-linux-amd64
 curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS &&
@@ -75,7 +75,7 @@ sudo apt install make xz-utils curl
 The release binary (above) needs none of the Go tools. To build from the release's source, which carries its Go dependencies, offline and as your user:
 
 ```sh
-v=0.11.1
+v=0.11.2
 curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/fstui-$v.tar.xz
 curl -fLO https://github.com/nuclear-gumbo/fstui/releases/download/v$v/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS

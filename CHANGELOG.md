@@ -4,11 +4,20 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-11
+
+fstui now works on a machine with no storage of its own, to look after other hosts. Releases now also wait for a maintainer's approval before they are published.
+
 ### Fixed
 
 - fstui starts on a machine with neither ZFS nor Btrfs, to look after other hosts: it says there is nothing to show here and offers the host list and the Config view. It used to stop with an error.
 - `fstui check` and `fstui watch` check the other hosts in `notifications.hosts` when this machine has nothing to check. They used to stop.
 - Builds without ZFS keep other hosts. Before, leaving out ZFS also left out the remote module, so a Btrfs host could not be reached.
+
+### Changed
+
+- SECURITY.md now covers Btrfs and other hosts over SSH.
+- A release is published only after a maintainer approves it on GitHub, besides the signed tag.
 
 ### Removed
 
@@ -421,7 +430,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.9.6...v0.10.0
