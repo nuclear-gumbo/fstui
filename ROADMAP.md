@@ -2,7 +2,7 @@
 
 Planned work. [CHANGELOG.md](CHANGELOG.md) lists what has shipped.
 
-fstui 1.0 targets a stable, secure release with the following roadmap items shipped. Patch releases fix bugs between them.
+fstui supports ZFS and Btrfs. 1.0 means both are stable, with the items below shipped and well tested; there is no date for it. Patch releases fix bugs between milestones, and each milestone is kept small.
 
 ## Feature requests
 
@@ -22,19 +22,20 @@ Feature requests are welcome. Open an [issue](https://github.com/nuclear-gumbo/f
 
 | Version | Milestone | Scope |
 |---|---|---|
-| 0.12 | XFS and ext4 | Filesystems, space, mount state and health, read-only. |
-| 0.13 | Repair | Each filesystem's own checks first, then the repairs its tools run safely on their own: `xfs_repair` and `xfs_scrub`, `e2fsck -p`, Btrfs scrub, and guided steps for ZFS. Btrfs subvolume and snapshot changes. |
-| 0.14 | Stabilisation | Hardening and polish across all backends. |
-| 0.15 | FreeBSD | FreeBSD support, with ZFS from base and from ports. |
-| 1.0 | Stable | All of the above stable on Linux and FreeBSD, with no known data-safety bugs. |
+| 0.12 | UI tests | Every view, window and form tested with the keyboard and the mouse, in CI, and what those tests find fixed. |
+| 0.13 | Btrfs changes | Subvolumes and snapshots: create, rename, delete, read-only and default subvolume. |
+| 0.14 | Repair | Each filesystem's own checks first, then the repairs its tools run safely on their own: Btrfs `check` (read-only) and scrub, and guided steps for ZFS. |
+| 0.15 | Stabilisation | Hardening and polish of ZFS and Btrfs. |
+| 0.16 | FreeBSD | FreeBSD support, with ZFS from base and from ports. |
+| 1.0 | Stable | ZFS and Btrfs stable, with no known data-safety bugs. |
 
 ## Later
 
-- Recovery, after 1.0: last-resort tools that can lose data to save the rest, such as `zpool import -F`, `btrfs rescue` and `btrfs restore`, `xfs_repair -L`.
+- Recovery, after 1.0: last-resort tools that can lose data to save the rest, such as `zpool import -F`, `btrfs rescue` and `btrfs restore`.
 - Read-only views of snapshot tools: sanoid, syncoid, zfs-auto-snapshot and zrepl.
 
 ## Not scheduled
 
-OpenZFS 2.2 support, LVM.
+Other filesystems (XFS, ext4), OpenZFS 2.2 support, LVM.
 
 **Roadmap items may be added or removed.**
