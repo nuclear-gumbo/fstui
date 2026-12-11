@@ -125,3 +125,36 @@ func btrfsStatus(cfg config.Config) (btrfs.StatusReader, *execute.Tools, bool) {
 var withBtrfsWrite = func(h writeHooks, _ *btrfs.Reader, _ btrfs.StatusReader, _ *execute.Tools, _ *config.Config) writeHooks {
 	return h
 }
+
+// localBtrfsSummary is the host list's few words on this machine's
+// Btrfs filesystems; "" without any.
+func localBtrfsSummary(ctx context.Context) string {
+	r := btrfs.NewReader()
+	if !r.Supported() {
+		return ""
+	}
+	return btrfsSummary(ctx, r)
+}
+
+// hostBtrfsSummary is the same for a host over ssh, after its probe p.
+func hostBtrfsSummary(ctx context.Context, rem *execute.Remote, p execute.Probe) string {
+	if p.Require(execute.Grep, execute.Ls, execute.Cat) != nil {
+		return ""
+	}
+	if _, err := rem.ReadDir(btrfs.SysRoot); err != nil {
+		return ""
+	}
+	return btrfsSummary(ctx, btrfs.HostReader(rem.GrepBtrfs, rem.ReadDir, func() ([]byte, error) { return rem.ReadFile("/proc/self/mountinfo") }))
+}
+
+// btrfsSummary is "2 Btrfs filesystems"; "" with none.
+func btrfsSummary(ctx context.Context, r *btrfs.Reader) string {
+	fss, err := r.Filesystems(ctx)
+	switch {
+	case err != nil:
+		return "Btrfs not read: " + err.Error()
+	case len(fss) == 0:
+		return ""
+	}
+	return fmt.Sprintf("%d Btrfs %s", len(fss), format.Plural(len(fss), "filesystem", "filesystems"))
+}

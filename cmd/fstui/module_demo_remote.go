@@ -64,10 +64,6 @@ func demoReader(cmds *demo.Commands) *zfs.Reader {
 	return r
 }
 
-// otherHosts ends the notice of a machine with nothing to show, which the
-// demo never is.
-const otherHosts = " H shows the demo's other hosts."
-
 // remotePrivilege is as for a real host.
 func remotePrivilege(uid int) string {
 	if uid == 0 {

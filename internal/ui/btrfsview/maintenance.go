@@ -54,6 +54,7 @@ func NewMaintenance(src Source, status StatusSource, o Options) ui.Screen {
 	return newList(&list[maintRow]{
 		name: "Maintenance", noun: "filesystem", nouns: "filesystems", number: maintenanceView, interval: refreshFS,
 		empty: "No Btrfs filesystem is mounted.",
+		next:  mountedNext,
 		columns: []column{
 			{title: "FILESYSTEM", width: 16},
 			{title: "LAST SCRUB", width: len("interrupted")},

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -200,7 +201,7 @@ func nodes(m pve.Members, cfg config.Config, user, current, listedBy string, byI
 // other nodes of its Proxmox VE cluster.
 func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current string) (string, []ui.HostEntry) {
 	if e.Name == config.LocalHost {
-		return localZFSSummary(ctx), nil
+		return summary(localZFSSummary(ctx), localBtrfsSummary(ctx)), nil
 	}
 	t, err := targetOf(cfg, e)
 	if err != nil {
@@ -214,7 +215,7 @@ func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current 
 	if err != nil {
 		return err.Error(), nil
 	}
-	summary := hostZFSSummary(ctx, rem, p)
+	summary := summary(hostZFSSummary(ctx, rem, p), hostBtrfsSummary(ctx, rem, p))
 	b, err := rem.ReadFile(pve.MembersPath)
 	if err != nil {
 		return summary, nil
@@ -264,9 +265,6 @@ func unknownHost(cfg config.Config, name string) error {
 	}
 	return fmt.Errorf("no host %q in config.yaml; the hosts are %s", termtext.New(name).Display(), strings.Join(names, ", "))
 }
-
-// otherHosts ends the notice of a machine with nothing to show.
-const otherHosts = " H shows your other hosts; Config, Hosts adds them."
 
 // hostsNotice is nothing: this build reads hosts.
 func hostsNotice(config.Config) string { return "" }
@@ -342,4 +340,14 @@ func (f failedSource) Events(context.Context) ([]events.Event, int, error) { ret
 // configView adds the Hosts tab.
 func configView(c *ui.Config, user string, cfg config.Config) *ui.Config {
 	return c.WithHosts(ui.NewHosts(user, cfg, hostLister(config.LocalHost)))
+}
+
+// summary is a host's line in the host list: its pools and its Btrfs
+// filesystems, whichever it has.
+func summary(zfs, btrfs string) string {
+	parts := slices.DeleteFunc([]string{zfs, btrfs}, func(s string) bool { return s == "" })
+	if len(parts) == 0 {
+		return "no pools or Btrfs filesystems"
+	}
+	return strings.Join(parts, "; ")
 }

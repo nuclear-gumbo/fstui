@@ -11,6 +11,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
@@ -69,7 +70,7 @@ func (v *Datasets) renderList(disp ui.Display, width, height int) string {
 	case v.poll.Loaded.IsZero():
 		return "Could not read datasets\n" + v.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
 	case len(v.poll.Data) == 0:
-		return "No datasets: no pools are imported."
+		return view.Empty(disp, width, "No datasets: no pools are imported.", "Pools (1) says how to import or create one.")
 	}
 	rows := v.rows()
 	cur := v.cursor(rows)

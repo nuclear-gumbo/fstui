@@ -37,3 +37,9 @@ func btrfsCheckSource(config.Config) check.Source { return nil }
 func btrfsScreens(config.Config) ([]ui.Screen, bool, func(writeHooks) writeHooks) {
 	return nil, false, nil
 }
+
+// localBtrfsSummary: no Btrfs is read without the Btrfs backend.
+func localBtrfsSummary(context.Context) string { return "" }
+
+// hostBtrfsSummary: no Btrfs is read without the Btrfs backend.
+func hostBtrfsSummary(context.Context, *execute.Remote, execute.Probe) string { return "" }

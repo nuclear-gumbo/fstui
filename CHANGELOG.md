@@ -4,6 +4,13 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+
+- On a machine with nothing to show, fstui opens on the host list. It used to show a warning.
+- ZFS that is not installed is no longer a warning at start. A warning is left for ZFS whose tools fstui will not run.
+- The host list says what each host has, pools and Btrfs filesystems alike. A host with Btrfs alone used to show a ZFS error.
+- Every empty view says what is missing, then how to fill it, in the same form. The Btrfs views now say this too.
+
 ## [0.11.2] - 2026-12-11
 
 fstui now works on a machine with no storage of its own, to look after other hosts. Releases now also wait for a maintainer's approval before they are published.

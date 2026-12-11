@@ -33,9 +33,6 @@ func openHost(config.Config, ui.HostEntry) (remoteHost, error) {
 	return remoteHost{}, errors.New("this build of fstui leaves out remote hosts")
 }
 
-// otherHosts: this build cannot show other hosts instead.
-const otherHosts = ""
-
 // hostsNotice says that hosts: is read by nothing in this build.
 func hostsNotice(cfg config.Config) string {
 	if len(cfg.Hosts) == 0 {

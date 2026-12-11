@@ -232,6 +232,9 @@ type Options struct {
 	StartSet int
 	Hosts    *HostLister   // the other hosts H lists; nil without the remote module
 	Config   config.Config // the settings fstui started with; saved ones replace them
+	// StartHosts opens the host list at the start, as H does: this
+	// machine has nothing to show.
+	StartHosts bool
 }
 
 // Model is the root Bubble Tea model.
@@ -252,6 +255,7 @@ type Model struct {
 	dark     bool // the terminal's background, once it has answered
 	modal    Modal
 	next     *HostEntry // the host to show next, once the program ends
+	startCmd tea.Cmd    // loads the window open at the start (StartHosts)
 }
 
 // switchHost ends the program so that it starts again on the chosen
@@ -304,13 +308,16 @@ func New(s Session, screens []Screen, o Options) Model {
 			m.active = i
 		}
 	}
+	if o.StartHosts && o.Hosts != nil {
+		m.modal, m.startCmd = openHosts(*o.Hosts, o.Config)
+	}
 	return m
 }
 
 // Init asks the terminal for its background colour and starts every
 // screen's first load.
 func (m Model) Init() tea.Cmd {
-	cmds := []tea.Cmd{tea.RequestBackgroundColor, clock(), blink()}
+	cmds := []tea.Cmd{tea.RequestBackgroundColor, clock(), blink(), m.startCmd}
 	for _, s := range m.screens {
 		cmds = append(cmds, s.Init())
 	}

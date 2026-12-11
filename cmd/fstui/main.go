@@ -269,6 +269,14 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 		return 0, nil, withNotices(err, notices)
 	}
 	notices = append(notices, backends.notices...)
+	hosts := hostLister(choice.Name)
+	// With nothing to show here, fstui is for other hosts: it opens on
+	// their list.
+	local := choice.Name == "" || choice.Name == config.LocalHost
+	empty := local && len(backends.screens) == 0 && !backends.hasBtrfs
+	if empty && hosts == nil {
+		notices = append(notices, "Nothing to show on this machine: it has neither ZFS nor a mounted Btrfs.")
+	}
 	if backends.cleanup != nil {
 		defer backends.cleanup()
 	}
@@ -295,7 +303,7 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 	m := ui.New(session, screens, ui.Options{
 		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
 		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: startView(l.dashboard, cfg.UI.StartView), NoBlink: !cfg.UI.CursorBlink,
-		Actions: actions, Hosts: hostLister(choice.Name), Config: cfg, Sets: sets, StartSet: firstSet,
+		Actions: actions, Hosts: hosts, Config: cfg, Sets: sets, StartSet: firstSet, StartHosts: empty,
 	})
 	next, err := runProgram(m, profile)
 	if err != nil {
@@ -356,16 +364,12 @@ func openBackends(cfg config.Config, choice ui.HostEntry) (opened, string, strin
 	host, _ := os.Hostname() // empty is shown as empty; nothing depends on it
 	o, err := zfsScreens(cfg)
 	btr, hasBtrfs, addBtrfsWrite := btrfsScreens(cfg)
-	why := ""
-	if err != nil {
-		first, _, _ := strings.Cut(err.Error(), "\n")
-		o, why = opened{}, " ZFS: "+first+"."
-	}
 	switch {
-	case len(o.screens) == 0 && btr == nil: // other hosts and settings are still shown
-		o.notices = []string{"Nothing to show on this machine." + otherHosts + why}
-	case err != nil: // Btrfs is shown without ZFS
-		o.notices = []string{"ZFS is not shown:" + strings.TrimSuffix(why, ".")}
+	case errors.Is(err, execute.ErrNotFound): // ZFS is not installed: nothing to say
+		o = opened{}
+	case err != nil: // installed, but its tools are not trusted
+		first, _, _ := strings.Cut(err.Error(), "\n")
+		o = opened{notices: []string{"ZFS is not shown: " + first}}
 	case o.poolNames != nil:
 		o.hasZFS = len(o.poolNames()) > 0
 	}

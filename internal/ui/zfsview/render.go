@@ -20,6 +20,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
@@ -127,8 +128,7 @@ func (p *Pools) list(d ui.Display, width, height int) string {
 		return "Could not read pools\n" + p.poll.LastErr.Display() +
 			"\n" + muted.Render("fstui retries automatically; r retries now.")
 	case len(p.poll.Data) == 0:
-		act, w := keys.Get(keys.Actions).Help().Key, keys.Get(keys.WriteMode).Help().Key
-		return "No pools are imported.\n" + muted.Render(fmt.Sprintf("In write mode (%s), %s then I imports a pool, %s then N creates one.", w, act, act))
+		return view.Empty(d, width, "No pools are imported.", writeHint("%[1]s then I imports a pool, %[1]s then N creates one."))
 	}
 	c := layout(p.poll.Data, width)
 	block := warningBlock(d, p.visibleWarnings(), width, height)
@@ -355,4 +355,10 @@ func (p *Pools) figure() string {
 		s += fmt.Sprintf(", %d %s hidden", n, format.Plural(n, "warning", "warnings"))
 	}
 	return s
+}
+
+// writeHint is an empty view's hint of the change that fills it: steps
+// follow "In write mode (W), ", with %s for the key of the change menu.
+func writeHint(steps string) string {
+	return fmt.Sprintf("In write mode (%s), ", keys.Get(keys.WriteMode).Help().Key) + fmt.Sprintf(steps, keys.Get(keys.Actions).Help().Key)
 }

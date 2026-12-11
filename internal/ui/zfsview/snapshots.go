@@ -145,7 +145,7 @@ func (v *Snapshots) Render(disp ui.Display, width, height int) string {
 	case v.poll.Loaded.IsZero():
 		return "Could not read snapshots\n" + v.poll.LastErr.Display() + "\n" + muted.Render("r retries.")
 	case len(v.poll.Data) == 0:
-		return "No snapshots."
+		return view.Empty(disp, width, "No snapshots.", writeHint("%s on a dataset then s creates one."))
 	}
 	list := v.sorted()
 	nameCol := len("SNAPSHOT")

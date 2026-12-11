@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 
@@ -146,20 +147,27 @@ func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Ver
 	return zfs.DetectVersionOn(ctx, rem)
 }
 
-// localZFSSummary is the host list's line for this machine's pools.
+// localZFSSummary is the host list's few words on this machine's pools;
+// "" where ZFS is not installed.
 func localZFSSummary(ctx context.Context) string {
 	tools, err := execute.Resolve(execute.ZFS, execute.Zpool)
-	if err != nil {
-		return "not read: " + err.Error()
+	switch {
+	case errors.Is(err, execute.ErrNotFound):
+		return ""
+	case err != nil:
+		return "pools not read: " + err.Error()
 	}
 	return poolSummary(ctx, zfs.NewReader(execute.NewRunner(tools)))
 }
 
-// hostZFSSummary is the host list's line for the pools of a host over
-// ssh, after its probe p.
+// hostZFSSummary is the same for a host over ssh, after its probe p.
 func hostZFSSummary(ctx context.Context, rem *execute.Remote, p execute.Probe) string {
-	if _, err := hostZFS(ctx, rem, p); err != nil {
-		return err.Error()
+	_, err := hostZFS(ctx, rem, p)
+	switch {
+	case errors.Is(err, execute.ErrToolMissing):
+		return ""
+	case err != nil:
+		return "pools not read: " + err.Error()
 	}
 	return poolSummary(ctx, zfs.NewReader(rem))
 }

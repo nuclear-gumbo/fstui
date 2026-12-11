@@ -80,7 +80,8 @@ func newEvents(src Source, o Options) *list[eventRow] {
 	log := &changeLog{source: src, now: o.Now, keep: func() int { return max(settings.Events.Retention, 1) }}
 	return newList(&list[eventRow]{
 		name: "Events", noun: "change", nouns: "changes", number: eventsView, interval: refreshFS,
-		empty: "Nothing has changed since fstui started. Devices going missing, error counts rising and operations starting or ending are listed here.",
+		empty: "Nothing has changed since fstui started.",
+		next:  "Devices going missing, error counts rising and operations starting or ending are listed here.",
 		columns: []column{
 			{title: "TIME", width: len("12-31 23:59:59")},
 			{title: "LEVEL", width: len("warning")},
@@ -139,7 +140,7 @@ func (d *Dashboard) Render(disp ui.Display, width, height int) string {
 	}
 	lines := []string{bold.Render("Filesystems")}
 	if len(d.fs.poll.Data) == 0 {
-		lines = append(lines, d.fs.empty)
+		lines = append(lines, muted.Render(d.fs.empty))
 	}
 	for _, r := range d.fs.poll.Data {
 		word, tok := state(shown(r.problems, d.fs.settings.Expert))

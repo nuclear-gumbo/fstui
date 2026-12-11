@@ -81,11 +81,13 @@ type column struct {
 // list is a Btrfs view that is a list of rows of type T, read whole at
 // each refresh. T must be a type no other view's poller uses.
 type list[T any] struct {
-	name, noun, nouns, empty string
-	number                   int
-	interval                 func(config.Config) time.Duration
-	columns                  []column
-	cells                    func(d ui.Display, r T) []string
+	name, noun, nouns string
+	// empty and next are the empty state (view.Empty).
+	empty, next string
+	number      int
+	interval    func(config.Config) time.Duration
+	columns     []column
+	cells       func(d ui.Display, r T) []string
 	// below draws lines under the list (the filesystems' problems).
 	below func(d ui.Display, rows []T, width int) []string
 	// target is what the change menu acts on for a row; nil offers none.
@@ -175,7 +177,7 @@ func (l *list[T]) Render(d ui.Display, width, height int) string {
 	case l.poll.Loaded.IsZero():
 		return "Could not read " + l.nouns + "\n" + l.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
 	case len(l.poll.Data) == 0:
-		return l.empty
+		return view.Empty(d, width, l.empty, l.next)
 	}
 	var under []string
 	if l.below != nil {
@@ -279,3 +281,7 @@ func (l *list[T]) Status() ui.Status {
 func wrap(s string, width int) []string {
 	return strings.Split(ansi.Wrap(s, max(width, 10), " "), "\n")
 }
+
+// mountedNext is the empty state's hint of the views of mounted
+// filesystems: they are read again on every refresh.
+const mountedNext = "A filesystem shows here once it is mounted."

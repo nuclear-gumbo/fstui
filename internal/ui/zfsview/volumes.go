@@ -19,6 +19,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
@@ -104,7 +105,7 @@ func (v *Volumes) Render(disp ui.Display, width, height int) string {
 	case v.poll.Loaded.IsZero():
 		return "Could not read volumes\n" + v.poll.LastErr.Display() + "\n" + muted.Render("fstui retries automatically; r retries now.")
 	case len(v.poll.Data) == 0:
-		return "No volumes."
+		return view.Empty(disp, width, "No volumes.", writeHint("%s on a filesystem then v creates one below it."))
 	}
 	nameCol := len("NAME")
 	for _, d := range v.poll.Data {

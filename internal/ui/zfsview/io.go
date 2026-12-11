@@ -21,6 +21,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
+	"github.com/nuclear-gumbo/fstui/internal/ui/view"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
@@ -219,7 +220,7 @@ func (v *IO) Render(d ui.Display, width, height int) string {
 	case v.at.IsZero():
 		return muted.Render("Waiting for the first second of zpool iostat")
 	case len(v.latest) == 0:
-		return "No pools are imported."
+		return view.Empty(d, width, "No pools are imported.", "Pools (1) says how to import or create one.")
 	}
 	stopped := 0
 	if !v.running {

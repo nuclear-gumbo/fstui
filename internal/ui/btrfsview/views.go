@@ -47,6 +47,7 @@ func newFilesystems(src Source, o Options) *list[fsRow] {
 	return newList(&list[fsRow]{
 		name: "Filesystems", noun: "filesystem", nouns: "filesystems", number: filesystemsView, interval: refreshFS,
 		empty: "No Btrfs filesystem is mounted.",
+		next:  mountedNext,
 		columns: []column{
 			{title: "LABEL", width: 16},
 			{title: "STATE", width: len("DEGRADED")},
@@ -204,6 +205,7 @@ func NewDevices(src Source, o Options) ui.Screen {
 	return newList(&list[devRow]{
 		name: "Devices", noun: "device", nouns: "devices", number: devicesView, interval: refreshFS,
 		empty: "No Btrfs filesystem is mounted.",
+		next:  mountedNext,
 		columns: []column{
 			{title: "FILESYSTEM", width: 16},
 			{title: "ID", width: 4, right: true},
@@ -284,6 +286,7 @@ func NewSpace(src Source, o Options) ui.Screen {
 	return newList(&list[spaceRow]{
 		name: "Space", noun: "allocation", nouns: "allocations", number: spaceView, interval: refreshFS,
 		empty: "No Btrfs filesystem is mounted.",
+		next:  mountedNext,
 		columns: []column{
 			{title: "FILESYSTEM"},
 			{title: "TYPE", width: len("unallocated")},
@@ -377,6 +380,7 @@ func NewSubvolumes(src Source, o Options) ui.Screen {
 	return newList(&list[subRow]{
 		name: "Subvolumes", noun: "subvolume", nouns: "subvolumes", number: subvolumesView, interval: refreshSubs,
 		empty: "No subvolumes but the top level.",
+		next:  "Subvolumes made with btrfs subvolume create show here.",
 		columns: []column{
 			{title: "PATH", path: true},
 			{title: "FILESYSTEM", width: 16},
@@ -408,6 +412,7 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 	return newList(&list[snapRow]{
 		name: "Snapshots", noun: "snapshot", nouns: "snapshots", number: snapshotsView, interval: refreshSubs,
 		empty: "No snapshots.",
+		next:  "Snapshots made with btrfs subvolume snapshot show here.",
 		columns: []column{
 			{title: "PATH", path: true},
 			{title: "OF", width: 24, path: true},
