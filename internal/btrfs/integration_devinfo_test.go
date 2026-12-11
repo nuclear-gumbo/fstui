@@ -11,13 +11,13 @@ import (
 	"testing"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
-	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
+	"github.com/nuclear-gumbo/fstui/internal/testfs"
 )
 
 // Each device's size and node, as root and as another user: the ioctl
 // asks for no privilege (fs/btrfs/ioctl.c, btrfs_ioctl_dev_info).
 func TestIntegrationDeviceInfo(t *testing.T) {
-	fs := testbtrfs.New(t, "raid1", 2)
+	fs := testfs.Btrfs(t, "raid1", 2)
 	fs.Write("f", 32<<20)
 	fs.Sync()
 	root, err := btrfs.DeviceInfo(fs.UUID(), fs.Mount, []uint64{1, 2, 3})
@@ -32,7 +32,7 @@ func TestIntegrationDeviceInfo(t *testing.T) {
 			t.Errorf("device %d: %+v", id, d)
 		}
 	}
-	out, err := testbtrfs.AsNobody(t, "^TestHelperDeviceInfoAsUser$", "FSTUI_LIST_MOUNT="+fs.OpenToAll(), "FSTUI_LIST_UUID="+fs.UUID())
+	out, err := testfs.AsNobody(t, "^TestHelperDeviceInfoAsUser$", "FSTUI_LIST_MOUNT="+fs.OpenToAll(), "FSTUI_LIST_UUID="+fs.UUID())
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
@@ -83,7 +83,7 @@ func TestHelperDeviceInfoAsUser(t *testing.T) {
 // A mount path that leads to another filesystem than the one meant is
 // refused: the owner of a directory on the path could have swapped it.
 func TestIntegrationOtherFilesystemRefused(t *testing.T) {
-	fs := testbtrfs.New(t, "single", 1)
+	fs := testfs.Btrfs(t, "single", 1)
 	other := "00000000-0000-4000-8000-000000000000"
 	if _, err := btrfs.DeviceInfo(other, fs.Mount, []uint64{1}); err == nil || !strings.Contains(err.Error(), "not "+other) {
 		t.Errorf("device info: %v", err)

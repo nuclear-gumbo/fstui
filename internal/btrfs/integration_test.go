@@ -14,12 +14,12 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
-	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
+	"github.com/nuclear-gumbo/fstui/internal/testfs"
 )
 
 // readLive reads the running system's Btrfs filesystems and mounts, and
 // returns the one fs made.
-func readLive(t *testing.T, fs *testbtrfs.FS) btrfs.Filesystem {
+func readLive(t *testing.T, fs *testfs.FS) btrfs.Filesystem {
 	t.Helper()
 	fss, err := btrfs.ReadFilesystems(os.DirFS("/sys/fs/btrfs"))
 	if err != nil {
@@ -44,7 +44,7 @@ func readLive(t *testing.T, fs *testbtrfs.FS) btrfs.Filesystem {
 // What sysfs and mountinfo say of a real RAID1, and an error counter that
 // grows when one device's copy is damaged and scrub reads it.
 func TestIntegrationSysfs(t *testing.T) {
-	fs := testbtrfs.New(t, "raid1", 2)
+	fs := testfs.Btrfs(t, "raid1", 2)
 	fs.Write("f", 64<<20)
 	f := readLive(t, fs)
 	if f.Label.Raw() != fs.Label || len(f.Devices) != 2 || len(f.Nodes) != 2 || len(f.Mounts) != 1 ||

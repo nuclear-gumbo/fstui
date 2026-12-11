@@ -14,7 +14,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/btrfs/plan"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
-	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
+	"github.com/nuclear-gumbo/fstui/internal/testfs"
 )
 
 type nolog struct{}
@@ -64,7 +64,7 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 // A scrub started through the pipeline runs in the background (the step
 // returns), is cancelled, resumed, and finishes, finding no errors.
 func TestIntegrationScrub(t *testing.T) {
-	fs := testbtrfs.New(t, "raid1", 2)
+	fs := testfs.Btrfs(t, "raid1", 2)
 	fs.Write("f", 200<<20)
 	fs.Sync()
 	// Slow enough to be caught running: 4 MiB/s on each device.
@@ -104,7 +104,7 @@ func TestIntegrationScrub(t *testing.T) {
 // A balance of empty block groups runs and ends; one with a filter runs
 // in the background and is paused, resumed and cancelled.
 func TestIntegrationBalance(t *testing.T) {
-	fs := testbtrfs.New(t, "raid1", 2)
+	fs := testfs.Btrfs(t, "raid1", 2)
 	for i := range 6 {
 		fs.Write("f"+string(rune('a'+i)), 64<<20)
 	}

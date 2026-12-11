@@ -31,7 +31,7 @@ destroy() {
 	done
 }
 
-# Btrfs test filesystems (internal/testbtrfs): unmount, then detach their
+# Btrfs test filesystems (internal/testfs): unmount, then detach their
 # loop devices, before their images are deleted below.
 if [ -r /proc/self/mounts ]; then
 	awk -v dir="$imgdir/mnt/$prefix" '$3 == "btrfs" && index($2, dir) == 1 { print $2 }' /proc/self/mounts |

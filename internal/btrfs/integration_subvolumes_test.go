@@ -15,7 +15,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
-	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
+	"github.com/nuclear-gumbo/fstui/internal/testfs"
 )
 
 // forged is a subvolume name that makes a false row in the text of
@@ -23,9 +23,9 @@ import (
 // subvolume with that exact name.
 const forged = "evil\n999\t1\t1\t5\t5\t-\t-\t11111111-2222-3333-4444-555555555555\tforged"
 
-func subvolumeTree(t *testing.T) *testbtrfs.FS {
+func subvolumeTree(t *testing.T) *testfs.FS {
 	t.Helper()
-	fs := testbtrfs.New(t, "single", 1)
+	fs := testfs.Btrfs(t, "single", 1)
 	fs.Subvolume("home")
 	fs.Subvolume("home/user")
 	if err := os.Mkdir(fs.Path("srv"), 0o755); err != nil {
@@ -76,7 +76,7 @@ func TestIntegrationSubvolumesAsRoot(t *testing.T) {
 func TestIntegrationSubvolumesAsUser(t *testing.T) {
 	fs := subvolumeTree(t)
 	open := fs.OpenToAll()
-	out, err := testbtrfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+open, "FSTUI_LIST_UUID="+fs.UUID())
+	out, err := testfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+open, "FSTUI_LIST_UUID="+fs.UUID())
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
@@ -147,7 +147,7 @@ func jsonLine(b []byte) []byte {
 func TestIntegrationSubvolumesAsUserBelowTop(t *testing.T) {
 	fs := subvolumeTree(t)
 	sub := fs.MountSubvolume("home")
-	out, err := testbtrfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+sub, "FSTUI_LIST_UUID="+fs.UUID(), "FSTUI_LIST_SUBVOL=/home")
+	out, err := testfs.AsNobody(t, "^TestHelperListAsUser$", "FSTUI_LIST_MOUNT="+sub, "FSTUI_LIST_UUID="+fs.UUID(), "FSTUI_LIST_SUBVOL=/home")
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}

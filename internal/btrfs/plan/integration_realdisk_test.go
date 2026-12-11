@@ -10,7 +10,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/btrfs/plan"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
-	"github.com/nuclear-gumbo/fstui/internal/testbtrfs"
+	"github.com/nuclear-gumbo/fstui/internal/testfs"
 )
 
 // TestIntegrationRealDisk makes a single-device Btrfs on the first disk
@@ -18,7 +18,7 @@ import (
 // after), reads its size from the disk itself, and scrubs and balances it
 // through the pipeline as fstui does.
 func TestIntegrationRealDisk(t *testing.T) {
-	fs := testbtrfs.OnDisk(t)
+	fs := testfs.OnDisk(t)
 	for i := range 4 {
 		fs.Write("f"+string(rune('a'+i)), 64<<20)
 	}

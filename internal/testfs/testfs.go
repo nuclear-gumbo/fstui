@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package testbtrfs builds throwaway Btrfs filesystems on sparse files for
-// integration tests, and refuses to change anything it did not make.
+// Package testfs builds throwaway Linux filesystems (Btrfs, ext4, XFS) on
+// sparse files for integration tests, and refuses to change anything it
+// did not make.
 //
 // Every filesystem it creates is labelled Prefix plus a random suffix, lives
 // on files under Dir attached as loop devices, is mounted under Dir/mnt, and
@@ -13,7 +14,7 @@
 // Like testpool it starts processes itself, with the same fixed
 // environment, and only test files may import it (depguard), so it is never
 // linked into fstui.
-package testbtrfs
+package testfs
 
 import (
 	"bytes"
@@ -56,17 +57,47 @@ type FS struct {
 	t     testing.TB
 }
 
-// New makes a Btrfs filesystem of n sparse files with the data and
+// Btrfs makes a Btrfs filesystem of n sparse files with the data and
 // metadata profile given ("single", "dup", "raid1", ...), and mounts it.
 // Everything is undone when the test finishes.
-func New(t testing.TB, profile string, n int) *FS {
+func Btrfs(t testing.TB, profile string, n int) *FS {
+	t.Helper()
+	return newFS(t, "b", n, func(label string, devs []string) (string, []string) {
+		return "mkfs.btrfs", append([]string{"-q", "-f", "-L", label, "-d", profile, "-m", profile}, devs...)
+	})
+}
+
+// Ext4 makes an ext4 filesystem on one sparse file, with mkfs.ext4's
+// further options given (such as "-e", "remount-ro"), and mounts it.
+// ext4 labels hold 16 characters at most.
+func Ext4(t testing.TB, opts ...string) *FS {
+	t.Helper()
+	return newFS(t, "e", 1, func(label string, devs []string) (string, []string) {
+		return "mkfs.ext4", append(append([]string{"-q", "-F", "-L", label[:16]}, opts...), devs...)
+	})
+}
+
+// XFS makes an XFS filesystem on one sparse file, with mkfs.xfs's further
+// options given, and mounts it. XFS labels hold 12 characters at most, so
+// its label is shorter than the others.
+func XFS(t testing.TB, opts ...string) *FS {
+	t.Helper()
+	return newFS(t, "x", 1, func(label string, devs []string) (string, []string) {
+		return "mkfs.xfs", append(append([]string{"-q", "-f", "-L", label[:12]}, opts...), devs...)
+	})
+}
+
+// newFS attaches n sparse files as loop devices, makes a filesystem on
+// them with the command mkfs gives, and mounts it. kind is a letter for
+// the label, after Prefix.
+func newFS(t testing.TB, kind string, n int, mkfs func(label string, devs []string) (string, []string)) *FS {
 	t.Helper()
 	if os.Geteuid() != 0 {
 		t.Skip("needs root: loop devices and mounts")
 	}
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)
-	fs := &FS{Label: Prefix + "b" + hex.EncodeToString(suffix), t: t}
+	fs := &FS{Label: Prefix + kind + hex.EncodeToString(suffix), t: t}
 	if err := prepareDir(Dir); err != nil {
 		t.Fatal(err)
 	}
@@ -86,13 +117,13 @@ func New(t testing.TB, profile string, n int) *FS {
 		}
 		fs.Devices = append(fs.Devices, dev)
 	}
-	args := []string{"-q", "-f", "-L", fs.Label, "-d", profile, "-m", profile}
-	fs.must("mkfs.btrfs", append(args, fs.Devices...)...)
+	tool, args := mkfs(fs.Label, fs.Devices)
+	fs.must(tool, args...)
 	fs.Mount = filepath.Join(Dir, "mnt", fs.Label)
 	if err := os.Mkdir(fs.Mount, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	fs.must("mount", "-t", "btrfs", fs.Devices[0], fs.Mount)
+	fs.must("mount", fs.Devices[0], fs.Mount)
 	return fs
 }
 
@@ -177,7 +208,7 @@ func allowedDevices(t testing.TB) []string {
 		switch {
 		case line == "" || strings.HasPrefix(line, "#"):
 		case !strings.HasPrefix(line, "/dev/disk/by-id/") || strings.Contains(line, ".."):
-			t.Fatalf("testbtrfs: %s lists %q, which is not a /dev/disk/by-id path", path, line)
+			t.Fatalf("testfs: %s lists %q, which is not a /dev/disk/by-id path", path, line)
 		default:
 			out = append(out, line)
 		}
@@ -190,15 +221,15 @@ func allowedDevices(t testing.TB) []string {
 func Guard(dev string) error {
 	name := filepath.Base(dev)
 	if !strings.HasPrefix(dev, "/dev/loop") || strings.Contains(name, "/") {
-		return fmt.Errorf("testbtrfs: refusing %q: not a loop device", dev)
+		return fmt.Errorf("testfs: refusing %q: not a loop device", dev)
 	}
 	b, err := os.ReadFile(filepath.Join("/sys/block", name, "loop", "backing_file")) //nolint:gosec // sysfs, under a name checked to be a loop device
 	if err != nil {
-		return fmt.Errorf("testbtrfs: refusing %q: %w", dev, err)
+		return fmt.Errorf("testfs: refusing %q: %w", dev, err)
 	}
 	file := strings.TrimSpace(string(b))
 	if filepath.Dir(file) != Dir || !strings.HasPrefix(filepath.Base(file), Prefix) {
-		return fmt.Errorf("testbtrfs: refusing %q: backed by %q, not a test image", dev, file)
+		return fmt.Errorf("testfs: refusing %q: backed by %q, not a test image", dev, file)
 	}
 	return nil
 }
@@ -233,7 +264,7 @@ func (fs *FS) Write(rel string, n int) {
 }
 
 // Sync commits the filesystem.
-func (fs *FS) Sync() { fs.must("btrfs", "filesystem", "sync", fs.Mount) }
+func (fs *FS) Sync() { fs.must("sync", "-f", fs.Mount) }
 
 // OpenToAll bind-mounts the filesystem where every user can reach it,
 // for tests of what a user who is not root sees (Dir is root's only),
@@ -322,7 +353,41 @@ func (fs *FS) Scrub() error {
 	return err
 }
 
-// UUID is the filesystem's UUID, as /sys/fs/btrfs names it.
+// Node is the kernel's name of the filesystem's first device ("loop3"),
+// the name its directory has in /sys/fs/ext4 and /sys/fs/xfs.
+func (fs *FS) Node() string { return filepath.Base(fs.Devices[0]) }
+
+// Ext4Error has ext4 record an error, as it does for damage it meets,
+// through its sysfs trigger: counted, without stopping the filesystem.
+func (fs *FS) Ext4Error() {
+	fs.t.Helper()
+	if err := os.WriteFile("/sys/fs/ext4/"+fs.Node()+"/trigger_fs_error", []byte("fstui test\n"), 0o200); err != nil {
+		fs.t.Fatal(err)
+	}
+}
+
+// Ext4BreakFile damages the inode of the file rel while the filesystem is
+// unmounted (debugfs clri), mounts it again with opts, and reads the file,
+// so that ext4 meets the damage as it would on a disk going bad: with
+// errors=remount-ro it records the error and stops writing.
+func (fs *FS) Ext4BreakFile(rel, opts string) {
+	fs.t.Helper()
+	fs.must("umount", fs.Mount)
+	fs.must("debugfs", "-w", "-R", "clri /"+rel, fs.Devices[0])
+	fs.must("mount", "-o", opts, fs.Devices[0], fs.Mount)
+	if _, err := os.ReadFile(fs.Path(rel)); err == nil {
+		fs.t.Fatalf("%s read after its inode was cleared", rel)
+	}
+}
+
+// XFSShutdown shuts the XFS filesystem down, as XFS does itself after a
+// metadata write fails (xfs_io's expert shutdown command).
+func (fs *FS) XFSShutdown() {
+	fs.t.Helper()
+	fs.must("xfs_io", "-x", "-c", "shutdown", fs.Mount)
+}
+
+// UUID is the filesystem's UUID (blkid).
 func (fs *FS) UUID() string {
 	return strings.TrimSpace(string(fs.must("blkid", "-o", "value", "-s", "UUID", fs.Devices[0])))
 }
@@ -362,7 +427,7 @@ func lookPath(tool string) (string, error) {
 			return p, nil
 		}
 	}
-	return "", fmt.Errorf("testbtrfs: %s not found in a system directory", tool)
+	return "", fmt.Errorf("testfs: %s not found in a system directory", tool)
 }
 
 // destroy unmounts, detaches and deletes, retrying the unmount while the
@@ -377,14 +442,14 @@ func (fs *FS) destroy() {
 			time.Sleep(250 * time.Millisecond)
 		}
 		if mounted(fs.Mount) {
-			fs.t.Errorf("testbtrfs: %s still mounted: %v", fs.Mount, err)
+			fs.t.Errorf("testfs: %s still mounted: %v", fs.Mount, err)
 			return
 		}
 		_ = os.Remove(fs.Mount)
 	}
 	if fs.disk != "" {
 		if out, err := run("wipefs", "-q", "-a", fs.disk); err != nil {
-			fs.t.Errorf("testbtrfs: wiping %s: %v: %s", fs.disk, err, out)
+			fs.t.Errorf("testfs: wiping %s: %v: %s", fs.disk, err, out)
 		}
 		return
 	}
@@ -415,20 +480,20 @@ func mounted(path string) bool {
 // no one else may write to it: /var/tmp is writable by everyone.
 func prepareDir(dir string) error {
 	if err := os.Mkdir(dir, 0o750); err != nil && !errors.Is(err, os.ErrExist) {
-		return fmt.Errorf("testbtrfs: %w", err)
+		return fmt.Errorf("testfs: %w", err)
 	}
 	fi, err := os.Lstat(dir)
 	if err != nil {
-		return fmt.Errorf("testbtrfs: %w", err)
+		return fmt.Errorf("testfs: %w", err)
 	}
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	switch {
 	case !fi.IsDir():
-		return fmt.Errorf("testbtrfs: %s is not a directory (a symlink?); remove it", dir)
+		return fmt.Errorf("testfs: %s is not a directory (a symlink?); remove it", dir)
 	case !ok || st.Uid != 0:
-		return fmt.Errorf("testbtrfs: %s is not owned by root; remove it", dir)
+		return fmt.Errorf("testfs: %s is not owned by root; remove it", dir)
 	case fi.Mode().Perm()&0o022 != 0:
-		return fmt.Errorf("testbtrfs: %s is writable by group or others (mode %v); remove it", dir, fi.Mode().Perm())
+		return fmt.Errorf("testfs: %s is writable by group or others (mode %v); remove it", dir, fi.Mode().Perm())
 	}
 	return nil
 }
