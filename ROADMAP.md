@@ -13,15 +13,15 @@ Feature requests are welcome. Open an [issue](https://github.com/nuclear-gumbo/f
 - 0.6: pools and devices: create, add, attach, replace, detach and remove devices; RAIDZ expansion; checkpoints; import, export, upgrade; `zfs send` size estimates.
 - 0.7: Tune: whether a pool's settings fit how it is used, with the changes a finding points to.
 - 0.8: notifications and schedules: alerts for pool problems and kernel events by ntfy, webhook, Gotify, Pushover, Telegram, Discord, Slack, Matrix or email, sent by the `fstui watch` service; scrub and trim schedules on systemd timers, cron or OpenRC; the Config view.
+- 0.9: other hosts over SSH, with keys and known hosts only, and changes there; Proxmox VE clusters.
+- 0.9.5: a security review of all code to that point, with the findings fixed.
+- 0.10: sending snapshots, locally and to other hosts, resumable; a manual page and a Gentoo ebuild.
+- 0.11: Btrfs: filesystems, subvolumes, snapshots, devices and space, what is wrong with them, alerts, and scrub and balance.
 
 ## Milestones
 
 | Version | Milestone | Scope |
 |---|---|---|
-| 0.9 | Remote hosts and Proxmox VE | ZFS on other hosts over SSH, with key authentication and known hosts only. Proxmox VE clusters: nodes and their ZFS storage, per node and per cluster. Read-only first. |
-| 0.9.5 | Security review | A review of all code to this point, including the SSH layer and the notification senders, with the findings fixed and published. |
-| 0.10 | Send and receive, packaging | `zfs send` and `zfs receive` with progress, locally and to other hosts over SSH. Man page. Gentoo ebuild. |
-| 0.11 | Btrfs | Filesystems, devices, profiles, subvolumes and snapshots; scrub and balance status and control. |
 | 0.12 | XFS and ext4 | Filesystems, space, mount state and health, read-only. |
 | 0.13 | Repair | Each filesystem's own checks first, then the repairs its tools run safely on their own: `xfs_repair` and `xfs_scrub`, `e2fsck -p`, Btrfs scrub, and guided steps for ZFS. Btrfs subvolume and snapshot changes. |
 | 0.14 | Stabilisation | Hardening and polish across all backends. |
