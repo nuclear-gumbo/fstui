@@ -2,9 +2,11 @@
 
 //go:build !fstui_nowrite
 
-// Package actions is the write module's user interface: the menu of
-// changes for a selection, the form for their parameters, the preview
-// and confirmation and write mode.
+// Package actions is the write module's user interface, the same for
+// every backend: the menu of changes for a selection, the form for their
+// parameters, the preview and confirmation, saved plans, the audit log
+// and write mode. Each backend's changes are offered by its own package
+// (zfsactions, btrfsactions).
 package actions
 
 import (
@@ -119,7 +121,7 @@ func (c *Confirm) Keys() []key.Binding {
 	case c.blocked() != nil:
 		out = []key.Binding{keys.As(keys.Back, "close"), keyScroll}
 	case c.tier == mutate.High:
-		out = []key.Binding{keyTypeName, keyEnterConfirm, keyEscCancel}
+		out = []key.Binding{keyTypeName, keyEnterConfirm, KeyEscCancel}
 	case c.tier == mutate.Medium:
 		arm := key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "select "+c.verb()))
 		out = []key.Binding{arm, keyEnterPress, keyFocus, keys.As(keys.Cancel, "cancel"), keyScroll}
@@ -140,9 +142,11 @@ var (
 	keyTypeName     = key.NewBinding(key.WithKeys(""), key.WithHelp("type", "the words shown"))
 	keyEnterConfirm = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "proceed"))
 	keyEnterPress   = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "press the button"))
-	keyEscCancel    = key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel"))
 	keyFocus        = key.NewBinding(key.WithKeys("tab", "left", "right", "h", "l"), key.WithHelp("tab", "switch button"))
 )
+
+// ReturnTo makes closing return to the window back opens, instead of none.
+func (c *Confirm) ReturnTo(back func() (ui.Modal, tea.Cmd)) { c.back = back }
 
 // blocked is why the plan cannot be confirmed, or nil.
 func (c *Confirm) blocked() error { return c.run.Confirmable(c.plan) }

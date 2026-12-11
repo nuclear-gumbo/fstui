@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
@@ -32,7 +33,7 @@ func poolDevices() []disks.Device {
 func openedPoolForm(t *testing.T) *poolForm {
 	t.Helper()
 	b := plan.Builder{Devices: func(context.Context) ([]disks.Device, error) { return poolDevices(), nil }}
-	m, cmd := openPoolForm(b, "", func(*mutate.Plan, Rebuild) ui.Modal { return nil })
+	m, cmd := openPoolForm(b, "", func(*mutate.Plan, actions.Rebuild) ui.Modal { return nil })
 	f, ok := m.(*poolForm)
 	if !ok {
 		t.Fatalf("opened %T", m)
@@ -146,7 +147,7 @@ type importReader struct{ plan.Reader }
 func (importReader) Importable(context.Context, []string) ([]zfs.Importable, error) {
 	return []zfs.Importable{{
 		Name: termtext.New("oldtank"), ID: "48", State: "DEGRADED",
-		Status:  []termtext.Text{termtext.New("One or more devices are missing from the system.")},
+		Status:  []termtext.Text{termtext.New("One or more devices are actions.Missing from the system.")},
 		Devices: []zfs.ImportDevice{{Name: termtext.New("oldtank"), State: "DEGRADED"}, {Depth: 1, Name: termtext.New("sdb"), State: "UNAVAIL", Note: termtext.New("cannot open")}},
 	}}, nil
 }
@@ -159,7 +160,7 @@ func TestImportForm(t *testing.T) {
 	}
 	f.Update(cmd())
 	out := render(f)
-	for _, want := range []string{"> oldtank  DEGRADED  id 48", "devices are missing", "sdb  UNAVAIL  cannot open", "Read-only"} {
+	for _, want := range []string{"> oldtank  DEGRADED  id 48", "devices are actions.Missing", "sdb  UNAVAIL  cannot open", "Read-only"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("lacks %q:\n%s", want, out)
 		}

@@ -38,7 +38,8 @@ internal/
     view/             what every backend's views share: the poller, the list cursor
     zfsview/          views of ZFS concepts
     btrfsview/        views of Btrfs concepts
-    actions/          the write module's interface: menus, forms, confirmation, Plans and Audit
+    actions/          the write module's interface, the same for every backend: menus, forms, confirmation, Plans and Audit
+    zfsactions/       the changes to ZFS pools, datasets, snapshots, devices and the ARC, with their forms
     btrfsactions/     the change menu of a Btrfs filesystem
   demo/               the demo backend: recorded zfs and zpool output, and Btrfs sysfs
   recordings/         reads a recorded scenario stored as changes to another
@@ -76,7 +77,7 @@ Test-only tags: `fstui_integration` (pool tests, run as root by `scripts/integra
 
 ## A change
 
-1. In write mode, `a` asks the write module for the changes offered on the selection (`actions.ZFSOffers`, `actions.ScheduleOffers`).
+1. In write mode, `a` asks the write module for the changes offered on the selection (`zfsactions.ZFSOffers`, `btrfsactions.Offers`, `actions.ScheduleOffers`).
 2. The chosen change's builder (`zfs/plan`, `schedule`) makes a `mutate.Plan`: the exact commands, what they affect, the native dry run where there is one, the state it depends on, and anything that blocks it.
 3. The confirmation shows the plan; how much it asks (a key, y then enter, or typing the name) comes from the one table in `mutate/tiers.go`.
 4. `mutate.Pipeline.Run` reads the state again and stops if anything changed, then `execute.Mutator` runs the steps, each written to the audit log before and after. Mutations have no timeout and are never retried.
@@ -91,7 +92,7 @@ Taking a snapshot of `tank/home` from the Datasets view:
 1. `main` and `run` in `cmd/fstui/main.go` parse the flags; `start` loads the configuration, asks each compiled-in module for its views (`module_zfs.go`) and its changes (`module_zfs_write.go`), and runs the Bubble Tea program with the root model from `ui.New` (`internal/ui/ui.go`).
 2. The Datasets view (`internal/ui/zfsview/datasets.go`) starts its poller (`zfsview/poll.go`), which calls `zfs.Reader.Datasets` (`internal/zfs/datasets.go`); the reader runs `zfs list -j` through `execute.Runner.Read` (`internal/execute/run.go`) and parses the JSON. The result comes back to the view as a message.
 3. `W` reaches the root's `actionKey` (`internal/ui/modal.go`), which asks the write module (`ui.Actions`, implemented by `actions.Session` in `internal/ui/actions/write.go`) to switch to write mode: a confirmation, then the instance lock.
-4. `a` asks the view for its `Selection`, a `ui.Target` naming `tank/home`, and passes it to `Session.Menu`, which lists the `Offer`s from `actions.ZFSOffers` (`internal/ui/actions/zfs.go`) in a menu (`actions/menu.go`).
+4. `a` asks the view for its `Selection`, a `ui.Target` naming `tank/home`, and passes it to `Session.Menu`, which lists the `Offer`s from `zfsactions.ZFSOffers` (`internal/ui/zfsactions/zfs.go`) in a menu (`actions/menu.go`).
 5. `s` opens the offer's form (`actions/form.go`); its `Build` calls `plan.Builder.SnapshotCreate` (`internal/zfs/plan/snapshot.go`), which returns a `mutate.Plan`: the `zfs snapshot` argv, what it affects, and how to read the state again.
 6. The confirmation (`actions/confirm.go`) shows the plan and asks what `mutate.TierOf` (`internal/mutate/tiers.go`) says: for a snapshot, one key.
 7. `mutate.Pipeline.Run` (`internal/mutate/run.go`) reads the state again and stops if it changed; `execute.Mutator.Mutate` (`internal/execute/mutate.go`) runs the step, and `audit.Log.Record` (`internal/audit/audit.go`) writes it to the audit log before and after.
@@ -112,7 +113,7 @@ Taking a snapshot of `tank/home` from the Datasets view:
 | `internal/mutate/plan.go`, `tiers.go` | what a change is, and how much each kind asks to confirm |
 | `internal/execute/tools.go` | the programs fstui runs, and how their paths are trusted |
 | `internal/zfs/plan/plan.go` | `Builder` and how a saved change is built again (`Build`) |
-| `internal/ui/actions/zfs.go` | which changes are offered for which selection |
+| `internal/ui/zfsactions/zfs.go` | which changes are offered for which selection |
 
 ## Concepts
 
@@ -128,7 +129,7 @@ Taking a snapshot of `tank/home` from the Datasets view:
 - **Task**: periodic work a backend asks for, such as a scrub, that the Schedules tab runs (`schedule.Task`).
 - **Module**: a part of fstui a build can leave out (a backend, the write module), with its build tag and its stand-in file.
 
-Dependencies run one way: `cmd/fstui` wires everything; views (`ui`, `ui/zfsview`) read through backend packages (`zfs`) and never run commands; changes go from `ui/actions` through `mutate` to `execute`; nothing below `ui` imports it.
+Dependencies run one way: `cmd/fstui` wires everything; views (`ui`, `ui/zfsview`) read through backend packages (`zfs`) and never run commands; changes go from `ui/zfsactions` or `ui/btrfsactions`, through the menus and confirmation of `ui/actions`, then `mutate`, to `execute`; nothing below `ui` imports it.
 
 ## Event loop
 
@@ -144,7 +145,7 @@ The views share one `*config.Config` and receive `ui.ConfigMsg` when the Config 
 
 - **A setting:** add the field and its default in `internal/config`, a `Spec` in `settings.go`, read it where it is used, apply it on `ui.ConfigMsg`, then `make docs` to regenerate the reference and the schema (tests fail until you do). A number that shapes what fstui shows or does is a setting, not a constant.
 - **A view or tab:** implement `ui.Screen` (`internal/ui/ui.go`); the optional interfaces beside it add activation, selection for changes, typing and clicks. A ZFS view goes in `zfsview`, a backend-neutral one in `ui`.
-- **A change:** a builder returning a `mutate.Plan`, a row in `mutate/tiers.go`, an `Offer` in `ui/actions`, and a case in the backend's `Build` so a saved plan can be rebuilt. Test the builder against a real test pool.
+- **A change:** a builder returning a `mutate.Plan`, a row in `mutate/tiers.go`, an `Offer` in the backend's actions package (`ui/zfsactions`, `ui/btrfsactions`), and a case in the backend's `Build` so a saved plan can be rebuilt. Test the builder against a real test pool.
 - **A built-in alert:** a `Template` in `config.BuiltinTemplates` with its category and an `About` for the Alerts tab, using a metric from `config.Metrics`; a new metric also needs each backend's `Measures` to report it.
 - **A notification type:** a sender in `internal/notify` using `post` (HTTP) or the SMTP client, a case in `Send`, the type's fields in `config.Channel` validation, and a test against `httptest`.
 - **A backend:** its readers and parsers, a `check.Source` reporting the measures it can (`config.Metrics`), `schedule.Task`s for its maintenance, its views, a module file pair in `cmd/fstui` behind a `fstui_no<name>` tag, and an entry in the registry.

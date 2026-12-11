@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"cmp"
@@ -19,6 +19,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
@@ -33,7 +34,7 @@ import (
 type Properties struct {
 	ds      string
 	b       plan.Builder
-	confirm func(*mutate.Plan, Rebuild) ui.Modal
+	confirm func(*mutate.Plan, actions.Rebuild) ui.Modal
 	perms   map[string]bool // delegated permissions; nil when not limited
 	rows    []propRow
 	cursor  int
@@ -68,7 +69,7 @@ type propsReadMsg struct {
 type propsBuiltMsg struct {
 	w       *Properties
 	plan    *mutate.Plan
-	rebuild Rebuild
+	rebuild actions.Rebuild
 	err     error
 }
 
@@ -79,7 +80,7 @@ var (
 
 // NewProperties opens the window for ds and starts reading its
 // properties.
-func NewProperties(b plan.Builder, ds string, confirm func(*mutate.Plan, Rebuild) ui.Modal, perms map[string]bool) (*Properties, tea.Cmd) {
+func NewProperties(b plan.Builder, ds string, confirm func(*mutate.Plan, actions.Rebuild) ui.Modal, perms map[string]bool) (*Properties, tea.Cmd) {
 	w := &Properties{ds: ds, b: b, confirm: confirm, perms: perms, loading: true}
 	return w, func() tea.Msg {
 		rows, err := readProperties(context.Background(), b, ds)
@@ -124,7 +125,7 @@ func (w *Properties) Keys() []key.Binding {
 	if w.choice != nil {
 		return []key.Binding{keys.As(keys.Select, "set this value"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.As(keys.Back, "back to the list")}
 	}
-	return []key.Binding{keys.As(keys.Select, "change"), keyInherit, keyAddProp, keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keyEscCancel}
+	return []key.Binding{keys.As(keys.Select, "change"), keyInherit, keyAddProp, keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), actions.KeyEscCancel}
 }
 
 // Update implements ui.Modal.
@@ -175,7 +176,7 @@ func (w *Properties) listKey(k tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	case key.Matches(k, keys.Get(keys.Up)):
 		w.cursor = max(w.cursor-1, 0)
 	case key.Matches(k, keyAddProp):
-		return w.form("Add a User Property to "+w.ds, []Field{
+		return w.form("Add a User Property to "+w.ds, []actions.Field{
 			{Name: "property", Label: "Name (module:name, such as backup:keep)"},
 			{Name: "value", Label: "Value"},
 		}, func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
@@ -223,7 +224,7 @@ func (w *Properties) edit(r propRow) (ui.Modal, tea.Cmd) {
 		return w, nil
 	}
 	label := "Value (" + r.hint + ")"
-	return w.form("Set "+r.name+" of "+w.ds, []Field{{Name: "value", Label: label, Default: plan.EditValue(r.name, r.raw)}},
+	return w.form("Set "+r.name+" of "+w.ds, []actions.Field{{Name: "value", Label: label, Default: plan.EditValue(r.name, r.raw)}},
 		func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return w.b.PropertySet(ctx, w.ds, r.name, v["value"])
 		}), nil
@@ -248,7 +249,7 @@ func (w *Properties) cannot(prop string) string {
 	if w.perms == nil {
 		return ""
 	}
-	if miss := missing(propertyNeed(map[string]string{"property": prop}), w.perms); len(miss) > 0 {
+	if miss := actions.Missing(propertyNeed(map[string]string{"property": prop}), w.perms); len(miss) > 0 {
 		return "needs root or delegated " + strings.Join(miss, ", ") + " on " + w.ds
 	}
 	return ""
@@ -256,21 +257,21 @@ func (w *Properties) cannot(prop string) string {
 
 // form opens a form whose plan goes to the confirmation, checked
 // against the delegated permissions as the change menu's forms are.
-func (w *Properties) form(title string, fields []Field, build Build) *Form {
-	f := NewForm(title, fields, build, w.confirmBack)
-	f.back = w.reopen
+func (w *Properties) form(title string, fields []actions.Field, build actions.Build) *actions.Form {
+	f := actions.NewForm(title, fields, build, w.confirmBack)
+	f.ReturnTo(w.reopen)
 	if w.perms != nil {
-		f.need, f.perms, f.on = propertyNeed, w.perms, w.ds
+		f.Require(propertyNeed, w.perms, w.ds)
 	}
 	return f
 }
 
 // confirmBack opens the confirmation of p, which returns to this window
 // when it closes, the change made or not.
-func (w *Properties) confirmBack(p *mutate.Plan, rebuild Rebuild) ui.Modal {
+func (w *Properties) confirmBack(p *mutate.Plan, rebuild actions.Rebuild) ui.Modal {
 	m := w.confirm(p, rebuild)
-	if c, ok := m.(*Confirm); ok {
-		c.back = w.reopen
+	if c, ok := m.(*actions.Confirm); ok {
+		c.ReturnTo(w.reopen)
 	}
 	return m
 }
@@ -286,7 +287,7 @@ func (w *Properties) reopen() (ui.Modal, tea.Cmd) {
 }
 
 // build makes a plan outside Update, then opens its confirmation.
-func (w *Properties) build(planIt Rebuild) (ui.Modal, tea.Cmd) {
+func (w *Properties) build(planIt actions.Rebuild) (ui.Modal, tea.Cmd) {
 	w.busy = true
 	return w, func() tea.Msg {
 		p, err := planIt(context.Background())
@@ -312,7 +313,7 @@ func sourceText(s zfs.Source) string {
 
 // Render implements ui.Modal.
 func (w *Properties) Render(d ui.Display, width, height int) string {
-	wd := min(width, maxModalWidth)
+	wd := min(width, actions.MaxModalWidth)
 	iw, ih := ui.Inner(wd, height)
 	muted, accent := d.Palette.Style(theme.Muted), d.Palette.Style(theme.Accent).Bold(true)
 	var body []string

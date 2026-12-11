@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
@@ -28,7 +29,7 @@ type pickForm struct {
 	op      mutate.Op // DeviceAttach or DeviceReplace
 	pool    string
 	dev     string
-	confirm func(*mutate.Plan, Rebuild) ui.Modal
+	confirm func(*mutate.Plan, actions.Rebuild) ui.Modal
 
 	deviceList
 	loading, busy bool
@@ -49,7 +50,7 @@ type pickBuiltMsg struct {
 	err  error
 }
 
-func openPickForm(b plan.Builder, op mutate.Op, pool, dev string, confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+func openPickForm(b plan.Builder, op mutate.Op, pool, dev string, confirm func(*mutate.Plan, actions.Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
 	f := &pickForm{b: b, op: op, pool: pool, dev: dev, confirm: confirm, loading: true}
 	return f, func() tea.Msg {
 		if b.Devices == nil {
@@ -66,7 +67,7 @@ func (f *pickForm) Keys() []key.Binding {
 	return []key.Binding{
 		key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "use this device")),
 		key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑/↓", "device")),
-		key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "switch overwrite")), keyEscCancel,
+		key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "switch overwrite")), actions.KeyEscCancel,
 	}
 }
 
@@ -119,14 +120,14 @@ func (f *pickForm) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	return f, nil
 }
 
-func (f *pickForm) rebuild(dev string) Rebuild {
+func (f *pickForm) rebuild(dev string) actions.Rebuild {
 	b, s := f.b, plan.NewDeviceSpec{Pool: f.pool, Device: f.dev, New: dev, Overwrite: f.overwrite}
 	op := f.op
 	return func(ctx context.Context) (*mutate.Plan, error) { return b.DeviceNew(ctx, op, s) }
 }
 
 func (f *pickForm) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth)
+	w := min(width, actions.MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	accent, muted := d.Palette.Style(theme.Accent).Bold(true), d.Palette.Style(theme.Muted)
 	title := "Attach a Device to " + termtext.New(f.dev).Display()
@@ -160,7 +161,7 @@ func (f *pickForm) Render(d ui.Display, width, height int) string {
 	case f.busy:
 		lines = append(lines, muted.Render("Planning…"))
 	case f.err != "":
-		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(sentence(safe(f.err)), iw, " ")))
+		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(actions.Sentence(safe(f.err)), iw, " ")))
 	default:
 		lines = append(lines, muted.Render("Nothing changes yet."))
 	}

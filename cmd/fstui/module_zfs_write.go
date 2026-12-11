@@ -18,6 +18,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
+	"github.com/nuclear-gumbo/fstui/internal/ui/zfsactions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
@@ -37,7 +38,7 @@ func zfsWrite(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHooks
 	if b.Unprivileged {
 		b.Permits = permits(r, currentUser)
 	}
-	h := writeHooks{tools: tools, offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, hosts: peers.remote}
+	h := writeHooks{tools: tools, offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, hosts: peers.remote}
 	if b.Unprivileged {
 		h.perms = delegated(r, currentUser)
 	}

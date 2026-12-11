@@ -39,7 +39,7 @@ func (m *Message) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 
 // Render implements ui.Modal.
 func (m *Message) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth/2+10)
+	w := min(width, MaxModalWidth/2+10)
 	iw, _ := ui.Inner(w, height)
 	lines := strings.Split(ansi.Wrap(m.text, iw, " "), "\n")
 	lines = append(lines, "", d.Palette.Style(theme.Muted).Render("esc closes"))

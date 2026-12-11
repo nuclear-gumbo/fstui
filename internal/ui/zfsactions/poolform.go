@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"context"
@@ -21,6 +21,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
@@ -60,7 +61,7 @@ type formRow struct {
 // hands the plan to the confirmation like Form does.
 type poolForm struct {
 	b       plan.Builder
-	confirm func(*mutate.Plan, Rebuild) ui.Modal
+	confirm func(*mutate.Plan, actions.Rebuild) ui.Modal
 	pool    string // adding to this pool; empty when creating one
 	loading bool
 	err     string
@@ -91,7 +92,7 @@ type poolBuiltMsg struct {
 
 // openPoolForm opens the form for a new pool, or for devices to add to
 // pool, and reads the devices (and the pool's layout).
-func openPoolForm(b plan.Builder, pool string, confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+func openPoolForm(b plan.Builder, pool string, confirm func(*mutate.Plan, actions.Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
 	f := &poolForm{b: b, confirm: confirm, pool: pool, loading: true, layout: 1}
 	return f, func() tea.Msg {
 		if b.Devices == nil {
@@ -138,8 +139,8 @@ func (f *poolForm) Busy() bool { return false }
 func (f *poolForm) Keys() []key.Binding {
 	skip := ui.SkipKey()
 	return []key.Binding{
-		keyEnterNext, key.NewBinding(key.WithKeys(skip), key.WithHelp(skip, "see what it does")),
-		keyNextField, key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "next choice")), keyEscCancel,
+		actions.KeyEnterNext, key.NewBinding(key.WithKeys(skip), key.WithHelp(skip, "see what it does")),
+		actions.KeyNextField, key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "next choice")), actions.KeyEscCancel,
 	}
 }
 
@@ -311,7 +312,7 @@ func (f *poolForm) addSpec() plan.AddSpec {
 }
 
 // rebuild plans what the form describes, now as filled in.
-func (f *poolForm) rebuild() Rebuild {
+func (f *poolForm) rebuild() actions.Rebuild {
 	b := f.b
 	if f.pool != "" {
 		s := f.addSpec()
@@ -343,7 +344,7 @@ func (f *poolForm) build() tea.Cmd {
 }
 
 func (f *poolForm) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth)
+	w := min(width, actions.MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	muted := d.Palette.Style(theme.Muted)
 	var lines []string
@@ -357,7 +358,7 @@ func (f *poolForm) Render(d ui.Display, width, height int) string {
 	case f.busy:
 		lines = append(lines, muted.Render("Planning…"))
 	case f.err != "":
-		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(sentence(safe(f.err)), iw, " ")))
+		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(actions.Sentence(safe(f.err)), iw, " ")))
 	case f.pool != "":
 		lines = append(lines, muted.Render("Nothing changes yet."))
 	default:

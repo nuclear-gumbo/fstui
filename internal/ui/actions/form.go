@@ -72,6 +72,15 @@ type Form struct {
 	back func() (ui.Modal, tea.Cmd)
 }
 
+// ReturnTo makes esc return to the window back opens, instead of closing.
+func (f *Form) ReturnTo(back func() (ui.Modal, tea.Cmd)) { f.back = back }
+
+// Require checks the delegated permissions perms against what need asks
+// of the form's values, on the object named on, before planning.
+func (f *Form) Require(need func(map[string]string) []string, perms map[string]bool, on string) {
+	f.need, f.perms, f.on = need, perms, on
+}
+
 // withSecret makes the form build with a passphrase.
 func (f *Form) withSecret(b BuildSecret) *Form {
 	f.buildSecret = b
@@ -143,8 +152,8 @@ type builtMsg struct {
 	err  error
 }
 
-// maxField bounds typed text; ZFS names are at most 255 bytes.
-const maxField = 255
+// MaxField bounds typed text; ZFS names are at most 255 bytes.
+const MaxField = 255
 
 // Busy implements ui.Modal: building only reads.
 func (f *Form) Busy() bool { return false }
@@ -154,20 +163,24 @@ func (f *Form) Keys() []key.Binding {
 	out := []key.Binding{keyEnterPreview}
 	if !f.last() {
 		skip := ui.SkipKey()
-		out = []key.Binding{keyEnterNext, key.NewBinding(key.WithKeys(skip), key.WithHelp(skip, "see what it does"))}
+		out = []key.Binding{KeyEnterNext, key.NewBinding(key.WithKeys(skip), key.WithHelp(skip, "see what it does"))}
 	}
-	out = append(out, keyNextField)
+	out = append(out, KeyNextField)
 	if slices.ContainsFunc(f.fields, func(fl Field) bool { return fl.Switch }) {
-		out = append(out, keySpaceToggle)
+		out = append(out, KeySpaceToggle)
 	}
-	return append(out, keyEscCancel)
+	return append(out, KeyEscCancel)
 }
 
+var keyEnterPreview = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "see what it does"))
+
+// Keys every backend's forms and windows share, so their help reads the
+// same everywhere.
 var (
-	keyEnterPreview = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "see what it does"))
-	keyEnterNext    = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "next field"))
-	keyNextField    = key.NewBinding(key.WithKeys("tab", "down", "up"), key.WithHelp("tab/↓/↑", "field"))
-	keySpaceToggle  = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "switch on/off"))
+	KeyEnterNext   = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "next field"))
+	KeyNextField   = key.NewBinding(key.WithKeys("tab", "down", "up"), key.WithHelp("tab/↓/↑", "field"))
+	KeySpaceToggle = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "switch on/off"))
+	KeyEscCancel   = key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel"))
 )
 
 func (f *Form) valueMap() map[string]string {
@@ -236,21 +249,21 @@ func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 			_, n := utf8.DecodeLastRuneInString(v)
 			f.values[f.focus] = v[:len(v)-n]
 		}
-	case !fl.Switch && msg.Text != "" && len(f.values[f.focus])+len(msg.Text) <= maxField:
+	case !fl.Switch && msg.Text != "" && len(f.values[f.focus])+len(msg.Text) <= MaxField:
 		f.values[f.focus] += msg.Text
 	}
 	return f, nil
 }
 
 // submit checks the values and starts building the plan, or says what
-// is missing.
+// is Missing.
 func (f *Form) submit() tea.Cmd {
 	if i := f.firstEmpty(); i >= 0 {
 		f.focus, f.err = i, label(f.fields[i])+" is required."
 		return nil
 	}
 	if f.need != nil {
-		if miss := missing(f.need(f.valueMap()), f.perms); len(miss) > 0 {
+		if miss := Missing(f.need(f.valueMap()), f.perms); len(miss) > 0 {
 			f.err = "Needs root or delegated " + strings.Join(miss, ", ") + " on " + termtext.New(f.on).Display() + "."
 			return nil
 		}
@@ -281,7 +294,7 @@ func boolString(b bool) string {
 
 // Render implements ui.Modal.
 func (f *Form) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth)
+	w := min(width, MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	accent, muted := d.Palette.Style(theme.Accent).Bold(true), d.Palette.Style(theme.Muted)
 	lines := []string{}
@@ -313,7 +326,7 @@ func (f *Form) Render(d ui.Display, width, height int) string {
 		lines = append(lines, muted.Render("Planning…"))
 	case f.err != "":
 		for _, l := range strings.Split(f.err, "\n") {
-			lines = append(lines, d.Palette.Style(theme.Error).Render(fit(sentence(safe(l)), iw)))
+			lines = append(lines, d.Palette.Style(theme.Error).Render(fit(Sentence(safe(l)), iw)))
 		}
 	default:
 		hint := "Nothing changes yet."

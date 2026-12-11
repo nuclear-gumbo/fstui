@@ -60,7 +60,7 @@ expect "fstui_demo fstui_nowrite" "demo, btrfs, remote" 2 "needs a terminal"
 # no_write_code <tags>
 no_write_code() {
 	deps=$(go list -deps -tags "$1" ./cmd/fstui)
-	for pkg in internal/mutate internal/audit internal/zfs/plan internal/ui/actions; do
+	for pkg in internal/mutate internal/audit internal/zfs/plan internal/btrfs/plan internal/ui/actions internal/ui/zfsactions internal/ui/btrfsactions; do
 		case $deps in
 		*"/fstui/$pkg
 "* | *"/fstui/$pkg")
@@ -122,7 +122,8 @@ expect_describe fstui_demo demo yes
 expect_describe fstui_demo zfs no
 
 # ZFS and Btrfs are independent: neither backend's packages import the
-# other's, and a build without one links none of its reading code.
+# other's, and a build without one links none of its packages, the
+# change menus included. A forbidden package forbids those below it too.
 # no_link <tags or "-"> <package> <forbidden package...>
 no_link() {
 	tags=$1
@@ -131,21 +132,20 @@ no_link() {
 	[ "$tags" = - ] && tags=
 	deps=$(go list -deps -tags "$tags" "$pkg")
 	for bad in "$@"; do
-		case $deps in
-		*"/fstui/$bad
-"* | *"/fstui/$bad")
+		if echo "$deps" | grep -qE "/fstui/$bad(/|\$)"; then
 			echo "FAIL: '$pkg' (tags '$tags') links $bad"
 			fail=1
-			;;
-		esac
+		fi
 	done
 }
-no_link - ./internal/btrfs/... internal/zfs internal/ui/zfsview
-no_link - ./internal/ui/btrfsview internal/zfs internal/ui/zfsview
-no_link - ./internal/zfs/... internal/btrfs internal/ui/btrfsview
-no_link - ./internal/ui/zfsview internal/btrfs internal/ui/btrfsview
-no_link fstui_nobtrfs ./cmd/fstui internal/btrfs internal/ui/btrfsview
-no_link "fstui_nozfs fstui_nowrite" ./cmd/fstui internal/zfs internal/ui/zfsview
+no_link - ./internal/btrfs/... internal/zfs internal/ui/zfsview internal/ui/zfsactions
+no_link - ./internal/ui/btrfsview internal/zfs internal/ui/zfsview internal/ui/zfsactions
+no_link - ./internal/ui/btrfsactions internal/zfs internal/ui/zfsview internal/ui/zfsactions
+no_link - ./internal/zfs/... internal/btrfs internal/ui/btrfsview internal/ui/btrfsactions
+no_link - ./internal/ui/zfsview internal/btrfs internal/ui/btrfsview internal/ui/btrfsactions
+no_link - ./internal/ui/zfsactions internal/btrfs internal/ui/btrfsview internal/ui/btrfsactions
+no_link fstui_nobtrfs ./cmd/fstui internal/btrfs internal/ui/btrfsview internal/ui/btrfsactions
+no_link fstui_nozfs ./cmd/fstui internal/zfs internal/ui/zfsview internal/ui/zfsactions
 
 [ "$fail" -eq 0 ] && echo "build variants: all pass"
 exit "$fail"

@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
@@ -26,7 +27,7 @@ import (
 // again), then one line per pool, then the options.
 type importForm struct {
 	b       plan.Builder
-	confirm func(*mutate.Plan, Rebuild) ui.Modal
+	confirm func(*mutate.Plan, actions.Rebuild) ui.Modal
 
 	dir      string
 	found    []zfs.Importable
@@ -60,7 +61,7 @@ const (
 	importOptions
 )
 
-func openImportForm(b plan.Builder, confirm func(*mutate.Plan, Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
+func openImportForm(b plan.Builder, confirm func(*mutate.Plan, actions.Rebuild) ui.Modal) (ui.Modal, tea.Cmd) {
 	f := &importForm{b: b, confirm: confirm, chosen: -1}
 	return f, f.scan()
 }
@@ -99,7 +100,7 @@ func (f *importForm) Keys() []key.Binding {
 	return []key.Binding{
 		key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "choose / next")),
 		key.NewBinding(key.WithKeys(skip), key.WithHelp(skip, "see what it does")),
-		keyNextField, keySpaceToggle, keyEscCancel,
+		actions.KeyNextField, actions.KeySpaceToggle, actions.KeyEscCancel,
 	}
 }
 
@@ -163,13 +164,13 @@ func (f *importForm) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	return f, nil
 }
 
-// editText edits a text field: backspace, or printable text up to maxField.
+// editText edits a text field: backspace, or printable text up to actions.MaxField.
 func editText(s *string, msg tea.KeyPressMsg) {
 	switch {
 	case msg.String() == "backspace" && *s != "":
 		_, n := utf8.DecodeLastRuneInString(*s)
 		*s = (*s)[:len(*s)-n]
-	case msg.Text != "" && len(*s)+len(msg.Text) <= maxField:
+	case msg.Text != "" && len(*s)+len(msg.Text) <= actions.MaxField:
 		*s += msg.Text
 	}
 }
@@ -182,7 +183,7 @@ func (f *importForm) spec() plan.ImportSpec {
 	return s
 }
 
-func (f *importForm) rebuild() Rebuild {
+func (f *importForm) rebuild() actions.Rebuild {
 	b, s := f.b, f.spec()
 	return func(ctx context.Context) (*mutate.Plan, error) { return b.PoolImport(ctx, s) }
 }
@@ -201,7 +202,7 @@ func (f *importForm) build() tea.Cmd {
 }
 
 func (f *importForm) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth)
+	w := min(width, actions.MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	accent, muted := d.Palette.Style(theme.Accent).Bold(true), d.Palette.Style(theme.Muted)
 	label := func(row int, s string) string {
@@ -244,7 +245,7 @@ func (f *importForm) Render(d ui.Display, width, height int) string {
 	case f.busy:
 		lines = append(lines, muted.Render("Planning…"))
 	case f.err != "":
-		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(sentence(safe(f.err)), iw, " ")))
+		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(actions.Sentence(safe(f.err)), iw, " ")))
 	default:
 		lines = append(lines, muted.Render("Looking reads only the disks' labels. Nothing changes yet."))
 	}

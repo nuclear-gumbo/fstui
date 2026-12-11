@@ -11,7 +11,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/demo"
 	"github.com/nuclear-gumbo/fstui/internal/disks"
-	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
+	"github.com/nuclear-gumbo/fstui/internal/ui/zfsactions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
@@ -30,7 +30,7 @@ func demoWrite(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules) writeH
 		}
 		return cmds.Apply(a, stdin)
 	}
-	return writeHooks{offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: simulate}
+	return writeHooks{offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: simulate}
 }
 
 // demoHostWrite gives a node of the demo's cluster the changes a real
@@ -39,7 +39,7 @@ func demoWrite(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules) writeH
 func demoHostWrite(cmds *demo.Commands, r *zfs.Reader, name, dest string) writeHooks {
 	b := plan.Builder{R: r, NoDevices: remoteNoDevices}
 	return writeHooks{
-		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
+		offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
 		host: viaSSH(name, dest), simulatedOn: dest,
 	}
 }

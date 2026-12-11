@@ -111,7 +111,7 @@ func (a *Audit) key(msg tea.KeyPressMsg) tea.Cmd {
 			a.typing = false
 		case k == "backspace" && a.filter != "":
 			a.filter = a.filter[:len(a.filter)-1]
-		case msg.Text != "" && len(a.filter) < maxField:
+		case msg.Text != "" && len(a.filter) < MaxField:
 			a.filter += msg.Text
 		}
 		a.cursor = 0

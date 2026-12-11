@@ -49,11 +49,6 @@ type Offer struct {
 	Open func(confirm func(*mutate.Plan, Rebuild) ui.Modal, perms map[string]bool) (ui.Modal, tea.Cmd)
 }
 
-// needs returns a Need for a fixed list of permissions.
-func needs(perms ...string) func(map[string]string) []string {
-	return func(map[string]string) []string { return perms }
-}
-
 // Permissions reads what the user may do on the selection; nil when
 // fstui runs as root and may do everything.
 type Permissions func(ctx context.Context) (map[string]bool, error)
@@ -65,8 +60,8 @@ type permsMsg struct {
 	reasons map[int]string // offer index -> why it cannot be made now
 }
 
-// missing returns the permissions in need that perms lacks.
-func missing(need []string, perms map[string]bool) []string {
+// Missing returns the permissions in need that perms lacks.
+func Missing(need []string, perms map[string]bool) []string {
 	var out []string
 	for _, p := range need {
 		if !perms[p] {
@@ -158,7 +153,7 @@ func (m *Menu) limit(msg permsMsg) {
 		if o.Disabled != "" || o.Need == nil || len(o.Fields) > 0 && needsValues(o) {
 			continue // checked by the form once the values are known
 		}
-		if miss := missing(o.Need(nil), m.perms); len(miss) > 0 {
+		if miss := Missing(o.Need(nil), m.perms); len(miss) > 0 {
 			m.offers[i].Disabled = "needs root or delegated " + strings.Join(miss, ", ") + " on " + termtext.New(m.title).Display()
 		}
 	}
@@ -172,7 +167,7 @@ func (m *Menu) Busy() bool { return false }
 
 // Keys implements ui.Modal.
 func (m *Menu) Keys() []key.Binding {
-	return []key.Binding{keys.As(keys.Select, "choose"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keyEscCancel}
+	return []key.Binding{keys.As(keys.Select, "choose"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), KeyEscCancel}
 }
 
 // Update implements ui.Modal.
@@ -260,7 +255,7 @@ func (m *Menu) Render(d ui.Display, width, height int) string {
 	if m.form != nil {
 		return m.form.Render(d, width, height)
 	}
-	w := min(width, maxModalWidth)
+	w := min(width, MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	muted := d.Palette.Style(theme.Muted)
 	lines := m.offerLines(d, iw)

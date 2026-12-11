@@ -25,12 +25,12 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 )
 
-// maxModalWidth keeps previews readable on wide terminals.
-const maxModalWidth = 100
+// MaxModalWidth keeps previews readable on wide terminals.
+const MaxModalWidth = 100
 
 // Render implements ui.Modal.
 func (c *Confirm) Render(d ui.Display, width, height int) string {
-	w := min(width, maxModalWidth)
+	w := min(width, MaxModalWidth)
 	iw, _ := ui.Inner(w, height)
 	// Entries may hold several lines (a wrapped message): count lines.
 	body := c.body(d, iw)
@@ -169,9 +169,9 @@ func (c *Confirm) result(d ui.Display, w int) []string {
 
 func fit(s string, w int) string { return ansi.Truncate(s, w, "…") }
 
-// sentence starts s with a capital letter: errors are lower case by Go
+// Sentence starts s with a capital letter: errors are lower case by Go
 // convention, messages on screen are sentences.
-func sentence(s string) string {
+func Sentence(s string) string {
 	if s == "" || strings.HasPrefix(s, "fstui") { // a name stays as it is
 		return s
 	}
@@ -228,7 +228,7 @@ func (c *Confirm) footer(d ui.Display, w int) []string {
 	case reviewing:
 	}
 	if err := c.blocked(); err != nil {
-		out := wrapStyled(warn, sentence(safe(err.Error())), w)
+		out := wrapStyled(warn, Sentence(safe(err.Error())), w)
 		if c.saved != "" {
 			out = append(out, d.Palette.Style(theme.Accent).Render(fit(safe(c.saved), w)))
 		}

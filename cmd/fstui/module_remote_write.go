@@ -11,7 +11,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/config"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
-	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
+	"github.com/nuclear-gumbo/fstui/internal/ui/zfsactions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
@@ -27,7 +27,7 @@ func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name strin
 		b.Permits = permits(r, as)
 	}
 	h := writeHooks{
-		offers: actions.ZFSOffers(b, time.Now), rebuild: b.Build,
+		offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build,
 		remote: rem, remoteLock: remoteLock(p.UID), host: viaSSH(name, rem.Destination()),
 		hosts: peers.remote,
 	}

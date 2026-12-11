@@ -2,7 +2,7 @@
 
 //go:build !fstui_nowrite
 
-package actions
+package zfsactions
 
 import (
 	"context"
@@ -19,6 +19,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
@@ -69,7 +70,7 @@ func propsWindow(t *testing.T, perms map[string]bool) (*Properties, **mutate.Pla
 		"backup:keep": local("yes"),
 	}}
 	var got *mutate.Plan
-	confirm := func(p *mutate.Plan, _ Rebuild) ui.Modal { got = p; return nil }
+	confirm := func(p *mutate.Plan, _ actions.Rebuild) ui.Modal { got = p; return nil }
 	w, cmd := NewProperties(plan.Builder{R: r}, "tank/a", confirm, perms)
 	w.Update(cmd())
 	return w, &got
@@ -96,7 +97,7 @@ func TestPropertiesList(t *testing.T) {
 	out := renderProps(w)
 	for _, want := range []string{"atime", "set here", "compression", "lz4", "from", "quota", "500 GiB", "backup:keep", "yes"} {
 		if !strings.Contains(out, want) {
-			t.Errorf("missing %q in\n%s", want, out)
+			t.Errorf("Missing %q in\n%s", want, out)
 		}
 	}
 	if strings.Index(out, "backup:keep") < strings.Index(out, "quota") {
@@ -130,9 +131,9 @@ func TestPropertiesFormAndInherit(t *testing.T) {
 	}
 	pressProp(w, "j") // quota
 	m, _ := w.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	f, ok := m.(*Form)
-	if !ok || f.values[0] != "500G" {
-		t.Fatalf("form %T %+v", m, f)
+	f, ok := m.(*actions.Form)
+	if !ok || !strings.Contains(render(f), "500G") {
+		t.Fatalf("form %T:\n%s", m, render(m))
 	}
 }
 
@@ -159,11 +160,11 @@ func (noRun) Run(context.Context, *mutate.Plan) (execute.Report, error) {
 // and on the same property.
 func TestPropertiesComeBack(t *testing.T) {
 	w, _ := propsWindow(t, nil)
-	w.confirm = func(p *mutate.Plan, rb Rebuild) ui.Modal { return NewConfirm(p, noRun{}, rb, time.Now) }
+	w.confirm = func(p *mutate.Plan, rb actions.Rebuild) ui.Modal { return actions.NewConfirm(p, noRun{}, rb, time.Now) }
 	pressProp(w, "enter") // atime: the list of values
 	pressProp(w, "j")
 	m, _ := w.Update(cmd2msg(pressProp(w, "enter")))
-	c, ok := m.(*Confirm)
+	c, ok := m.(*actions.Confirm)
 	if !ok {
 		t.Fatalf("not a confirmation: %T", m)
 	}

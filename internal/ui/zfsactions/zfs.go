@@ -2,7 +2,11 @@
 
 //go:build !fstui_nowrite
 
-package actions
+// Package zfsactions offers the changes to ZFS pools, datasets,
+// snapshots, devices and the ARC, with the forms and windows only they
+// need (a new pool, an import, a dataset's properties). It is linked only
+// into builds with both the ZFS backend and the write module.
+package zfsactions
 
 import (
 	"context"
@@ -19,6 +23,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/tune"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
+	"github.com/nuclear-gumbo/fstui/internal/ui/actions"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
@@ -26,9 +31,9 @@ import (
 // ZFSOffers returns the changes offered for ZFS selections. On a pool
 // imported read-only every change but export is unavailable, with the
 // way back (readOnly).
-func ZFSOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []Offer) {
+func ZFSOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []actions.Offer) {
 	offers := zfsOffers(b, now)
-	return func(t ui.Target) (string, []Offer) {
+	return func(t ui.Target) (string, []actions.Offer) {
 		if t.Backend != "" && t.Backend != "zfs" { // another backend's selection
 			return "", nil
 		}
@@ -56,7 +61,7 @@ func poolOf(t ui.Target) string {
 // its checkpoint, or an import with readonly=on) as unavailable but
 // export, import and creating another pool, saying how to return to
 // the present. The pool's state is read once, when the menu opens.
-func readOnly(b plan.Builder, pool string, offers []Offer) []Offer {
+func readOnly(b plan.Builder, pool string, offers []actions.Offer) []actions.Offer {
 	if pool == "" || b.R == nil {
 		return offers
 	}
@@ -94,8 +99,8 @@ func readOnly(b plan.Builder, pool string, offers []Offer) []Offer {
 }
 
 // zfsOffers are the changes for a selection, before the read-only check.
-func zfsOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []Offer) {
-	return func(t ui.Target) (string, []Offer) {
+func zfsOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []actions.Offer) {
+	return func(t ui.Target) (string, []actions.Offer) {
 		if t.Backend != "zfs" || len(t.Names) == 0 {
 			return "", nil
 		}
@@ -108,30 +113,30 @@ func zfsOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []
 		}
 		switch t.Kind {
 		case "filesystem":
-			offers := append([]Offer{snapshotCreate(b, t.Names, now), createChild(b, n), createEncrypted(b, n), createVolume(b, n)},
+			offers := append([]actions.Offer{snapshotCreate(b, t.Names, now), createChild(b, n), createEncrypted(b, n), createVolume(b, n)},
 				datasetOffers(b, n, true)...)
 			return n, append(offers, keyOffers(b, n)...)
 		case "volume":
-			return n, append([]Offer{snapshotCreate(b, t.Names, now), resizeVolume(b, n)}, datasetOffers(b, n, false)...)
+			return n, append([]actions.Offer{snapshotCreate(b, t.Names, now), resizeVolume(b, n)}, datasetOffers(b, n, false)...)
 		case "snapshot":
 			return n, snapshotOffers(b, n)
 		case "pool":
 			return n, append(poolOffers(b, n), createPool(b), importPool(b))
 		case "pools": // no pool imported: a new one, or an import
-			return "pools", []Offer{createPool(b), importPool(b)}
+			return "pools", []actions.Offer{createPool(b), importPool(b)}
 		case "arc":
 			return "ARC limits", arcOffers(b)
 		case "device":
 			return n + " in " + t.Parent, deviceOffers(b, t.Parent, n)
 		}
-		return n, []Offer{}
+		return n, []actions.Offer{}
 	}
 }
 
-func snapshotCreate(b plan.Builder, datasets []string, now func() time.Time) Offer {
-	return Offer{
+func snapshotCreate(b plan.Builder, datasets []string, now func() time.Time) actions.Offer {
+	return actions.Offer{
 		Key: "s", Op: mutate.SnapshotCreate, Need: needs("snapshot", "mount"), Name: "Create Snapshot",
-		Fields: []Field{
+		Fields: []actions.Field{
 			{Name: "snapshot", Label: "Snapshot Name", Default: plan.DefaultSnapshotName(now())},
 			{Name: "recursive", Label: "Also Every Dataset Below (-r)", Default: "false", Switch: true},
 		},
@@ -141,9 +146,9 @@ func snapshotCreate(b plan.Builder, datasets []string, now func() time.Time) Off
 	}
 }
 
-func promote(b plan.Builder, ds string) Offer {
+func promote(b plan.Builder, ds string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.Promote(ctx, ds) }
-	return Offer{
+	return actions.Offer{
 		Key: "p", Op: mutate.Promote, Need: needs("promote", "mount"), Name: "Promote Clone", Build: build,
 		Check: func(ctx context.Context) string { // most datasets are not clones
 			p, err := build(ctx, nil)
@@ -156,43 +161,43 @@ func promote(b plan.Builder, ds string) Offer {
 }
 
 // snapshotOffers are the changes to one snapshot.
-func snapshotOffers(b plan.Builder, snap string) []Offer {
+func snapshotOffers(b plan.Builder, snap string) []actions.Offer {
 	ds, short, _ := strings.Cut(snap, "@")
-	recursive := Field{Name: "recursive", Label: "Also the Snapshots of the Same Name Below (-r)", Default: "false", Switch: true}
-	tag := Field{Name: "tag", Label: "Hold Tag", Default: "keep"}
+	recursive := actions.Field{Name: "recursive", Label: "Also the Snapshots of the Same Name Below (-r)", Default: "false", Switch: true}
+	tag := actions.Field{Name: "tag", Label: "Hold Tag", Default: "keep"}
 	one := []string{snap}
-	return []Offer{
-		{Key: "h", Op: mutate.SnapshotHold, Need: needs("hold"), Name: "Hold", Fields: []Field{tag, recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
+	return []actions.Offer{
+		{Key: "h", Op: mutate.SnapshotHold, Need: needs("hold"), Name: "Hold", Fields: []actions.Field{tag, recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.Hold(ctx, one, v["tag"], v["recursive"] == "true")
 		}},
-		{Key: "u", Op: mutate.SnapshotRelease, Need: needs("release"), Name: "Release a Hold", Fields: []Field{tag, recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
+		{Key: "u", Op: mutate.SnapshotRelease, Need: needs("release"), Name: "Release a Hold", Fields: []actions.Field{tag, recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.Release(ctx, one, v["tag"], v["recursive"] == "true")
 		}},
 		{
-			Key: "b", Op: mutate.BookmarkCreate, Need: needs("bookmark"), Name: "Create Bookmark", Fields: []Field{{Name: "bookmark", Label: "Bookmark Name", Default: short}},
+			Key: "b", Op: mutate.BookmarkCreate, Need: needs("bookmark"), Name: "Create Bookmark", Fields: []actions.Field{{Name: "bookmark", Label: "Bookmark Name", Default: short}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.Bookmark(ctx, snap, v["bookmark"])
 			},
 		},
 		{
-			Key: "c", Op: mutate.SnapshotClone, Need: needs("clone", "create", "mount"), Name: "Clone", Fields: []Field{{Name: "dataset", Label: "New Dataset", Default: ds + "-" + short}},
+			Key: "c", Op: mutate.SnapshotClone, Need: needs("clone", "create", "mount"), Name: "Clone", Fields: []actions.Field{{Name: "dataset", Label: "New Dataset", Default: ds + "-" + short}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.Clone(ctx, snap, v["dataset"])
 			},
 		},
 		{
-			Key: "r", Op: mutate.SnapshotRename, Need: needs("rename"), Name: "Rename", Fields: []Field{{Name: "new", Label: "New Snapshot Name", Default: short}},
+			Key: "r", Op: mutate.SnapshotRename, Need: needs("rename"), Name: "Rename", Fields: []actions.Field{{Name: "new", Label: "New Snapshot Name", Default: short}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.SnapshotRename(ctx, snap, v["new"])
 			},
 		},
 		{
-			Key: "R", Op: mutate.Rollback, Need: needs("rollback", "mount"), Name: "Roll Back to This Snapshot", Fields: []Field{{Name: "destroy_newer", Label: "Destroy Newer Snapshots and Bookmarks (-r)", Default: "false", Switch: true}},
+			Key: "R", Op: mutate.Rollback, Need: needs("rollback", "mount"), Name: "Roll Back to This Snapshot", Fields: []actions.Field{{Name: "destroy_newer", Label: "Destroy Newer Snapshots and Bookmarks (-r)", Default: "false", Switch: true}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.Rollback(ctx, snap, v["destroy_newer"] == "true")
 			},
 		},
-		{Key: "d", Op: mutate.SnapshotDestroy, Need: needs("destroy", "mount"), Name: "Destroy", Fields: []Field{recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
+		{Key: "d", Op: mutate.SnapshotDestroy, Need: needs("destroy", "mount"), Name: "Destroy", Fields: []actions.Field{recursive}, Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.SnapshotDestroy(ctx, one, v["recursive"] == "true")
 		}},
 		transferOffer(b, one),
@@ -201,9 +206,9 @@ func snapshotOffers(b plan.Builder, snap string) []Offer {
 
 // receiveAbort deletes a partly received stream; offered only where
 // there is one.
-func receiveAbort(b plan.Builder, ds string) Offer {
+func receiveAbort(b plan.Builder, ds string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.ReceiveAbort(ctx, ds) }
-	return Offer{
+	return actions.Offer{
 		Key: "A", Op: mutate.ReceiveAbort, Need: needs("receive"), Name: "Abort a Partial Receive", Build: build,
 		Check: func(ctx context.Context) string { // most datasets have none
 			p, err := build(ctx, nil)
@@ -217,11 +222,11 @@ func receiveAbort(b plan.Builder, ds string) Offer {
 
 // transferOffer sends snapshots of one dataset into another dataset
 // (docs/changes.md, Sending snapshots).
-func transferOffer(b plan.Builder, snaps []string) Offer {
-	return Offer{
+func transferOffer(b plan.Builder, snaps []string) actions.Offer {
+	return actions.Offer{
 		Key: "s", Op: mutate.Transfer, Need: needs("send", "hold", "release"), Name: "Send to a Dataset",
-		Fields: []Field{
-			{Name: "target", Label: "Target Dataset (created if missing)"},
+		Fields: []actions.Field{
+			{Name: "target", Label: "Target Dataset (created if actions.Missing)"},
 			{Name: "host", Label: "Target Host (empty: the host shown; else a name under hosts:)", Optional: true},
 			{Name: "compressed", Label: "Compressed Stream (-c)", Default: "true", Switch: true},
 			{Name: "raw", Label: "Raw, Encrypted Data Stays Encrypted (-w)", Default: "false", Switch: true},
@@ -235,10 +240,10 @@ func transferOffer(b plan.Builder, snaps []string) Offer {
 	}
 }
 
-func createChild(b plan.Builder, parent string) Offer {
-	return Offer{
+func createChild(b plan.Builder, parent string) actions.Offer {
+	return actions.Offer{
 		Key: "n", Op: mutate.DatasetCreate, Need: needs("create", "mount"), Name: "Create Filesystem Below",
-		Fields: []Field{
+		Fields: []actions.Field{
 			{Name: "dataset", Label: "Name", Default: parent + "/"},
 			{Name: "mountpoint", Label: "Mountpoint (leave empty to inherit)", Optional: true},
 			{Name: "compression", Label: "Compression (leave empty to inherit)", Optional: true},
@@ -254,19 +259,19 @@ func createChild(b plan.Builder, parent string) Offer {
 
 // datasetOffers are the changes to a filesystem or volume; mounting
 // applies to filesystems only.
-func datasetOffers(b plan.Builder, ds string, fs bool) []Offer {
-	out := []Offer{
+func datasetOffers(b plan.Builder, ds string, fs bool) []actions.Offer {
+	out := []actions.Offer{
 		promote(b, ds),
 		receiveAbort(b, ds),
 		{
-			Key: "m", Op: mutate.DatasetRename, Need: needs("rename", "create", "mount"), Name: "Rename", Fields: []Field{{Name: "new", Label: "New Name", Default: ds}},
+			Key: "m", Op: mutate.DatasetRename, Need: needs("rename", "create", "mount"), Name: "Rename", Fields: []actions.Field{{Name: "new", Label: "New Name", Default: ds}},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.DatasetRename(ctx, ds, v["new"])
 			},
 		},
 		{
 			Key: "e", Op: mutate.PropertySet, Name: "Properties",
-			Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, perms map[string]bool) (ui.Modal, tea.Cmd) {
+			Open: func(confirm func(*mutate.Plan, actions.Rebuild) ui.Modal, perms map[string]bool) (ui.Modal, tea.Cmd) {
 				return NewProperties(b, ds, confirm, perms)
 			},
 		},
@@ -278,17 +283,17 @@ func datasetOffers(b plan.Builder, ds string, fs bool) []Offer {
 		}
 		out = append(
 			out,
-			Offer{Key: "o", Op: mutate.Mount, Need: needs("mount"), Name: "Mount", Disabled: mountOnly, Build: func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.Mount(ctx, ds) }},
-			Offer{
-				Key: "U", Op: mutate.Unmount, Need: needs("mount"), Name: "Unmount", Disabled: mountOnly, Fields: []Field{{Name: "force", Label: "Even with Files Open (-f)", Default: "false", Switch: true}},
+			actions.Offer{Key: "o", Op: mutate.Mount, Need: needs("mount"), Name: "Mount", Disabled: mountOnly, Build: func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.Mount(ctx, ds) }},
+			actions.Offer{
+				Key: "U", Op: mutate.Unmount, Need: needs("mount"), Name: "Unmount", Disabled: mountOnly, Fields: []actions.Field{{Name: "force", Label: "Even with Files Open (-f)", Default: "false", Switch: true}},
 				Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 					return b.Unmount(ctx, ds, v["force"] == "true")
 				},
 			},
 		)
 	}
-	return append(out, Offer{
-		Key: "D", Op: mutate.DatasetDestroy, Need: needs("destroy", "mount"), Name: "Destroy", Fields: []Field{{Name: "recursive", Label: "With Everything Below It (-r)", Default: "false", Switch: true}},
+	return append(out, actions.Offer{
+		Key: "D", Op: mutate.DatasetDestroy, Need: needs("destroy", "mount"), Name: "Destroy", Fields: []actions.Field{{Name: "recursive", Label: "With Everything Below It (-r)", Default: "false", Switch: true}},
 		Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.DatasetDestroy(ctx, ds, v["recursive"] == "true")
 		},
@@ -310,13 +315,13 @@ func propertyNeed(v map[string]string) []string {
 }
 
 // createPool opens the form for a new pool. It needs root and lsblk.
-func createPool(b plan.Builder) Offer {
-	return withPoolForm(b, Offer{Key: "N", Op: mutate.PoolCreate, Name: "Create a New Pool"}, "")
+func createPool(b plan.Builder) actions.Offer {
+	return withPoolForm(b, actions.Offer{Key: "N", Op: mutate.PoolCreate, Name: "Create a New Pool"}, "")
 }
 
 // importPool opens the list of pools zpool import finds. It needs root.
-func importPool(b plan.Builder) Offer {
-	o := Offer{Key: "I", Op: mutate.PoolImport, Name: "Import a Pool", Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
+func importPool(b plan.Builder) actions.Offer {
+	o := actions.Offer{Key: "I", Op: mutate.PoolImport, Name: "Import a Pool", Open: func(confirm func(*mutate.Plan, actions.Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 		return openImportForm(b, confirm)
 	}}
 	if b.Unprivileged {
@@ -327,8 +332,8 @@ func importPool(b plan.Builder) Offer {
 
 // withPoolForm makes o open the pool form, for a new pool or for devices to
 // add to pool, and disables it without root or lsblk.
-func withPoolForm(b plan.Builder, o Offer, pool string) Offer {
-	o.Open = func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
+func withPoolForm(b plan.Builder, o actions.Offer, pool string) actions.Offer {
+	o.Open = func(confirm func(*mutate.Plan, actions.Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 		return openPoolForm(b, pool, confirm)
 	}
 	o.Disabled = inventoryMissing(b)
@@ -351,13 +356,13 @@ func inventoryMissing(b plan.Builder) string {
 
 // poolOffers are the changes to a pool. Pool changes need root; the
 // planner says so for other users.
-func poolOffers(b plan.Builder, pool string) []Offer {
+func poolOffers(b plan.Builder, pool string) []actions.Offer {
 	// One read of the pool's activity answers every offer's check.
 	avail := sync.OnceValues(func() (map[mutate.Op]string, error) {
 		return b.PoolAvailability(context.Background(), pool)
 	})
-	offer := func(key, name string, op mutate.Op) Offer {
-		return Offer{
+	offer := func(key, name string, op mutate.Op) actions.Offer {
+		return actions.Offer{
 			Key: key, Name: name, Op: op,
 			Build: func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 				return b.PoolChange(ctx, op, pool)
@@ -371,7 +376,7 @@ func poolOffers(b plan.Builder, pool string) []Offer {
 			},
 		}
 	}
-	return []Offer{
+	return []actions.Offer{
 		offer("s", "Start a Scrub", mutate.ScrubStart),
 		offer("p", "Pause the Scrub", mutate.ScrubPause),
 		offer("r", "Resume the Scrub", mutate.ScrubResume),
@@ -380,7 +385,7 @@ func poolOffers(b plan.Builder, pool string) []Offer {
 		offer("t", "Trim", mutate.TrimStart),
 		offer("i", "Initialize Free Space", mutate.InitializeStart),
 		offer("c", "Clear Errors", mutate.PoolClear),
-		withPoolForm(b, Offer{Key: "A", Op: mutate.PoolAdd, Name: "Add Devices"}, pool),
+		withPoolForm(b, actions.Offer{Key: "A", Op: mutate.PoolAdd, Name: "Add Devices"}, pool),
 		checkpointOffer(b, "C", "Take a Checkpoint", mutate.CheckpointTake, pool),
 		checkpointOffer(b, "D", "Discard the Checkpoint", mutate.CheckpointDiscard, pool),
 		checkpointOffer(b, "L", "Look at the Checkpoint, Read-Only", mutate.CheckpointLook, pool),
@@ -393,37 +398,37 @@ func poolOffers(b plan.Builder, pool string) []Offer {
 
 // removeOffer removes the device's top-level vdev: a mirror's member
 // takes the whole mirror with it, which the plan's summary names.
-func removeOffer(b plan.Builder, pool, dev string) Offer {
+func removeOffer(b plan.Builder, pool, dev string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 		return b.VdevRemove(ctx, pool, dev)
 	}
-	return Offer{Key: "R", Name: "Remove from the Pool (with its mirror, if any)", Op: mutate.VdevRemove, Build: build, Check: blockedReasons(build)}
+	return actions.Offer{Key: "R", Name: "Remove from the Pool (with its mirror, if any)", Op: mutate.VdevRemove, Build: build, Check: blockedReasons(build)}
 }
 
-func upgradeOffer(b plan.Builder, pool string) Offer {
+func upgradeOffer(b plan.Builder, pool string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.PoolUpgrade(ctx, pool) }
-	return Offer{Key: "u", Name: "Upgrade: Enable New Features", Op: mutate.PoolUpgrade, Build: build, Check: blockedReasons(build)}
+	return actions.Offer{Key: "u", Name: "Upgrade: Enable New Features", Op: mutate.PoolUpgrade, Build: build, Check: blockedReasons(build)}
 }
 
-func exportOffer(b plan.Builder, pool string) Offer {
+func exportOffer(b plan.Builder, pool string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) { return b.PoolExport(ctx, pool) }
-	return Offer{Key: "x", Name: "Export the Pool", Op: mutate.PoolExport, Build: build, Check: blockedReasons(build)}
+	return actions.Offer{Key: "x", Name: "Export the Pool", Op: mutate.PoolExport, Build: build, Check: blockedReasons(build)}
 }
 
-func cancelRemoval(b plan.Builder, pool string) Offer {
+func cancelRemoval(b plan.Builder, pool string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 		return b.VdevRemoveCancel(ctx, pool)
 	}
-	return Offer{Key: "X", Name: "Cancel the Removal of a vdev", Op: mutate.VdevRemoveCancel, Build: build, Check: blockedReasons(build)}
+	return actions.Offer{Key: "X", Name: "Cancel the Removal of a vdev", Op: mutate.VdevRemoveCancel, Build: build, Check: blockedReasons(build)}
 }
 
 // checkpointOffer is one checkpoint change; its check is the planner's
 // own reasons, so the menu says why it cannot be done.
-func checkpointOffer(b plan.Builder, key, name string, op mutate.Op, pool string) Offer {
+func checkpointOffer(b plan.Builder, key, name string, op mutate.Op, pool string) actions.Offer {
 	build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 		return b.Checkpoint(ctx, op, pool)
 	}
-	return Offer{Key: key, Name: name, Op: op, Build: build, Check: blockedReasons(build)}
+	return actions.Offer{Key: key, Name: name, Op: op, Build: build, Check: blockedReasons(build)}
 }
 
 // blockedReasons checks an offer by planning it: the plan's blocks, or
@@ -439,19 +444,19 @@ func blockedReasons(build func(context.Context, map[string]string) (*mutate.Plan
 }
 
 // deviceOffers are the changes to one device of a pool.
-func deviceOffers(b plan.Builder, pool, dev string) []Offer {
-	offer := func(key, name string, op mutate.Op) Offer {
+func deviceOffers(b plan.Builder, pool, dev string) []actions.Offer {
+	offer := func(key, name string, op mutate.Op) actions.Offer {
 		build := func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 			return b.DeviceChange(ctx, op, pool, dev)
 		}
-		return Offer{Key: key, Name: name, Op: op, Build: build, Check: blockedReasons(build)}
+		return actions.Offer{Key: key, Name: name, Op: op, Build: build, Check: blockedReasons(build)}
 	}
-	pick := func(key, name string, op mutate.Op) Offer {
-		return Offer{Key: key, Name: name, Op: op, Disabled: inventoryMissing(b), Open: func(confirm func(*mutate.Plan, Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
+	pick := func(key, name string, op mutate.Op) actions.Offer {
+		return actions.Offer{Key: key, Name: name, Op: op, Disabled: inventoryMissing(b), Open: func(confirm func(*mutate.Plan, actions.Rebuild) ui.Modal, _ map[string]bool) (ui.Modal, tea.Cmd) {
 			return openPickForm(b, op, pool, dev, confirm)
 		}}
 	}
-	return []Offer{
+	return []actions.Offer{
 		offer("o", "Bring Online", mutate.DeviceOnline),
 		offer("f", "Take Offline", mutate.DeviceOffline),
 		offer("c", "Clear Its Errors", mutate.DeviceClear),
@@ -462,10 +467,10 @@ func deviceOffers(b plan.Builder, pool, dev string) []Offer {
 	}
 }
 
-func createVolume(b plan.Builder, parent string) Offer {
-	return Offer{
+func createVolume(b plan.Builder, parent string) actions.Offer {
+	return actions.Offer{
 		Key: "v", Op: mutate.VolumeCreate, Need: needs("create", "mount"), Name: "Create Volume Below",
-		Fields: []Field{
+		Fields: []actions.Field{
 			{Name: "dataset", Label: "Name", Default: parent + "/"},
 			{Name: "size", Label: "Size (e.g. 20G)"},
 			{Name: "sparse", Label: "Sparse: Reserve No Space (-s)", Default: "false", Switch: true},
@@ -477,10 +482,10 @@ func createVolume(b plan.Builder, parent string) Offer {
 	}
 }
 
-func resizeVolume(b plan.Builder, ds string) Offer {
-	return Offer{
+func resizeVolume(b plan.Builder, ds string) actions.Offer {
+	return actions.Offer{
 		Key: "z", Op: mutate.VolumeResize, Need: needs("volsize"), Name: "Resize",
-		Fields: []Field{{Name: "size", Label: "New Size (e.g. 40G)"}},
+		Fields: []actions.Field{{Name: "size", Label: "New Size (e.g. 40G)"}},
 		Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 			return b.VolumeResize(ctx, ds, v["size"])
 		},
@@ -488,15 +493,15 @@ func resizeVolume(b plan.Builder, ds string) Offer {
 }
 
 // passphraseFields ask for a new passphrase twice.
-var passphraseFields = []Field{
+var passphraseFields = []actions.Field{
 	{Name: "passphrase", Label: "Passphrase (at least 8 characters)", Secret: true},
 	{Name: "repeat", Label: "Retype Passphrase", Secret: true, Repeat: "passphrase"},
 }
 
-func createEncrypted(b plan.Builder, parent string) Offer {
-	return Offer{
+func createEncrypted(b plan.Builder, parent string) actions.Offer {
+	return actions.Offer{
 		Key: "E", Op: mutate.DatasetCreate, Need: needs("create", "mount", "encryption", "keyformat", "keylocation"), Name: "Create Encrypted Filesystem Below",
-		Fields: append([]Field{{Name: "dataset", Label: "Name", Default: parent + "/"}}, passphraseFields...),
+		Fields: append([]actions.Field{{Name: "dataset", Label: "Name", Default: parent + "/"}}, passphraseFields...),
 		BuildSecret: func(ctx context.Context, v map[string]string, secret []byte) (*mutate.Plan, error) {
 			return b.EncryptedCreate(ctx, v["dataset"], nil, secret)
 		},
@@ -504,7 +509,7 @@ func createEncrypted(b plan.Builder, parent string) Offer {
 }
 
 // keyOffers load, unload and change the key of an encryption root.
-func keyOffers(b plan.Builder, ds string) []Offer {
+func keyOffers(b plan.Builder, ds string) []actions.Offer {
 	avail := sync.OnceValues(func() (map[mutate.Op]string, error) { return b.KeyAvailability(context.Background(), ds) })
 	check := func(op mutate.Op) func(context.Context) string {
 		return func(context.Context) string {
@@ -515,10 +520,10 @@ func keyOffers(b plan.Builder, ds string) []Offer {
 			return reasons[op]
 		}
 	}
-	return []Offer{
+	return []actions.Offer{
 		{
 			Key: "l", Op: mutate.KeyLoad, Need: needs("load-key", "mount"), Name: "Load Key", Check: check(mutate.KeyLoad),
-			Fields: []Field{{Name: "passphrase", Label: "Passphrase", Secret: true}},
+			Fields: []actions.Field{{Name: "passphrase", Label: "Passphrase", Secret: true}},
 			BuildSecret: func(ctx context.Context, _ map[string]string, secret []byte) (*mutate.Plan, error) {
 				return b.KeyLoad(ctx, ds, secret)
 			},
@@ -538,12 +543,12 @@ func keyOffers(b plan.Builder, ds string) []Offer {
 }
 
 // arcOffers set the ARC's limits now, or for the next boot.
-func arcOffers(b plan.Builder) []Offer {
-	fields := []Field{
+func arcOffers(b plan.Builder) []actions.Offer {
+	fields := []actions.Field{
 		{Name: "max", Label: "Maximum (e.g. 4G; leave empty to keep it)", Optional: true},
 		{Name: "min", Label: "Minimum (leave empty to keep it)", Optional: true},
 	}
-	return []Offer{
+	return []actions.Offer{
 		{
 			Key: "s", Op: mutate.ARCSet, Name: "Set ARC Limits Now", Fields: fields,
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
@@ -551,7 +556,7 @@ func arcOffers(b plan.Builder) []Offer {
 			},
 		},
 		{
-			Key: "b", Op: mutate.ARCPersist, Name: "Keep ARC Limits After Reboot", Fields: append([]Field{}, fields...),
+			Key: "b", Op: mutate.ARCPersist, Name: "Keep ARC Limits After Reboot", Fields: append([]actions.Field{}, fields...),
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.ARCPersist(ctx, v["max"], v["min"])
 			},
@@ -561,28 +566,28 @@ func arcOffers(b plan.Builder) []Offer {
 
 // batchOffers are the changes that apply to several marked items at
 // once; the others need one item and are not offered.
-func batchOffers(b plan.Builder, t ui.Target, now func() time.Time) (string, []Offer) {
+func batchOffers(b plan.Builder, t ui.Target, now func() time.Time) (string, []actions.Offer) {
 	names := t.Names
 	if t.Kind != "snapshot" {
-		return fmt.Sprintf("%d datasets", len(names)), []Offer{snapshotCreate(b, names, now)}
+		return fmt.Sprintf("%d datasets", len(names)), []actions.Offer{snapshotCreate(b, names, now)}
 	}
-	recursive := Field{Name: "recursive", Label: "Also the Snapshots of the Same Name Below (-r)", Default: "false", Switch: true}
-	tag := Field{Name: "tag", Label: "Hold Tag", Default: "keep"}
-	return fmt.Sprintf("%d snapshots", len(names)), []Offer{
+	recursive := actions.Field{Name: "recursive", Label: "Also the Snapshots of the Same Name Below (-r)", Default: "false", Switch: true}
+	tag := actions.Field{Name: "tag", Label: "Hold Tag", Default: "keep"}
+	return fmt.Sprintf("%d snapshots", len(names)), []actions.Offer{
 		{
-			Key: "h", Op: mutate.SnapshotHold, Need: needs("hold"), Name: "Hold All", Fields: []Field{tag, recursive},
+			Key: "h", Op: mutate.SnapshotHold, Need: needs("hold"), Name: "Hold All", Fields: []actions.Field{tag, recursive},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.Hold(ctx, names, v["tag"], v["recursive"] == "true")
 			},
 		},
 		{
-			Key: "u", Op: mutate.SnapshotRelease, Need: needs("release"), Name: "Release a Hold on All", Fields: []Field{tag, recursive},
+			Key: "u", Op: mutate.SnapshotRelease, Need: needs("release"), Name: "Release a Hold on All", Fields: []actions.Field{tag, recursive},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.Release(ctx, names, v["tag"], v["recursive"] == "true")
 			},
 		},
 		{
-			Key: "d", Op: mutate.SnapshotDestroy, Need: needs("destroy", "mount"), Name: "Destroy All", Fields: []Field{recursive},
+			Key: "d", Op: mutate.SnapshotDestroy, Need: needs("destroy", "mount"), Name: "Destroy All", Fields: []actions.Field{recursive},
 			Build: func(ctx context.Context, v map[string]string) (*mutate.Plan, error) {
 				return b.SnapshotDestroy(ctx, names, v["recursive"] == "true")
 			},
@@ -594,8 +599,8 @@ func batchOffers(b plan.Builder, t ui.Target, now func() time.Time) (string, []O
 // tuneOffers are the changes the Tune tab's findings point to, one per
 // kind: recordsize (r) and compression (c) on a dataset, a module
 // parameter (p), the ARC limits (s, the ARC's own form).
-func tuneOffers(b plan.Builder, encoded []string) []Offer {
-	var out []Offer
+func tuneOffers(b plan.Builder, encoded []string) []actions.Offer {
+	var out []actions.Offer
 	for _, e := range encoded {
 		c, ok := tune.DecodeChange(e)
 		if !ok {
@@ -608,7 +613,7 @@ func tuneOffers(b plan.Builder, encoded []string) []Offer {
 			if key == "" {
 				continue
 			}
-			out = append(out, Offer{
+			out = append(out, actions.Offer{
 				Key: key, Op: mutate.PropertySet, Need: needs(prop), Name: "Set " + prop + "=" + value + " on " + ds,
 				Build: func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 					return b.PropertySet(ctx, ds, prop, value)
@@ -616,7 +621,7 @@ func tuneOffers(b plan.Builder, encoded []string) []Offer {
 			})
 		case "param":
 			name, value := c.Name, c.Value
-			out = append(out, Offer{
+			out = append(out, actions.Offer{
 				Key: "p", Op: mutate.ParamSet, Name: "Set " + name + " to " + value + " Until Reboot",
 				Build: func(ctx context.Context, _ map[string]string) (*mutate.Plan, error) {
 					return b.ParamSet(ctx, name, value)
@@ -630,4 +635,9 @@ func tuneOffers(b plan.Builder, encoded []string) []Offer {
 		}
 	}
 	return out
+}
+
+// needs returns a Need for a fixed list of permissions.
+func needs(perms ...string) func(map[string]string) []string {
+	return func(map[string]string) []string { return perms }
 }
