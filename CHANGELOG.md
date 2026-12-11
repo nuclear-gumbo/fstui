@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-11
+
+Clearer messages for a machine with nothing to show, and one form for every empty view.
+
 ### Changed
 
 - On a machine with nothing to show, fstui opens on the host list. It used to show a warning.
@@ -437,7 +441,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.3...HEAD
+[0.11.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.10.0...v0.11.0
