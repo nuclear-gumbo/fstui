@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Security
+
+- Built with Go 1.27.5, which fixes GO-2026-7038 (memory use when decoding JSON, which fstui reads from zfs and zpool, on other hosts too), GO-2026-7049, GO-2026-7051 and GO-2026-7052 (in the HTTP client the notifications use).
+
 ## [0.11.0] - 2026-12-08
 
 fstui now shows Btrfs as well as ZFS. It lists filesystems, subvolumes, snapshots, devices and space, and says what is wrong. In write mode it can scrub and balance. `fstui check` sends alerts for Btrfs too.

@@ -18,8 +18,17 @@
       # In this nixpkgs buildGoLatestModule is still Go 1.26, so gopls,
       # govulncheck and gofumpt are rebuilt with 1.27. golangci-lint already
       # uses buildGo127Module.
-      go = pkgs.go_1_27;
-      buildGoModule = pkgs.buildGo127Module;
+      # Go 1.27.5 fixes GO-2026-7038, -7049, -7051 and -7052; nixpkgs has
+      # 1.27.4, so the source is taken from go.dev (checksum from its
+      # release list) until it catches up.
+      go = pkgs.go_1_27.overrideAttrs (_: rec {
+        version = "1.27.5";
+        src = pkgs.fetchurl {
+          url = "https://go.dev/dl/go${version}.src.tar.gz";
+          hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+        };
+      });
+      buildGoModule = pkgs.buildGo127Module.override { inherit go; };
 
       version = self.shortRev or self.dirtyShortRev or "unknown";
     in
