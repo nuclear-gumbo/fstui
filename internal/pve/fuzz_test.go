@@ -28,15 +28,3 @@ func FuzzParseMembers(f *testing.F) {
 		}
 	})
 }
-
-func FuzzParseStorage(f *testing.F) {
-	seed(f, "storage.cfg")
-	f.Fuzz(func(t *testing.T, b []byte) {
-		ss, err := ParseStorage(b)
-		for _, s := range ss {
-			if err == nil && s.Pool.String() == "" {
-				t.Errorf("a storage without a pool: %+v", s)
-			}
-		}
-	})
-}

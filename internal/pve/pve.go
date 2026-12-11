@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package pve reads how a Proxmox VE cluster describes itself: which
-// nodes it has (/etc/pve/.members) and which ZFS storage each node holds
-// (/etc/pve/storage.cfg). The formats are those pmxcfs writes and
-// pve-common's SectionConfig reads; both files come from the cluster and
-// are untrusted.
+// Package pve reads which nodes a Proxmox VE cluster has, from
+// /etc/pve/.members as pmxcfs writes it. The file comes from the cluster
+// and is untrusted.
 package pve
 
 import (
-	"bufio"
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,15 +13,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
 
-// MembersPath and StoragePath are where a node keeps the files.
-const (
-	MembersPath = "/etc/pve/.members"
-	StoragePath = "/etc/pve/storage.cfg"
-)
+// MembersPath is where a node keeps the list of members.
+const MembersPath = "/etc/pve/.members"
 
 // Node is one member of a cluster.
 type Node struct {
@@ -97,109 +88,4 @@ func ParseMembers(b []byte) (Members, error) {
 	}
 	slices.SortFunc(m.Nodes, func(a, b Node) int { return strings.Compare(a.Name, b.Name) })
 	return m, nil
-}
-
-// Storage is a ZFS storage of the cluster.
-type Storage struct {
-	ID string
-	// Type is "zfspool", a pool on the nodes, or "zfs", ZFS over iSCSI:
-	// a pool on a storage box (Portal), not on any node.
-	Type    string
-	Pool    name.Pool    // the pool the storage is in
-	Dataset name.Dataset // the dataset it uses: the pool, or one in it
-	Nodes   []string     // the nodes it is on; nil for every node
-	Portal  string       // ZFS over iSCSI only
-	Disable bool
-}
-
-// ParseStorage reads storage.cfg in pve-common's SectionConfig format
-// (PVE::SectionConfig::parse_config) and returns its ZFS storages; other
-// types are skipped. A ZFS section fstui cannot read is an error.
-func ParseStorage(b []byte) ([]Storage, error) {
-	var r sections
-	sc := bufio.NewScanner(bytes.NewReader(b))
-	for sc.Scan() {
-		if err := r.line(sc.Text()); err != nil {
-			return nil, err
-		}
-	}
-	if err := sc.Err(); err != nil {
-		return nil, fmt.Errorf("storage.cfg: %w", err)
-	}
-	if err := r.finish(); err != nil {
-		return nil, err
-	}
-	return r.out, nil
-}
-
-// sections reads storage.cfg a line at a time; props is the open ZFS
-// section's properties, nil outside one.
-type sections struct {
-	out     []Storage
-	props   map[string]string
-	id, typ string
-}
-
-func (r *sections) line(line string) error {
-	switch {
-	case strings.HasPrefix(strings.TrimLeft(line, " \t"), "#"):
-		return nil
-	case strings.TrimSpace(line) == "": // a blank line ends a section
-		return r.finish()
-	case line[0] != ' ' && line[0] != '\t':
-		if err := r.finish(); err != nil {
-			return err
-		}
-		m := sectionHeader.FindStringSubmatch(line)
-		if m == nil {
-			return fmt.Errorf("storage.cfg: not a section header: %q", line)
-		}
-		r.typ, r.id = strings.ToLower(m[1]), m[2]
-		if r.typ == "zfspool" || r.typ == "zfs" {
-			r.props = map[string]string{}
-		}
-	case r.props != nil:
-		k, v, _ := strings.Cut(strings.TrimSpace(line), " ")
-		r.props[k] = strings.TrimSpace(v)
-	}
-	return nil
-}
-
-// finish ends the open ZFS section, if any.
-func (r *sections) finish() error {
-	if r.props == nil {
-		return nil
-	}
-	s, err := storageOf(r.id, r.typ, r.props)
-	r.props = nil
-	if err != nil {
-		return err
-	}
-	r.out = append(r.out, s)
-	return nil
-}
-
-// sectionHeader is parse_section_header's "type: id".
-var sectionHeader = regexp.MustCompile(`^(\S+):\s*(\S+)\s*$`)
-
-func storageOf(id, typ string, props map[string]string) (Storage, error) {
-	ds, err := name.ParseDataset(props["pool"])
-	if err != nil {
-		return Storage{}, fmt.Errorf("storage.cfg, %s: pool: %w", id, err)
-	}
-	s := Storage{ID: id, Type: typ, Pool: ds.Pool(), Dataset: ds, Portal: props["portal"], Disable: props["disable"] == "1"}
-	if n := props["nodes"]; n != "" {
-		for _, node := range strings.Split(n, ",") {
-			if node = strings.TrimSpace(node); !nodeName.MatchString(node) {
-				return Storage{}, fmt.Errorf("storage.cfg, %s: node name %q", id, node)
-			}
-			s.Nodes = append(s.Nodes, strings.TrimSpace(node))
-		}
-	}
-	return s, nil
-}
-
-// On reports whether the storage is on node.
-func (s Storage) On(node string) bool {
-	return s.Type == "zfspool" && (s.Nodes == nil || slices.Contains(s.Nodes, node))
 }
