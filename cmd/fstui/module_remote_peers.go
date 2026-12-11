@@ -15,6 +15,17 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
 
+// checkHost probes the host and checks its ZFS tools: what must
+// hold before anything else is read there.
+func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, error) {
+	p, err := rem.Probe(ctx)
+	if err != nil {
+		return p, err
+	}
+	_, err = hostZFS(ctx, rem, p)
+	return p, err
+}
+
 // peerHosts reaches the hosts listed under hosts: as the receiving side
 // of a transfer, each connected and checked (the probe) once and kept
 // for the session. self is the host shown, which is not another host.

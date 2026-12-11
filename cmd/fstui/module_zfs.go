@@ -108,3 +108,71 @@ func checkSending(dir string) (func(context.Context, notify.Channel, notify.Mess
 // zfsWrite gives the write module the ZFS changes: none, unless
 // module_zfs_write.go, built with the write module, sets it.
 var zfsWrite = func(*zfs.Reader, *execute.Tools, config.Config) writeHooks { return writeHooks{} }
+
+// remoteWrite gives the write module the ZFS changes on another host:
+// none, unless module_remote_write.go, built with the write module, sets it.
+var remoteWrite = func(*zfs.Reader, *execute.Remote, execute.Probe, string, config.Config) writeHooks {
+	return writeHooks{}
+}
+
+// remoteZFS are the ZFS views of a host shown over ssh, with the changes
+// the write module offers there.
+func remoteZFS(ctx context.Context, rem *execute.Remote, p execute.Probe, host string, cfg config.Config) (opened, error) {
+	v, err := hostZFS(ctx, rem, p)
+	if err != nil {
+		return opened{}, err
+	}
+	reader := remoteReader(rem, cfg)
+	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(host)})
+	o.write = remoteWrite(reader, rem, p, host, cfg)
+	o.hasZFS = len(o.poolNames()) > 0
+	return o, nil
+}
+
+// remoteReader reads the pools of a host over ssh, and its kstats and
+// module parameters too.
+func remoteReader(rem *execute.Remote, cfg config.Config) *zfs.Reader {
+	reader := newReader(rem, cfg)
+	reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
+	return reader
+}
+
+// hostZFS checks that the host has the ZFS tools, and reads their
+// version.
+func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Version, error) {
+	if err := p.Require(execute.RemoteEnv, execute.ZFS, execute.Zpool); err != nil {
+		return zfs.Version{}, err
+	}
+	return zfs.DetectVersionOn(ctx, rem)
+}
+
+// localZFSSummary is the host list's line for this machine's pools.
+func localZFSSummary(ctx context.Context) string {
+	tools, err := execute.Resolve(execute.ZFS, execute.Zpool)
+	if err != nil {
+		return "not read: " + err.Error()
+	}
+	return poolSummary(ctx, zfs.NewReader(execute.NewRunner(tools)))
+}
+
+// hostZFSSummary is the host list's line for the pools of a host over
+// ssh, after its probe p.
+func hostZFSSummary(ctx context.Context, rem *execute.Remote, p execute.Probe) string {
+	if _, err := hostZFS(ctx, rem, p); err != nil {
+		return err.Error()
+	}
+	return poolSummary(ctx, zfs.NewReader(rem))
+}
+
+// remoteZFSCheck is fstui check on the pools of a host over ssh, after
+// its probe p, with whether ZED sends its kernel events there.
+func remoteZFSCheck(ctx context.Context, rem *execute.Remote, p execute.Probe, cfg config.Config) (check.Source, check.ZED, error) {
+	v, err := hostZFS(ctx, rem, p)
+	if err != nil {
+		return nil, check.ZED{}, err
+	}
+	_, zedErr := rem.Read(ctx, execute.Argv{Tool: execute.Systemctl, Options: []string{"is-active", "--quiet", "zfs-zed.service"}})
+	rc, _ := rem.ReadFile(check.ZEDConfig) // none: ZED sends nothing
+	src := health.Source{Reader: remoteReader(rem, cfg), Options: health.Options{Thresholds: cfg.Thresholds, Version: v}}
+	return src, check.ZEDFrom(zedErr == nil, rc), nil
+}

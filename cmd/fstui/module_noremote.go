@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//go:build fstui_noremote || (fstui_nozfs && !fstui_demo)
+//go:build fstui_noremote
 
 package main
 
@@ -32,6 +32,9 @@ type remoteHost struct {
 func openHost(config.Config, ui.HostEntry) (remoteHost, error) {
 	return remoteHost{}, errors.New("this build of fstui leaves out remote hosts")
 }
+
+// otherHosts: this build cannot show other hosts instead.
+const otherHosts = ""
 
 // hostsNotice says that hosts: is read by nothing in this build.
 func hostsNotice(cfg config.Config) string {

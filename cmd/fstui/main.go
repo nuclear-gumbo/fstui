@@ -356,12 +356,16 @@ func openBackends(cfg config.Config, choice ui.HostEntry) (opened, string, strin
 	host, _ := os.Hostname() // empty is shown as empty; nothing depends on it
 	o, err := zfsScreens(cfg)
 	btr, hasBtrfs, addBtrfsWrite := btrfsScreens(cfg)
-	switch {
-	case err != nil && btr == nil:
-		return o, host, privilege(), err
-	case err != nil: // Btrfs is shown without ZFS
+	why := ""
+	if err != nil {
 		first, _, _ := strings.Cut(err.Error(), "\n")
-		o = opened{notices: []string{"ZFS is not shown: " + first}}
+		o, why = opened{}, " ZFS: "+first+"."
+	}
+	switch {
+	case len(o.screens) == 0 && btr == nil: // other hosts and settings are still shown
+		o.notices = []string{"Nothing to show on this machine." + otherHosts + why}
+	case err != nil: // Btrfs is shown without ZFS
+		o.notices = []string{"ZFS is not shown:" + strings.TrimSuffix(why, ".")}
 	case o.poolNames != nil:
 		o.hasZFS = len(o.poolNames()) > 0
 	}

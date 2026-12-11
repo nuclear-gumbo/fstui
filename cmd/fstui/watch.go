@@ -46,7 +46,7 @@ func runWatch(args []string, stdout, stderr io.Writer) int {
 	if help, _ := fs.GetBool("help"); help {
 		return report(stdout, 0, "%s\nOptions:\n%s", watchUsage, optionList(fs))
 	}
-	r, notices, err := checkRun() // this machine's state directory holds the lock
+	r, _, notices, err := checkRun() // this machine's state directory holds the lock; checkRuns says what is checked
 	if err != nil {
 		return report(stderr, exitFailed, "fstui watch: %v\n", err)
 	}

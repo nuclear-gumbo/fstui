@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//go:build !fstui_noremote && !fstui_nozfs && !fstui_demo
+//go:build !fstui_noremote && !fstui_demo
 
 package main
 

@@ -76,19 +76,27 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 // notifications.hosts, this machine first. Their connections to other
 // hosts close by themselves once unused (remote.persist).
 func checkRuns() (runs []check.Run, notices []string, err error) {
-	local, notices, err := checkRun()
+	local, unchecked, notices, err := checkRun()
 	if err != nil {
 		return nil, notices, err
 	}
 	onHere, hosts, problems := local.Config.CheckedHosts()
 	notices = append(notices, problems...)
-	if onHere {
+	switch {
+	case onHere && unchecked == nil:
 		runs = append(runs, local)
+	case onHere && len(hosts) == 0:
+		return nil, notices, fmt.Errorf("%w; to check other hosts, list them in notifications.hosts", unchecked)
+	case onHere:
+		notices = append(notices, "this machine is not checked: "+unchecked.Error())
 	}
 	remote, more := remoteRuns(local, hosts)
 	notices = append(notices, more...)
 	runs = append(runs, remote...)
-	if len(runs) == 0 {
+	switch {
+	case len(runs) == 0 && len(hosts) > 0:
+		return nil, notices, errors.New("no host is left to check")
+	case len(runs) == 0:
 		return nil, notices, errors.New("notifications.hosts names no host to check")
 	}
 	for i := 1; i < len(runs); i++ {
@@ -98,9 +106,10 @@ func checkRuns() (runs []check.Run, notices []string, err error) {
 }
 
 // checkRun builds this machine's run from the configuration, the
-// secrets and the ZFS backend.
-func checkRun() (check.Run, []string, error) {
-	var notices []string
+// secrets and the backends. unchecked is why this machine has nothing to
+// check (its Source is then nil); its configuration and state directory
+// still serve the other hosts' runs.
+func checkRun() (r check.Run, unchecked error, notices []string, err error) {
 	user, err := config.UserFile()
 	if err != nil {
 		user = ""
@@ -115,18 +124,19 @@ func checkRun() (check.Run, []string, error) {
 	case btr != nil && err != nil: // Btrfs is checked without ZFS
 		first, _, _ := strings.Cut(err.Error(), "\n")
 		notices = append(notices, "ZFS is not checked: "+first)
-		src, err = btr, nil
+		src = btr
+	case err != nil:
+		src, unchecked = nil, err
 	case btr != nil && src != nil:
 		src = check.Combined{src, btr}
 	case btr != nil:
 		src = btr
-	}
-	if err != nil {
-		return check.Run{}, notices, err
+	case src == nil:
+		unchecked = errors.New("neither ZFS nor Btrfs is here to check")
 	}
 	dir, err := statedir.Dir()
 	if err != nil {
-		return check.Run{}, notices, err
+		return check.Run{}, nil, notices, err
 	}
 	dir = filepath.Join(dir, "check") // private, like saved plans: for a user the state directory also holds the audit log
 	send, dir := checkSending(dir)
@@ -137,7 +147,7 @@ func checkRun() (check.Run, []string, error) {
 		Source: src, Config: cfg, Secrets: secrets, StateDir: dir,
 		Host: host, Boot: strings.TrimSpace(string(boot)), ZED: check.DetectZED(procDir, check.ZEDConfig),
 		Now: time.Now, Send: send,
-	}, notices, nil
+	}, unchecked, notices, nil
 }
 
 // printResult prints one line per problem, then what each channel did,

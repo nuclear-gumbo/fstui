@@ -123,6 +123,8 @@ go build -tags fstui_nozfs -o fstui ./cmd/fstui
 
 The first binary has no Btrfs views, checks or changes; the second no ZFS ones. Neither contains the other backend's code. A binary with both shows whichever the machine has; with both there, `Z` and `B` switch between them.
 
+These tags choose which filesystems fstui understands, here and on other hosts alike: to look after ZFS hosts from a laptop without ZFS, keep ZFS in the build. On a machine with neither filesystem, fstui still starts, says there is nothing to show here, and offers the host list (`H`) and the Config view; `fstui check` checks the hosts in `notifications.hosts` and leaves this machine out.
+
 Tags combine: `-tags "fstui_nowrite fstui_noremote"`. The Gentoo ebuild maps the USE flags `zfs`, `btrfs`, `write` and `remote` to these tags.
 
 ## Demo container

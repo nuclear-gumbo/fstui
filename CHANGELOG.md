@@ -4,6 +4,12 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- fstui starts on a machine with neither ZFS nor Btrfs, to look after other hosts: it says there is nothing to show here and offers the host list and the Config view. It used to stop with an error.
+- `fstui check` and `fstui watch` check the other hosts in `notifications.hosts` when this machine has nothing to check. They used to stop.
+- Builds without ZFS keep other hosts. Before, leaving out ZFS also left out the remote module, so a Btrfs host could not be reached.
+
 ### Removed
 
 - `--superuser` and `superuser:` in `config.yaml`, the old names of `--expert` and `expert:`, which 0.9.5 announced would stop working in 0.10.0. A `superuser:` line left in a file is now reported as unknown and changes nothing.

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//go:build !fstui_noremote && !fstui_nozfs && !fstui_demo
+//go:build !fstui_noremote && !fstui_demo
 
 package main
 
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,8 +28,6 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/statedir"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
-	"github.com/nuclear-gumbo/fstui/internal/zfs"
-	"github.com/nuclear-gumbo/fstui/internal/zfs/health"
 )
 
 func registerRemote(r *registry.Registry) {
@@ -49,8 +48,8 @@ type remoteHost struct {
 }
 
 // openHost connects to the chosen host, checks it (the probe) and
-// returns its ZFS views. Changes on remote hosts come later: nothing
-// is offered for writing, and the Schedules tab keeps to this machine.
+// returns its ZFS and Btrfs views, with the changes offered there. The
+// Schedules tab keeps to this machine.
 func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	h, err := targetOf(cfg, choice)
 	if err != nil {
@@ -66,44 +65,19 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	if err != nil {
 		return remoteHost{}, fmt.Errorf("host %s (%s): %w", h.name, h.Destination, err)
 	}
-	v, zfsErr := hostZFS(ctx, rem, p)
+	o, zfsErr := remoteZFS(ctx, rem, p, h.name, cfg)
 	btr, hasBtrfs := remoteBtrfs(ctx, rem, p, cfg)
-	if zfsErr != nil && btr == nil {
+	switch {
+	case zfsErr != nil && btr == nil:
 		return remoteHost{}, fmt.Errorf("host %s (%s): %w", h.name, h.Destination, zfsErr)
-	}
-	var o opened
-	if zfsErr == nil {
-		reader := newReader(rem, cfg)
-		reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
-		o = zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(h.name)})
-		o.write = remoteWrite(reader, rem, p, h.name, cfg)
-		o.hasZFS = len(o.poolNames()) > 0
-	} else {
+	case zfsErr != nil:
 		first, _, _ := strings.Cut(zfsErr.Error(), "\n")
-		o.notices = []string{"ZFS is not shown on " + h.name + ": " + first}
+		o = opened{notices: []string{"ZFS is not shown on " + h.name + ": " + first}}
+	case len(o.screens) == 0 && btr == nil:
+		return remoteHost{}, fmt.Errorf("host %s (%s): this build of fstui shows neither of its filesystems", h.name, h.Destination)
 	}
 	o.btrfs, o.hasBtrfs = btr, hasBtrfs
 	return remoteHost{opened: o, name: h.name, privilege: remotePrivilege(p.UID)}, nil
-}
-
-// hostZFS checks that the host has the ZFS tools, and reads their
-// version.
-func hostZFS(ctx context.Context, rem *execute.Remote, p execute.Probe) (zfs.Version, error) {
-	if err := p.Require(execute.RemoteEnv, execute.ZFS, execute.Zpool); err != nil {
-		return zfs.Version{}, err
-	}
-	return zfs.DetectVersionOn(ctx, rem)
-}
-
-// checkHost probes the host and checks its ZFS tools: what must
-// hold before anything else is read there.
-func checkHost(ctx context.Context, rem *execute.Remote) (execute.Probe, error) {
-	p, err := rem.Probe(ctx)
-	if err != nil {
-		return p, err
-	}
-	_, err = hostZFS(ctx, rem, p)
-	return p, err
 }
 
 // target is a host to connect to, with the name fstui shows for it.
@@ -226,11 +200,7 @@ func nodes(m pve.Members, cfg config.Config, user, current, listedBy string, byI
 // other nodes of its Proxmox VE cluster.
 func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current string) (string, []ui.HostEntry) {
 	if e.Name == config.LocalHost {
-		tools, err := execute.Resolve(execute.ZFS, execute.Zpool)
-		if err != nil {
-			return "not read: " + err.Error(), nil
-		}
-		return poolSummary(ctx, zfs.NewReader(execute.NewRunner(tools))), nil
+		return localZFSSummary(ctx), nil
 	}
 	t, err := targetOf(cfg, e)
 	if err != nil {
@@ -240,10 +210,11 @@ func hostStatus(ctx context.Context, cfg config.Config, e ui.HostEntry, current 
 	if err != nil {
 		return err.Error(), nil
 	}
-	if _, err := checkHost(ctx, rem); err != nil {
+	p, err := rem.Probe(ctx)
+	if err != nil {
 		return err.Error(), nil
 	}
-	summary := poolSummary(ctx, zfs.NewReader(rem))
+	summary := hostZFSSummary(ctx, rem, p)
 	b, err := rem.ReadFile(pve.MembersPath)
 	if err != nil {
 		return summary, nil
@@ -294,6 +265,9 @@ func unknownHost(cfg config.Config, name string) error {
 	return fmt.Errorf("no host %q in config.yaml; the hosts are %s", termtext.New(name).Display(), strings.Join(names, ", "))
 }
 
+// otherHosts ends the notice of a machine with nothing to show.
+const otherHosts = " H shows your other hosts; Config, Hosts adds them."
+
 // hostsNotice is nothing: this build reads hosts.
 func hostsNotice(config.Config) string { return "" }
 
@@ -338,24 +312,21 @@ func hostSource(cfg config.Config, rem *execute.Remote) (check.Source, string, c
 	if err != nil {
 		return failedSource{err}, "", check.ZED{}
 	}
-	v, zfsErr := hostZFS(ctx, rem, p)
+	src, zed, zfsErr := remoteZFSCheck(ctx, rem, p, cfg)
 	btr := remoteBtrfsCheck(rem, p)
 	boot, _ := rem.ReadFile(bootIDPath) // none: kernel events start over, as on a first run
+	bootID := strings.TrimSpace(string(boot))
 	switch {
 	case zfsErr != nil && btr == nil:
 		return failedSource{zfsErr}, "", check.ZED{}
-	case zfsErr != nil: // a host with Btrfs alone
-		return btr, strings.TrimSpace(string(boot)), check.ZED{}
+	case zfsErr != nil || src == nil && btr != nil: // Btrfs alone
+		return btr, bootID, check.ZED{}
+	case src == nil:
+		return failedSource{errors.New("this build of fstui checks neither of its filesystems")}, "", check.ZED{}
+	case btr != nil:
+		return check.Combined{src, btr}, bootID, zed
 	}
-	reader := newReader(rem, cfg)
-	reader.ReadFile, reader.ReadDir = rem.ReadFile, rem.ReadDir
-	_, zedErr := rem.Read(ctx, execute.Argv{Tool: execute.Systemctl, Options: []string{"is-active", "--quiet", "zfs-zed.service"}})
-	rc, _ := rem.ReadFile(check.ZEDConfig) // none: ZED sends nothing
-	var src check.Source = health.Source{Reader: reader, Options: health.Options{Thresholds: cfg.Thresholds, Version: v}}
-	if btr != nil {
-		src = check.Combined{src, btr}
-	}
-	return src, strings.TrimSpace(string(boot)), check.ZEDFrom(zedErr == nil, rc)
+	return src, bootID, zed
 }
 
 // failedSource is a host that could not be read: every check reports
@@ -371,10 +342,4 @@ func (f failedSource) Events(context.Context) ([]events.Event, int, error) { ret
 // configView adds the Hosts tab.
 func configView(c *ui.Config, user string, cfg config.Config) *ui.Config {
 	return c.WithHosts(ui.NewHosts(user, cfg, hostLister(config.LocalHost)))
-}
-
-// remoteWrite gives the write module the ZFS changes on another host:
-// none, unless module_remote_write.go, built with the write module, sets it.
-var remoteWrite = func(*zfs.Reader, *execute.Remote, execute.Probe, string, config.Config) writeHooks {
-	return writeHooks{}
 }

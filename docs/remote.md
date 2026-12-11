@@ -68,6 +68,10 @@ notifications:
 
 Each host's messages name it ("pve1: tank is DEGRADED"), and what was sent is kept per host. A host that cannot be reached is sent once as a problem of its own, and again when it is back. The heartbeat URL is requested once per check, not per host. See [notifications.md](notifications.md).
 
+## From a machine without storage
+
+fstui needs neither ZFS nor Btrfs on the machine it runs on. With neither there, it opens on the Config view, says there is nothing to show here, and `H` lists your hosts; add them in the Config view's Hosts tab. `fstui check` and `fstui watch` check the hosts in `notifications.hosts`; if `local` is listed, this machine is left out with a notice. The build still needs each filesystem the hosts use ([install.md](install.md#without-zfs-or-without-btrfs)).
+
 ## Without other hosts
 
 A build with the tag `fstui_noremote` (Gentoo USE flag `remote` off) leaves all of this out and never runs `ssh`: [install.md](install.md#without-other-hosts).
