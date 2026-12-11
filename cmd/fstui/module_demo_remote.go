@@ -53,7 +53,7 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	cmds.UseARC(arc)
 	reader := demoReader(cmds)
 	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, remote: true, arc: arc.Read, hosts: hostLister(choice.Name)})
-	o.write = demoHostWrite(cmds, reader, choice.Name, nodeDestination(choice))
+	o.write = demoWrite(cmds, reader, nil, choice.Name, nodeDestination(choice))
 	return remoteHost{opened: o, name: choice.Name, privilege: remotePrivilege(0)}, nil
 }
 

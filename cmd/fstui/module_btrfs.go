@@ -119,3 +119,9 @@ func btrfsStatus(cfg config.Config) (btrfs.StatusReader, *execute.Tools, bool) {
 	run.ReadTimeout = cfg.Limits.ReadTimeout
 	return btrfs.StatusReader{Run: run, Root: os.Geteuid() == 0, Loc: time.Local}, tools, true
 }
+
+// withBtrfsWrite adds the Btrfs changes to the write module's: none,
+// unless module_btrfs_write.go, built with the write module, sets it.
+var withBtrfsWrite = func(h writeHooks, _ *btrfs.Reader, _ btrfs.StatusReader, _ *execute.Tools, _ *config.Config) writeHooks {
+	return h
+}

@@ -13,10 +13,12 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 )
 
-// withBtrfsWrite adds the Btrfs changes (scrubs, balances) to the write
+func init() { withBtrfsWrite = btrfsChanges }
+
+// btrfsChanges adds the Btrfs changes (scrubs, balances) to the write
 // module's, or makes them its only ones without ZFS. settings are the
 // ones the Btrfs views share, for the scrub and balance settings.
-func withBtrfsWrite(h writeHooks, r *btrfs.Reader, st btrfs.StatusReader, tools *execute.Tools, settings *config.Config) writeHooks {
+func btrfsChanges(h writeHooks, r *btrfs.Reader, st btrfs.StatusReader, tools *execute.Tools, settings *config.Config) writeHooks {
 	b := plan.Builder{Read: r.Filesystems, Status: st, CheckMount: btrfs.CheckMount, Unprivileged: os.Geteuid() != 0}
 	return addBtrfsChanges(h, b, tools, settings)
 }

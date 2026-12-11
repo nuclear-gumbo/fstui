@@ -24,9 +24,11 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
-// zfsWrite gives the write module the ZFS changes. As root every change
+func init() { zfsWrite = zfsChanges }
+
+// zfsChanges gives the write module the ZFS changes. As root every change
 // is offered; otherwise the menu checks the delegated permissions.
-func zfsWrite(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHooks {
+func zfsChanges(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHooks {
 	peers := newPeerHosts(cfg, "")
 	b := plan.Builder{R: r, Unprivileged: os.Geteuid() != 0, Hosts: peers.reader}
 	if _, ok := tools.Path(execute.Lsblk); ok {

@@ -16,10 +16,22 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
-// demoWrite gives the demo the same changes as a real build, planned
+func init() { demoWrite = demoChanges }
+
+// demoChanges gives the demo the same changes as a real build, planned
 // against its recordings and carried out on them in memory: nothing is
 // run, and nothing outside the demo's own temporary files is written.
-func demoWrite(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules) writeHooks {
+// With a node's name and destination, they are that node's, as a real
+// host over ssh has them: its disks are not listed, its schedules not
+// changed.
+func demoChanges(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules, node, dest string) writeHooks {
+	if node != "" {
+		b := plan.Builder{R: r, NoDevices: remoteNoDevices}
+		return writeHooks{
+			offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
+			host: viaSSH(node, dest), simulatedOn: dest,
+		}
+	}
 	// Pool creation lists the demo's made-up disks; it plans and previews
 	// a new pool, and the demo does not carry it out.
 	src := disks.Source{Run: cmds, PoolDevices: r.PoolDevices}
@@ -31,15 +43,4 @@ func demoWrite(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules) writeH
 		return cmds.Apply(a, stdin)
 	}
 	return writeHooks{offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: simulate}
-}
-
-// demoHostWrite gives a node of the demo's cluster the changes a real
-// host over ssh has, carried out on its recordings: as there, its disks
-// are not listed, and its schedules are not changed.
-func demoHostWrite(cmds *demo.Commands, r *zfs.Reader, name, dest string) writeHooks {
-	b := plan.Builder{R: r, NoDevices: remoteNoDevices}
-	return writeHooks{
-		offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
-		host: viaSSH(name, dest), simulatedOn: dest,
-	}
 }

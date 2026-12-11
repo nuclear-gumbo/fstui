@@ -21,7 +21,7 @@ func TestDemoChangesAreSimulated(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = sched.Close() })
-	h := demoWrite(cmds, zfs.NewReader(cmds), sched)
+	h := demoWrite(cmds, zfs.NewReader(cmds), sched, "", "")
 	if h.simulate == nil || h.offers == nil || h.tools != nil {
 		t.Fatalf("demo write hooks = %+v", h)
 	}

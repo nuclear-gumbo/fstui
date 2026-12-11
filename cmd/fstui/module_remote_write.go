@@ -16,10 +16,12 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
 )
 
-// remoteWrite gives the write module the ZFS changes on a host shown
+func init() { remoteWrite = remoteChanges }
+
+// remoteChanges gives the write module the ZFS changes on a host shown
 // over ssh, run as the login the probe found there. The host's disks
 // are not listed, so changes that pick disks are disabled.
-func remoteWrite(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string, cfg config.Config) writeHooks {
+func remoteChanges(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string, cfg config.Config) writeHooks {
 	as := func() (string, []string, error) { return p.User, p.Groups, nil }
 	peers := newPeerHosts(cfg, name)
 	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices, Hosts: peers.reader}

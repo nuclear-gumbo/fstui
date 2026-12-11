@@ -67,7 +67,7 @@ func zfsScreens(cfg config.Config) (opened, error) {
 	reader.ReadFile = cmds.ReadFile                                                                                           // nor its module parameters or modprobe.d
 	reader.ReadDir = cmds.ReadDir                                                                                             // nor its kstat directories
 	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, arc: arc.Read, hosts: hostLister(config.LocalHost)}) // the recordings include pool history
-	o.write, o.scheduleHost, o.scheduleRun = demoWrite(cmds, reader, sched), &host, sched
+	o.write, o.scheduleHost, o.scheduleRun = demoWrite(cmds, reader, sched, "", ""), &host, sched
 	o.scheduleTasks = func(ctx context.Context) ([]schedule.Task, []schedule.Job, error) {
 		return reader.ScheduleTasks(ctx, "/usr/sbin/zpool")
 	}
@@ -101,3 +101,8 @@ func checkSending(string) (func(context.Context, notify.Channel, notify.Message)
 		return nil
 	}, dir
 }
+
+// demoWrite gives the write module the demo's changes, on this machine or
+// (node and dest set) on a node of its cluster: none, unless
+// module_demo_write.go, built with the write module, sets it.
+var demoWrite = func(*demo.Commands, *zfs.Reader, *demo.Schedules, string, string) writeHooks { return writeHooks{} }

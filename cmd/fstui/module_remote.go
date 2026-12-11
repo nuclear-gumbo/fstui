@@ -372,3 +372,9 @@ func (f failedSource) Events(context.Context) ([]events.Event, int, error) { ret
 func configView(c *ui.Config, user string, cfg config.Config) *ui.Config {
 	return c.WithHosts(ui.NewHosts(user, cfg, hostLister(config.LocalHost)))
 }
+
+// remoteWrite gives the write module the ZFS changes on another host:
+// none, unless module_remote_write.go, built with the write module, sets it.
+var remoteWrite = func(*zfs.Reader, *execute.Remote, execute.Probe, string, config.Config) writeHooks {
+	return writeHooks{}
+}

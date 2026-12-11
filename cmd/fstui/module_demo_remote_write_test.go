@@ -28,7 +28,7 @@ func TestDemoNodeChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := demoReader(cmds)
-	h := demoHostWrite(cmds, r, "pve2", "root@192.0.2.2")
+	h := demoWrite(cmds, r, nil, "pve2", "root@192.0.2.2")
 	if h.simulate == nil || h.offers == nil || h.host != "pve2 via ssh to root@192.0.2.2" {
 		t.Fatalf("hooks %+v", h)
 	}

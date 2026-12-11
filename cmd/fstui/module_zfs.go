@@ -104,3 +104,7 @@ func newReader(run zfs.Commands, cfg config.Config) *zfs.Reader {
 func checkSending(dir string) (func(context.Context, notify.Channel, notify.Message) error, string) {
 	return notify.Send, dir
 }
+
+// zfsWrite gives the write module the ZFS changes: none, unless
+// module_zfs_write.go, built with the write module, sets it.
+var zfsWrite = func(*zfs.Reader, *execute.Tools, config.Config) writeHooks { return writeHooks{} }

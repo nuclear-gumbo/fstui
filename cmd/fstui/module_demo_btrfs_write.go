@@ -11,9 +11,11 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 )
 
-// demoBtrfsWrite adds the Btrfs changes to the demo's, carried out on
+func init() { demoBtrfsWrite = demoBtrfsChanges }
+
+// demoBtrfsChanges adds the Btrfs changes to the demo's, carried out on
 // its Btrfs machine as the rest are on its pools.
-func demoBtrfsWrite(h writeHooks, d *demo.Btrfs, settings *config.Config) writeHooks {
+func demoBtrfsChanges(h writeHooks, d *demo.Btrfs, settings *config.Config) writeHooks {
 	zfs := h.simulate
 	h.simulate = func(a execute.Argv, stdin []byte) (execute.Result, error) {
 		if a.Tool == execute.Btrfs {

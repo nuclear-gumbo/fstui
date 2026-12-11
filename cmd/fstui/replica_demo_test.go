@@ -41,7 +41,7 @@ func newReplica(t *testing.T) *replica {
 	r := zfs.NewReader(cmds)
 	r.CronFile = ""
 	src := disks.Source{Run: cmds, PoolDevices: r.PoolDevices}
-	return &replica{t: t, ctx: t.Context(), r: r, b: plan.Builder{R: r, Devices: src.Devices}, h: demoWrite(cmds, r, sched)}
+	return &replica{t: t, ctx: t.Context(), r: r, b: plan.Builder{R: r, Devices: src.Devices}, h: demoWrite(cmds, r, sched, "", "")}
 }
 
 // run carries out a plan the way the demo's write mode does.

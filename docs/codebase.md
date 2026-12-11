@@ -58,11 +58,13 @@ Every backend and optional module can be left out (`make check` builds each comb
 
 | Tag | Leaves out | Files |
 |---|---|---|
-| `fstui_nowrite` | everything that changes storage or system files | `*_write.go`, `module_write.go`; the stand-ins are `*_nowrite.go` |
+| `fstui_nowrite` | everything that changes storage or system files | `*_write.go`, `module_write.go`; the stand-in is `module_nowrite.go` |
 | `fstui_nozfs` | the ZFS backend | `module_zfs*.go`; `module_nozfs.go` |
 | `fstui_nobtrfs` | the Btrfs backend | `module_btrfs*.go`, `write_btrfs.go`; `module_nobtrfs.go` |
-| `fstui_noremote` | other hosts over SSH (`--host`, `hosts:`) | `module_remote.go`; `module_noremote.go` |
+| `fstui_noremote` | other hosts over SSH (`--host`, `hosts:`) | `module_remote*.go`; `module_noremote.go`, `module_nopeers.go` |
 | `fstui_demo` | the real backend, for the demo backend | `module_demo*.go` |
+
+A backend costs at most three files in `cmd/fstui`: `module_<name>.go` (its views and sources), `module_<name>_write.go` (its changes, built only with the write module) and `module_no<name>.go` (its stand-in when left out). Where the backend wiring hands over to its changes, `module_<name>.go` declares a variable such as `zfsWrite` whose default adds nothing, and `module_<name>_write.go` sets it in `init`; so leaving out the write module needs no stand-in per backend, only `module_nowrite.go`.
 
 Test-only tags: `fstui_integration` (pool tests, run as root by `scripts/integration.sh`), `fstui_container` (schedule tests for `scripts/test-schedules-container.sh`, never outside a container), `fstui_profile` (`bin/fstui-profile`).
 
@@ -148,7 +150,7 @@ The views share one `*config.Config` and receive `ui.ConfigMsg` when the Config 
 - **A change:** a builder returning a `mutate.Plan`, a row in `mutate/tiers.go`, an `Offer` in the backend's actions package (`ui/zfsactions`, `ui/btrfsactions`), and a case in the backend's `Build` so a saved plan can be rebuilt. Test the builder against a real test pool.
 - **A built-in alert:** a `Template` in `config.BuiltinTemplates` with its category and an `About` for the Alerts tab, using a metric from `config.Metrics`; a new metric also needs each backend's `Measures` to report it.
 - **A notification type:** a sender in `internal/notify` using `post` (HTTP) or the SMTP client, a case in `Send`, the type's fields in `config.Channel` validation, and a test against `httptest`.
-- **A backend:** its readers and parsers, a `check.Source` reporting the measures it can (`config.Metrics`), `schedule.Task`s for its maintenance, its views, a module file pair in `cmd/fstui` behind a `fstui_no<name>` tag, and an entry in the registry.
+- **A backend:** its readers and parsers, a `check.Source` reporting the measures it can (`config.Metrics`), `schedule.Task`s for its maintenance, its views, its three files in `cmd/fstui` behind a `fstui_no<name>` tag ("Build tags"), and an entry in the registry.
 
 ## Tests
 

@@ -40,3 +40,7 @@ func btrfsScreens(cfg config.Config) ([]ui.Screen, bool, func(writeHooks) writeH
 func btrfsCheckSource(config.Config) check.Source {
 	return btrfs.CheckSource{Reader: demoBtrfs.Reader(), Scrubs: demoBtrfs}
 }
+
+// demoBtrfsWrite adds the Btrfs changes to the demo's: none, unless
+// module_demo_btrfs_write.go, built with the write module, sets it.
+var demoBtrfsWrite = func(h writeHooks, _ *demo.Btrfs, _ *config.Config) writeHooks { return h }
