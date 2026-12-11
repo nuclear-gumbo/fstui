@@ -25,11 +25,6 @@ func Edit(current []byte, edits map[string]string) ([]byte, error) {
 		if err := setPath(root, strings.Split(path, "."), value); err != nil {
 			return nil, err
 		}
-		for old, now := range renamed {
-			if now == path {
-				removeKey(root, old)
-			}
-		}
 	}
 	return encode(doc)
 }

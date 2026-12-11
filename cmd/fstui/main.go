@@ -134,10 +134,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	showVersion := fs.BoolP("version", "V", false, "print the version, compiled-in modules and what each found (OpenZFS versions, Btrfs filesystems), then exit")
 	listThemes := fs.Bool("list-themes", false, "list the themes fstui can use, then exit")
 	expert := fs.Bool("expert", false, "hide advisory warnings, never confirmations (also expert: true in config.yaml)")
-	// The deprecated name of --expert, accepted until 0.10.0.
-	oldExpert := fs.Bool("superuser", false, "")
-	_ = fs.MarkDeprecated("superuser", "use --expert; --superuser stops working in 0.10.0") // defined just above, so it exists
-	_ = fs.MarkHidden("superuser")                                                          // as above
 	dashboard := fs.Bool("dashboard", false, "start on the dashboard (view 0), for a screen left on all day")
 	storage := fs.String("storage", "", "open on the ZFS or the Btrfs views when there are both: zfs, btrfs or auto (also ui.storage in config.yaml)")
 	host := addRemoteFlags(fs)
@@ -177,7 +173,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	// Choosing another host in the host list ends the program; it starts
 	// again on that host, so every view is built for it as at start-up.
-	return runHosts(stderr, launch{expert: *expert || *oldExpert, dashboard: *dashboard, storage: *storage}, ui.HostEntry{Name: *host}, wf)
+	return runHosts(stderr, launch{expert: *expert, dashboard: *dashboard, storage: *storage}, ui.HostEntry{Name: *host}, wf)
 }
 
 // optionList formats the options as GNU tools do. pflag's own list marks

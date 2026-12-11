@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Removed
+
+- `--superuser` and `superuser:` in `config.yaml`, the old names of `--expert` and `expert:`, which 0.9.5 announced would stop working in 0.10.0. A `superuser:` line left in a file is now reported as unknown and changes nothing.
+
 ## [0.11.1] - 2026-12-10
 
 A security release. fstui is now built with Go 1.27.5, which fixes four problems in Go's standard library.

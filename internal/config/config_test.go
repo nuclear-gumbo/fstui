@@ -283,16 +283,12 @@ func TestDropIns(t *testing.T) {
 	}
 }
 
-// The old name of expert mode still works until 0.10.0, with a notice;
-// writing expert removes it from the file.
-func TestSuperuserIsNowExpert(t *testing.T) {
+// The old name of expert mode is gone: like any unknown key, it is
+// reported and changes nothing.
+func TestSuperuserIsGone(t *testing.T) {
 	c := Default()
 	ps := applyData(&c, "old", []byte("superuser: true\n"))
-	if !c.Expert || len(ps) != 1 || !strings.Contains(ps[0].Msg, "now called expert") || c.Sources["expert"] != "old" {
-		t.Fatalf("expert %v, problems %+v, source %q", c.Expert, ps, c.Sources["expert"])
-	}
-	out, err := Edit([]byte("theme: nord\nsuperuser: true\n"), map[string]string{"expert": "false"})
-	if err != nil || strings.Contains(string(out), "superuser") || !strings.Contains(string(out), "expert: false") {
-		t.Fatalf("%s, %v", out, err)
+	if c.Expert || len(ps) != 1 || !strings.Contains(ps[0].Msg, "superuser") {
+		t.Fatalf("expert %v, problems %+v", c.Expert, ps)
 	}
 }
