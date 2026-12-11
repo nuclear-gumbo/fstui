@@ -25,7 +25,7 @@ DEMO_BIN := bin/fstui-demo
 # demo container image.
 DEMO_TAGS := fstui_demo
 
-.PHONY: build build-demo install check docs fmt fmt-check text release-policy vet staticcheck lint shellcheck vuln test test-variants integration-build test-clean clean
+.PHONY: build build-demo install check docs fmt fmt-check text linux-paths release-policy vet staticcheck lint shellcheck vuln test test-variants integration-build test-clean clean
 
 build:
 	$(GO) build -ldflags "-X main.version=$$FSTUI_VERSION" -o $(BIN) ./cmd/fstui
@@ -40,13 +40,16 @@ install:
 	install -Dm0755 $(BIN) $(DESTDIR)$(BINDIR)/fstui
 	install -Dm0644 docs/fstui.1 $(DESTDIR)$(MANDIR)/man1/fstui.1
 
-check: fmt-check text release-policy vet staticcheck lint shellcheck vuln test test-variants
+check: fmt-check text linux-paths release-policy vet staticcheck lint shellcheck vuln test test-variants
 
 fmt:
 	gofumpt -w .
 
 text:
 	sh scripts/check-text.sh
+
+linux-paths:
+	sh scripts/check-linux-paths.sh
 
 # MAINTAINERS.md and .github/release_keys agree, and the release tag
 # verifier passes its tests.

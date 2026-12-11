@@ -11,12 +11,6 @@ import (
 	"strings"
 )
 
-// Files the ARC limit changes read and write.
-const (
-	ParamDir     = "/sys/module/zfs/parameters"
-	ModprobeConf = "/etc/modprobe.d/zfs.conf"
-)
-
 // ARCLimits are the ARC's limits as set (0 means automatic) and as in
 // effect, with what it holds now and the memory it can use.
 type ARCLimits struct {

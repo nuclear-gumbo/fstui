@@ -72,9 +72,6 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	return status
 }
 
-// bootIDPath is the kernel's boot ID.
-const bootIDPath = "/proc/sys/kernel/random/boot_id"
-
 // checkRuns builds the runs of a check, one per host in
 // notifications.hosts, this machine first. Their connections to other
 // hosts close by themselves once unused (remote.persist).
@@ -138,7 +135,7 @@ func checkRun() (check.Run, []string, error) {
 	boot, _ := os.ReadFile(bootIDPath)
 	return check.Run{
 		Source: src, Config: cfg, Secrets: secrets, StateDir: dir,
-		Host: host, Boot: strings.TrimSpace(string(boot)), ZED: check.DetectZED("/proc", check.ZEDConfig),
+		Host: host, Boot: strings.TrimSpace(string(boot)), ZED: check.DetectZED(procDir, check.ZEDConfig),
 		Now: time.Now, Send: send,
 	}, notices, nil
 }

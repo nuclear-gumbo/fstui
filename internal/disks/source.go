@@ -15,9 +15,9 @@ type Runner interface {
 	Read(ctx context.Context, a execute.Argv) (execute.Result, error)
 }
 
-// Source reads the device inventory. ByIDDir and SysBlock are
-// /dev/disk/by-id and /sys/class/block on a real system; empty skips
-// them (the demo, tests). PoolDevices lists the device paths of imported
+// Source reads the device inventory. ByIDDir and SysBlock are the
+// constants of those names on a real system; empty skips them (the
+// demo, tests). PoolDevices lists the device paths of imported
 // pools, by pool.
 type Source struct {
 	Run         Runner

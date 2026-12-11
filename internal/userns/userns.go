@@ -6,10 +6,8 @@
 package userns
 
 import (
-	"os"
 	"strconv"
 	"strings"
-	"sync"
 )
 
 // Unmapped reports whether uid is the overflow uid of a user namespace
@@ -22,20 +20,6 @@ func Unmapped(uid uint32) bool {
 	ns := userNS()
 	return ns.inner && uid == ns.overflow
 }
-
-// userNS is read once: fstui's user namespace does not change while it
-// runs.
-var userNS = sync.OnceValue(func() namespace {
-	uidMap, err := os.ReadFile("/proc/self/uid_map")
-	if err != nil {
-		return namespace{}
-	}
-	overflow, err := os.ReadFile("/proc/sys/fs/overflowuid")
-	if err != nil {
-		return namespace{}
-	}
-	return parseNamespace(string(uidMap), string(overflow))
-})
 
 // namespace is what unmapped needs to know of fstui's user namespace.
 type namespace struct {

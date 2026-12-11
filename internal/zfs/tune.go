@@ -15,9 +15,6 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
 
-// KstatDir is where OpenZFS's kstats are. Every user can read them.
-const KstatDir = "/proc/spl/kstat/zfs"
-
 // TuneSample is one reading of the counters tune mode compares: per
 // dataset (by name) its objset kstat, the pool's transaction groups, and
 // the global ARC, DMU transaction, ZIL and prefetch kstats. Counters count

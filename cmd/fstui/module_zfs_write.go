@@ -33,7 +33,7 @@ func zfsChanges(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHoo
 	b := plan.Builder{R: r, Unprivileged: os.Geteuid() != 0, Hosts: peers.reader}
 	if _, ok := tools.Path(execute.Lsblk); ok {
 		src := disks.Source{
-			Run: execute.NewRunner(tools), ByIDDir: "/dev/disk/by-id", SysBlock: "/sys/class/block", PoolDevices: r.PoolDevices,
+			Run: execute.NewRunner(tools), ByIDDir: disks.ByIDDir, SysBlock: disks.SysBlock, PoolDevices: r.PoolDevices,
 		}
 		b.Devices = src.Devices
 	}

@@ -11,10 +11,6 @@ import (
 	"strings"
 )
 
-// ARCStatsPath is the kernel's ARC statistics file. Anyone can read it,
-// so the ARC view works without root.
-const ARCStatsPath = "/proc/spl/kstat/zfs/arcstats"
-
 // ARCStats is one reading of the ARC, ZFS's in-memory read cache, and of
 // the L2ARC on cache devices. Sizes are bytes; the counters count since
 // the module was loaded, so rates come from the difference between two

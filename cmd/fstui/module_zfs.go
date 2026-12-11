@@ -72,7 +72,7 @@ func zfsScreens(cfg config.Config) (opened, error) {
 		zpool, _ := tools.Path(execute.Zpool)
 		return reader.ScheduleTasks(ctx, zpool)
 	}
-	o.notifyInfo = func() []string { return []string{check.DetectZED("/proc", check.ZEDConfig).Describe()} }
+	o.notifyInfo = func() []string { return []string{check.DetectZED(procDir, check.ZEDConfig).Describe()} }
 	return o, nil
 }
 

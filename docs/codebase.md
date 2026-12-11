@@ -66,6 +66,8 @@ Every backend and optional module can be left out (`make check` builds each comb
 
 A backend costs at most three files in `cmd/fstui`: `module_<name>.go` (its views and sources), `module_<name>_write.go` (its changes, built only with the write module) and `module_no<name>.go` (its stand-in when left out). Where the backend wiring hands over to its changes, `module_<name>.go` declares a variable such as `zfsWrite` whose default adds nothing, and `module_<name>_write.go` sets it in `init`; so leaving out the write module needs no stand-in per backend, only `module_nowrite.go`.
 
+Paths of Linux-only interfaces (`/proc`, `/sys`) are named only in `*_linux.go` files (`internal/zfs/module_linux.go`, `cmd/fstui/paths_linux.go`), so FreeBSD support adds `*_freebsd.go` files beside them; `make linux-paths` checks it. Btrfs, the test filesystems and what is read on other hosts are exempt, each with its reason in `scripts/check-linux-paths.sh`.
+
 Test-only tags: `fstui_integration` (pool tests, run as root by `scripts/integration.sh`), `fstui_container` (schedule tests for `scripts/test-schedules-container.sh`, never outside a container), `fstui_profile` (`bin/fstui-profile`).
 
 `cmd/fstui/main.go` asks each module for what it adds: views, the changes it offers, a source for fstui check, tasks for the Schedules tab. A build without a module gets its stand-in, so nothing else needs a build tag.
