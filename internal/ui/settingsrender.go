@@ -187,8 +187,8 @@ func (s *Settings) renderReview(d Display, width, height int) string {
 		lines = append(lines, ansi.Wrap(fmt.Sprintf("%s writes the files and keeps the current ones as .bak; %s keeps them as they are.", confirm, cancel), width, ""))
 	}
 	// Long diffs keep their end, where the decision is.
-	if extra := len(lines) - height; extra > 0 {
-		lines = append(lines[:1], lines[1+extra:]...)
+	if extra := len(lines) - height + 2; extra > 0 { // the buttons take two lines
+		lines = append(lines[:1], lines[min(1+extra, len(lines)):]...)
 	}
-	return strings.Join(lines, "\n")
+	return r.choices.draw(d, strings.Join(lines, "\n"), len(r.problems) == 0)
 }

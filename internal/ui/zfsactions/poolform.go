@@ -74,7 +74,10 @@ type poolForm struct {
 	layout, ashift, compression int
 	autotrim, overwrite         bool
 	checkpoint                  bool
-	focus                       int // index into rows()
+	focus                       int   // index into rows()
+	lineRow                     []int // the row on each line drawn, -1 for none (for clicks)
+	buttonLine                  int   // where Cancel and See What It Does were drawn
+	buttons                     [][2]int
 }
 
 type devicesMsg struct {
@@ -170,6 +173,31 @@ func (f *poolForm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 		return f.confirm(msg.plan, f.rebuild()), nil
 	case tea.KeyPressMsg:
 		return f.key(msg)
+	case ui.ClickMsg:
+		return f.click(msg.X, msg.Y)
+	case ui.ScrollMsg:
+		if !f.busy && !f.loading {
+			f.focus = max(min(f.focus+msg.Delta, len(f.rows())-1), 0)
+		}
+	}
+	return f, nil
+}
+
+// click presses Cancel or See What It Does, or focuses the row drawn on
+// line y; on the row focused already, it steps its choice as space does.
+func (f *poolForm) click(x, y int) (ui.Modal, tea.Cmd) {
+	switch {
+	case f.busy || f.loading:
+	case y == f.buttonLine && ui.ButtonAt(f.buttons, x) == 0:
+		return nil, nil
+	case y == f.buttonLine && ui.ButtonAt(f.buttons, x) == 1:
+		return f, f.build()
+	case y < 0 || y >= len(f.lineRow) || f.lineRow[y] < 0:
+	case f.lineRow[y] != f.focus:
+		f.focus = f.lineRow[y]
+	default:
+		r := f.rows()[f.focus]
+		f.cycle(r.kind, r.dev)
 	}
 	return f, nil
 }
@@ -364,6 +392,9 @@ func (f *poolForm) Render(d ui.Display, width, height int) string {
 	default:
 		lines = append(lines, muted.Render("* required. Nothing changes yet."))
 	}
+	row, spans := ui.Buttons(d, "Cancel", "See What It Does")
+	lines = append(lines, "", row)
+	f.buttonLine, f.buttons = len(lines)-1, spans
 	title := "Create a New Pool"
 	if f.pool != "" {
 		title = "Add devices to " + termtext.New(f.pool).Display()
@@ -373,8 +404,21 @@ func (f *poolForm) Render(d ui.Display, width, height int) string {
 
 func (f *poolForm) formLines(d ui.Display, iw int) []string {
 	var out []string
+	f.lineRow = f.lineRow[:0]
 	for i, r := range f.rows() {
-		out = append(out, f.rowLines(d, iw, i, r.kind, r.dev)...)
+		ls := f.rowLines(d, iw, i, r.kind, r.dev)
+		at := 0 // the line of the row itself; the rest are headings and gaps
+		if r.kind == rowAshift {
+			at = 1
+		}
+		for j := range ls {
+			row := -1
+			if j == at {
+				row = i
+			}
+			f.lineRow = append(f.lineRow, row)
+		}
+		out = append(out, ls...)
 	}
 	return append(out, f.refusedLines(d, iw)...)
 }

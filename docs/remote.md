@@ -15,7 +15,7 @@ fstui can show the pools of remote hosts, reached over SSH, and change them: eve
        identity_file: ~/.ssh/fstui_ed25519   # optional: log in with this key alone
    ```
 
-   Without `identity_file`, fstui uses `remote.identity_file` if it is set, else whatever key your ssh configuration and agent offer. A key file set either way is the only one ssh tries for that host (`IdentitiesOnly`).
+   Without `identity_file`, fstui uses `remote.identity_file` if it is set, else whatever key your ssh configuration and agent offer. In the Config view, both list the private keys in your `~/.ssh` to choose from. A key file set either way is the only one ssh tries for that host (`IdentitiesOnly`).
 
 Then `fstui --host pve1` opens it, or `H` inside fstui lists the hosts and switches to one. The status bar names the host and says `root over SSH`, or the user ID fstui has there.
 

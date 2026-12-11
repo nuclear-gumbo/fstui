@@ -59,6 +59,7 @@ type review struct {
 	files    []reviewFile
 	problems []config.Problem
 	revert   bool
+	choices  reviewChoices
 }
 
 // reviewFile is one file of a review.
@@ -171,24 +172,39 @@ func (s *Settings) Update(msg tea.Msg) tea.Cmd {
 			s.move(msg.Delta, -1)
 		}
 	case ClickMsg:
-		if row := msg.Y - settingsTop; s.input == nil && s.review == nil && row >= 0 {
-			s.click(row)
+		if s.review != nil {
+			if k, ok := s.review.choices.clickKey(msg.X, msg.Y); ok {
+				return s.key(k)
+			}
+			return nil
 		}
+		if row := msg.Y - settingsTop; s.input == nil && row >= 0 {
+			return s.click(row)
+		}
+	case keyPickedMsg:
+		s.picked(msg)
 	}
 	return nil
 }
 
-// click selects the row clicked; in the list of groups it opens one.
-func (s *Settings) click(row int) {
+// click selects the row clicked, and changes the setting selected
+// already as enter does; in the list of groups it opens one.
+func (s *Settings) click(row int) tea.Cmd {
 	if s.section < 0 {
 		if row < len(config.Sections) {
 			s.open(row)
 		}
-		return
+		return nil
 	}
-	if row+s.top < len(s.items()) {
-		s.move(0, row+s.top)
+	it := s.items()
+	switch i := row + s.top; {
+	case i >= len(it):
+	case it[i] != s.cursor:
+		s.move(0, i)
+	default:
+		return s.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 	}
+	return nil
 }
 
 func (s *Settings) key(msg tea.KeyPressMsg) tea.Cmd {
@@ -211,10 +227,11 @@ func (s *Settings) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.Get(keys.Select)) && s.section < 0:
 		s.open(s.group)
 	case key.Matches(msg, keys.Get(keys.Select)):
-		s.change(s.list[s.cursor])
+		cmd := s.change(s.list[s.cursor])
 		if s.list[s.cursor].Path == "theme" {
 			return s.preview()
 		}
+		return cmd
 	case key.Matches(msg, keys.Get(keys.Discard)):
 		s.pending, s.message = map[string]string{}, "Unsaved changes discarded."
 		return s.preview()
@@ -273,25 +290,63 @@ func (s *Settings) noFile() bool {
 	return false
 }
 
-// change steps a setting to its next value, or starts typing one.
-func (s *Settings) change(set config.Spec) {
+// change steps a setting to its next value, starts typing one, or
+// opens the list of keys for a key file.
+func (s *Settings) change(set config.Spec) tea.Cmd {
 	s.message = ""
 	if s.noFile() {
-		return
+		return nil
 	}
 	if s.cfg.Sources[set.Path] == config.FlagSource {
 		s.message = set.Path + " was given on the command line and stays as given for this session."
-		return
+		return nil
+	}
+	if set.KeyFile {
+		return s.pickKey(set)
 	}
 	if set.Typed() {
 		s.input = &numberInput{path: set.Path, text: s.value(set.Path)}
-		return
+		return nil
 	}
 	opts := set.Options()
 	if len(opts) == 0 {
-		return
+		return nil
 	}
 	s.setPending(set.Path, opts[(slices.Index(opts, s.value(set.Path))+1)%len(opts)])
+	return nil
+}
+
+// keyPickedMsg is the choice in the list of keys for the setting path;
+// typing starts typing a path instead.
+type keyPickedMsg struct {
+	path, value string
+	typing      bool
+}
+
+// pickKey opens the list of keys for a key file: none (ssh's own
+// choice), the private keys in ~/.ssh, or a path typed.
+func (s *Settings) pickKey(set config.Spec) tea.Cmd {
+	home, _ := os.UserHomeDir() // without one, only typing is offered besides none
+	opts := []PickOption{{Label: "None", Note: "your ssh configuration and agent choose"}}
+	for _, k := range config.PrivateKeys(home) {
+		opts = append(opts, PickOption{Label: k, Value: k})
+	}
+	typing := PickOption{Label: "Type a Path…", Value: "\x00type"}
+	opts = append(opts, typing)
+	path := set.Path
+	p := NewPicker("Key File", opts, s.value(path), func(o PickOption) tea.Msg {
+		return keyPickedMsg{path: path, value: o.Value, typing: o == typing}
+	})
+	return func() tea.Msg { return OpenModalMsg{Modal: p} }
+}
+
+// picked takes the key chosen, or starts typing one.
+func (s *Settings) picked(msg keyPickedMsg) {
+	if msg.typing {
+		s.input = &numberInput{path: msg.path, text: s.value(msg.path)}
+		return
+	}
+	s.setPending(msg.path, msg.value)
 }
 
 func (s *Settings) setPending(path, v string) {

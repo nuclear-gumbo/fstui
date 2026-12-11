@@ -32,6 +32,7 @@ type diffWindow struct {
 	err       termtext.Text
 	loading   bool
 	scroll    int
+	closeLine int // the line saying how it closes, which a click closes it on
 }
 
 type diffMsg struct {
@@ -61,6 +62,9 @@ func diffCmds(d Differ, snap string) (w *diffWindow, open, read tea.Cmd) {
 
 func (w *diffWindow) Busy() bool { return false }
 
+// Dismissible implements ui.Dismissible: the window only shows a list.
+func (w *diffWindow) Dismissible() bool { return true }
+
 func (w *diffWindow) Keys() []key.Binding {
 	return []key.Binding{keys.As(keys.Down, "scroll"), keys.As(keys.Up, "scroll back"), keys.As(keys.Back, "close")}
 }
@@ -73,6 +77,12 @@ func (w *diffWindow) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			if msg.err != nil {
 				w.err = termtext.New(msg.err.Error())
 			}
+		}
+	case ui.ScrollMsg:
+		w.scroll = max(w.scroll+msg.Delta, 0)
+	case ui.ClickMsg:
+		if msg.Y == w.closeLine {
+			return nil, nil
 		}
 	case tea.KeyPressMsg:
 		switch {
@@ -118,6 +128,7 @@ func (w *diffWindow) Render(d ui.Display, width, height int) string {
 		lines = w.rows(d, iw, ih)
 	}
 	lines = append(lines, "", muted.Render("esc closes"))
+	w.closeLine = len(lines) - 1
 	title := "Changed Since " + termtext.New(w.snap).Display()
 	return ui.Panel{Title: ansi.Truncate(title, iw-2, "…"), Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
 }

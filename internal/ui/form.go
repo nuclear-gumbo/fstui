@@ -61,6 +61,51 @@ type fieldForm struct {
 	top      int                                        // the first line shown when the form is taller than the screen
 	problem  string                                     // why the form could not be finished, shown until the next key
 	fieldsOf func(values map[string]string) []formField // may depend on a choice, such as a channel's type
+	lineAt   []formLine                                 // what each line drawn is, for clicks
+	// buttonLine and buttons are where Cancel and Done were drawn.
+	buttonLine int
+	buttons    [][2]int
+}
+
+// formLine is what a drawn line of a form is: a field's row (item -1),
+// one of a checklist's items, or neither (field -1).
+type formLine struct{ field, item int }
+
+// clickButton reports what a click at x, y on the buttons does: done
+// with Cancel, done and keep with Done; nothing elsewhere.
+func (f *fieldForm) clickButton(x, y int) (done, keep bool) {
+	if y != f.buttonLine {
+		return false, false
+	}
+	switch ButtonAt(f.buttons, x) {
+	case 0:
+		return f.key(tea.KeyPressMsg{Code: tea.KeyEscape})
+	case 1:
+		return f.key(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModCtrl})
+	}
+	return false, false
+}
+
+// click focuses the field on line y; on the field focused already, it
+// steps a choice or switches a switch, as space does, and ticks the
+// checklist item clicked.
+func (f *fieldForm) click(y int) {
+	if y < 0 || y >= len(f.lineAt) || f.lineAt[y].field < 0 {
+		return
+	}
+	at, fs := f.lineAt[y], f.fields()
+	if at.field != f.cursor {
+		f.cursor, f.sub = at.field, max(at.item, 0)
+		return
+	}
+	fl := fs[at.field]
+	switch {
+	case fl.multi && at.item >= 0:
+		f.sub = at.item
+		f.check(fl, "space")
+	case fl.choices != nil && !fl.multi:
+		f.step(fl, "space", "")
+	}
 }
 
 func (f *fieldForm) fields() []formField { return f.fieldsOf(f.values) }
@@ -216,14 +261,16 @@ func (f *fieldForm) render(d Display, width, height int, shown func(formField) (
 		labelCol = max(labelCol, len(fl.label))
 	}
 	lines := []string{accent.Render(f.title)}
+	at := []formLine{{-1, -1}}
+	none := formLine{-1, -1}
 	focusAt := 0 // the line of the selected field, or of its checklist item
 	group := "\x00"
 	for i, fl := range fs {
 		if fl.group != group {
 			group = fl.group
-			lines = append(lines, "")
+			lines, at = append(lines, ""), append(at, none)
 			if group != "" {
-				lines = append(lines, lipgloss.NewStyle().Bold(true).Render(group))
+				lines, at = append(lines, lipgloss.NewStyle().Bold(true).Render(group)), append(at, none)
 			}
 		}
 		focused := i == f.cursor
@@ -231,7 +278,10 @@ func (f *fieldForm) render(d Display, width, height int, shown func(formField) (
 		if focused {
 			focusAt = len(lines) + min(f.sub+1, len(extra))
 		}
-		lines = append(lines, ansi.Truncate(line, width, "…"))
+		lines, at = append(lines, ansi.Truncate(line, width, "…")), append(at, formLine{i, -1})
+		for j := range extra {
+			at = append(at, formLine{i, j})
+		}
 		lines = append(lines, extra...)
 	}
 	var foot []string
@@ -242,13 +292,19 @@ func (f *fieldForm) render(d Display, width, height int, shown func(formField) (
 		foot = append(foot, "", pal.Style(theme.Error).Render(ansi.Wrap("Cannot finish: "+f.problem, width, "")))
 	}
 	foot = append(foot, "", pal.Style(theme.Muted).Render(ansi.Wrap(formHelp, width, "")))
+	row, spans := Buttons(d, "Cancel", "Done")
+	foot = append(foot, "", row)
 	footH := lipgloss.Height(strings.Join(foot, "\n"))
 	if room := height - footH; room > 2 && len(lines) > room {
 		// scroll the fields, the title kept, so the selected one shows
 		f.top = min(max(f.top, focusAt-room+2), focusAt-1, len(lines)-room+1)
 		f.top = max(f.top, 1)
 		lines = append(lines[:1], lines[f.top:min(f.top+room-1, len(lines))]...)
+		at = append(at[:1], at[f.top:min(f.top+room-1, len(at))]...)
 	}
+	f.lineAt = at
+	f.buttons = spans
+	f.buttonLine = lipgloss.Height(strings.Join(append(lines, foot...), "\n")) - 1
 	return strings.Join(append(lines, foot...), "\n")
 }
 

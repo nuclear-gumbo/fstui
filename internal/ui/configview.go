@@ -47,6 +47,14 @@ func (c *Config) WithHosts(h *Hosts) *Config {
 	return c
 }
 
+// ShowHosts makes the Hosts tab the one shown, where hosts are added;
+// without it, nothing changes.
+func (c *Config) ShowHosts() {
+	if c.hosts != nil {
+		c.tab = tabHosts
+	}
+}
+
 // NewConfig returns view 9 with its tabs.
 func NewConfig(general *Settings, notify *Notifications, alerts *Alerts, schedules *Schedules) *Config {
 	notify.sched = schedules

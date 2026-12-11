@@ -82,6 +82,7 @@ type Menu struct {
 	perms    map[string]bool // delegated permissions; nil when not limited
 	checking bool            // permissions are being read
 	auto     string          // offer to choose once permissions are known
+	rows     []int           // the offer (position in order) on each line drawn, -1 for none
 }
 
 // autoChoose makes the menu choose the offer with key k as soon as it
@@ -165,6 +166,10 @@ func needsValues(o Offer) bool { return o.Need(nil) == nil }
 // Busy implements ui.Modal.
 func (m *Menu) Busy() bool { return false }
 
+// Dismissible implements ui.Dismissible: a click outside closes the
+// menu, but not a form it opened.
+func (m *Menu) Dismissible() bool { return m.form == nil }
+
 // Keys implements ui.Modal.
 func (m *Menu) Keys() []key.Binding {
 	return []key.Binding{keys.As(keys.Select, "choose"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), KeyEscCancel}
@@ -181,6 +186,10 @@ func (m *Menu) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			return m.chooseKey(m.auto)
 		}
 		return m, nil
+	}
+	switch msg.(type) {
+	case ui.ScrollMsg, ui.ClickMsg:
+		return m.mouse(msg)
 	}
 	k, ok := msg.(tea.KeyPressMsg)
 	if !ok {
@@ -204,6 +213,25 @@ func (m *Menu) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 				return m.choose(i)
 			}
 		}
+	}
+	return m, nil
+}
+
+// mouse moves the cursor with the wheel or to the offer clicked; a
+// click on the offer under the cursor chooses it.
+func (m *Menu) mouse(msg tea.Msg) (ui.Modal, tea.Cmd) {
+	switch msg := msg.(type) {
+	case ui.ScrollMsg:
+		m.cursor = max(min(m.cursor+msg.Delta, len(m.offers)-1), 0)
+	case ui.ClickMsg:
+		if msg.Y >= len(m.rows) || m.rows[msg.Y] < 0 {
+			return m, nil
+		}
+		if pos := m.rows[msg.Y]; pos != m.cursor {
+			m.cursor = pos
+			return m, nil
+		}
+		return m.choose(m.order()[m.cursor])
 	}
 	return m, nil
 }
@@ -283,6 +311,15 @@ func (m *Menu) Render(d ui.Display, width, height int) string {
 func (m *Menu) offerLines(d ui.Display, iw int) []string {
 	accent, muted := d.Palette.Style(theme.Accent).Bold(true), d.Palette.Style(theme.Muted)
 	lines := []string{}
+	m.rows = m.rows[:0]
+	// add puts lines in the menu, each standing for the offer at pos (-1
+	// for none), for clicks.
+	add := func(pos int, ls ...string) {
+		lines = append(lines, ls...)
+		for range ls {
+			m.rows = append(m.rows, pos)
+		}
+	}
 	nameCol := 0 // of the unavailable changes, to line up the reasons
 	for _, o := range m.offers {
 		if o.Disabled != "" {
@@ -294,19 +331,19 @@ func (m *Menu) offerLines(d ui.Display, iw int) []string {
 		o := m.offers[i]
 		if o.Disabled != "" && (pos == 0 || m.offers[order[pos-1]].Disabled == "") {
 			if pos > 0 {
-				lines = append(lines, "")
+				add(-1, "")
 			}
-			lines = append(lines, muted.Render("  Unavailable"))
+			add(-1, muted.Render("  Unavailable"))
 		}
 		mark := "  "
 		if pos == m.cursor {
 			mark = "> "
 		}
 		if o.Disabled == "" {
-			lines = append(lines, fit(mark+accent.Render(o.Key)+"  "+o.Name, iw))
+			add(pos, fit(mark+accent.Render(o.Key)+"  "+o.Name, iw))
 			continue
 		}
-		lines = append(lines, reasonLines(muted, mark+o.Key+"  "+fmt.Sprintf("%-*s", nameCol, o.Name)+"  ", safe(o.Disabled), iw)...)
+		add(pos, reasonLines(muted, mark+o.Key+"  "+fmt.Sprintf("%-*s", nameCol, o.Name)+"  ", safe(o.Disabled), iw)...)
 	}
 	return lines
 }

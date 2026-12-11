@@ -73,16 +73,18 @@ func TestHostList(t *testing.T) {
 			t.Errorf("missing %q in\n%s", want, out)
 		}
 	}
-	// enter on the host shown now does nothing; on another, it ends the
-	// program with that host as the next.
+	// enter on the host shown now closes the list; on another, it ends
+	// the program with that host as the next.
 	enter := func(m Model) (Model, tea.Cmd) {
 		out, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 		return out.(Model), cmd //nolint:forcetypeassert // Update always returns Model
 	}
 	m, cmd = enter(m)
-	if cmd != nil {
-		t.Error("enter on the current host did something")
+	if cmd != nil || m.modal != nil {
+		t.Error("enter on the current host left the list open or did more")
 	}
+	m, cmd = press(t, m, "H")
+	m = run(m, cmd)
 	for i := 0; m.modal.(*hostList).entries[m.modal.(*hostList).cursor].Name != "pve2"; i++ { //nolint:forcetypeassert // the list is open
 		if i > 5 {
 			t.Fatal("pve2 not in the list")
@@ -109,5 +111,49 @@ func TestHostListAbsent(t *testing.T) {
 	m := sized(newModel(colorprofile.ASCII), 80, 24)
 	if m, _ = press(t, m, "H"); m.modal != nil {
 		t.Error("H opened something")
+	}
+}
+
+// The list takes the mouse: the wheel and a click select a host, a click
+// on the selected one shows it, a click outside closes the list.
+func TestHostListMouse(t *testing.T) {
+	s := Session{Host: termtext.New("dev"), Privilege: "root"}
+	m := sized(New(s, nil, Options{Profile: colorprofile.ASCII, Now: func() time.Time { return epoch }, Hosts: lister(), Mouse: true}), 100, 30)
+	m, cmd := press(t, m, "H")
+	m = run(m, cmd)
+	update := func(msg tea.Msg) tea.Cmd {
+		out, cmd := m.Update(msg)
+		m = out.(Model) //nolint:forcetypeassert // Update always returns Model
+		return cmd
+	}
+	at := func(name string) (int, int) {
+		for y, l := range strings.Split(ansi.Strip(m.View().Content), "\n") {
+			if x := strings.Index(l, " "+name+" "); x >= 0 && strings.Contains(l, "│") {
+				return x + 1, y
+			}
+		}
+		t.Fatalf("%s not drawn:\n%s", name, ansi.Strip(m.View().Content))
+		return 0, 0
+	}
+	list := func() *hostList { return m.modal.(*hostList) } //nolint:forcetypeassert // the list is open
+	update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	if list().cursor != 1 {
+		t.Errorf("the wheel left the cursor at %d", list().cursor)
+	}
+	update(tea.MouseWheelMsg{Button: tea.MouseWheelUp})
+	x, y := at("pve1")
+	if update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: y}); list().entries[list().cursor].Name != "pve1" {
+		t.Fatalf("a click selected %s", list().entries[list().cursor].Name)
+	}
+	cmd = update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: y})
+	if cmd == nil {
+		t.Fatal("a click on the selected host did nothing")
+	}
+	if sw, ok := cmd().(SwitchHostMsg); !ok || sw.Host.Name != "pve1" {
+		t.Fatalf("the second click gave %#v", sw)
+	}
+	update(tea.MouseClickMsg{Button: tea.MouseLeft, X: 1, Y: 2})
+	if m.modal != nil {
+		t.Error("a click outside left the list open")
 	}
 }

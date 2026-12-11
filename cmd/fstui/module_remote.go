@@ -71,6 +71,8 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	switch {
 	case zfsErr != nil && btr == nil:
 		return remoteHost{}, fmt.Errorf("host %s (%s): %w", h.name, h.Destination, zfsErr)
+	case errors.Is(zfsErr, execute.ErrToolMissing): // no ZFS there: nothing to say
+		o = opened{}
 	case zfsErr != nil:
 		first, _, _ := strings.Cut(zfsErr.Error(), "\n")
 		o = opened{notices: []string{"ZFS is not shown on " + h.name + ": " + first}}

@@ -201,7 +201,18 @@ func (a *Alerts) Update(msg tea.Msg) tea.Cmd {
 	case ScrollMsg:
 		a.cursor = max(min(a.cursor+msg.Delta, len(a.rows())-1), 0)
 	case ClickMsg:
-		if i := slices.Index(a.lineOf, msg.Y); i >= 0 && a.form == nil && a.review == nil {
+		switch i := slices.Index(a.lineOf, msg.Y); {
+		case a.review != nil:
+			if k, ok := a.review.choices.clickKey(msg.X, msg.Y); ok {
+				return a.key(k)
+			}
+		case a.form != nil:
+			if done, keep := a.form.clickButton(msg.X, msg.Y); done {
+				a.finish(keep)
+			} else {
+				a.form.click(msg.Y)
+			}
+		case i >= 0:
 			a.cursor = i
 		}
 	case tea.KeyPressMsg:

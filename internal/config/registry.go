@@ -47,6 +47,9 @@ type Spec struct {
 	// Restart marks a setting fstui reads once, when it starts: a saved
 	// change applies the next time.
 	Restart bool
+	// KeyFile marks a KindString that names a private key: the Config
+	// view offers the keys in ~/.ssh (PrivateKeys) besides typing one.
+	KeyFile bool
 	// Hidden marks a value that is a secret, such as a heartbeat URL:
 	// problems with it never quote it, since fstui check and watch print
 	// them where others may read them (the journal, cron mail).
@@ -267,4 +270,10 @@ func fmtDuration(d time.Duration) string {
 		return strconv.Itoa(int(d/time.Second)) + "s"
 	}
 	return d.String()
+}
+
+// keyFile marks s as naming a private key.
+func keyFile(s Spec) Spec {
+	s.KeyFile = true
+	return s
 }

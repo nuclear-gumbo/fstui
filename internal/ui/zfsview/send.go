@@ -47,6 +47,7 @@ type sendWindow struct {
 	warnings []string
 	err      termtext.Text // the whole estimate failed
 	scroll   int
+	zones    []sendZone // the options drawn, for clicks
 }
 
 type sendMsg struct {
@@ -133,6 +134,16 @@ func firstLine(err error) string {
 
 func (w *sendWindow) Busy() bool { return false }
 
+// Dismissible implements ui.Dismissible: nothing typed, unless a
+// capacity is.
+func (w *sendWindow) Dismissible() bool { return w.typing == nil }
+
+// sendZone is a clickable option on a drawn line, standing for its key.
+type sendZone struct {
+	line, x0, x1 int
+	key          rune
+}
+
 var (
 	keySendCompressed = key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "compressed"))
 	keySendRaw        = key.NewBinding(key.WithKeys("w"), key.WithHelp("w", "raw"))
@@ -165,6 +176,14 @@ func (w *sendWindow) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			return w, nil
 		}
 		return w.key(msg)
+	case ui.ScrollMsg:
+		w.scroll = max(w.scroll+msg.Delta, 0)
+	case ui.ClickMsg:
+		for _, z := range w.zones {
+			if w.typing == nil && msg.Y == z.line && msg.X >= z.x0 && msg.X < z.x1 {
+				return w.key(tea.KeyPressMsg{Code: z.key, Text: string(z.key)})
+			}
+		}
 	}
 	return w, nil
 }
@@ -273,16 +292,18 @@ func (w *sendWindow) Render(d ui.Display, width, height int) string {
 		lines = append(lines, w.streamLines(d, iw)...)
 		lines = append(lines, "", w.totalLine(d, iw))
 	}
-	on := map[bool]string{true: "on", false: "off"}
-	lines = append(lines, "", ansi.Truncate(fmt.Sprintf("c compressed: %s   w raw: %s   I every snapshot between: %s",
-		on[w.opts.Compressed], on[w.opts.Raw], on[w.opts.Intermediates]), iw, "…"))
+	lines = append(lines, "")
+	w.zones = w.zones[:0]
+	lines = append(lines, w.optionLine(iw, len(lines)))
 	capLine := "t capacity: none"
+
 	switch {
 	case w.typing != nil:
 		capLine = "capacity: " + *w.typing + ui.Cursor(d) + muted.Render("   18TB decimal, 16T binary; enter sets, empty clears")
 	case w.capacity > 0:
 		capLine = "t capacity: " + format.Size(w.capacity, d.Exact)
 	}
+	w.zones = append(w.zones, sendZone{line: len(lines), x0: 0, x1: ansi.StringWidth(capLine), key: 't'})
 	lines = append(lines, ansi.Truncate(capLine, iw, "…"))
 	if w.message != "" {
 		lines = append(lines, warn.Render(ansi.Wrap(w.message, iw, " ")))
@@ -299,6 +320,9 @@ func (w *sendWindow) Render(d ui.Display, width, height int) string {
 	room := max(ih-1, 1)
 	w.scroll = min(w.scroll, max(len(lines)-room, 0))
 	lines = lines[w.scroll:min(len(lines), w.scroll+room)]
+	for i := range w.zones {
+		w.zones[i].line -= w.scroll
+	}
 	return ui.Panel{Title: "Send Size", Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
 }
 
@@ -381,3 +405,26 @@ func (w *sendWindow) commands() []string {
 
 // Typing implements ui.Typing: a capacity is being typed.
 func (w *sendWindow) Typing() bool { return w.typing != nil }
+
+// optionLine is the stream options with their keys, drawn as line, each
+// clickable.
+func (w *sendWindow) optionLine(iw, line int) string {
+	on := map[bool]string{true: "on", false: "off"}
+	var opts strings.Builder
+	for i, o := range []struct {
+		key  rune
+		text string
+	}{
+		{'c', "c compressed: " + on[w.opts.Compressed]},
+		{'w', "w raw: " + on[w.opts.Raw]},
+		{'I', "I every snapshot between: " + on[w.opts.Intermediates]},
+	} {
+		if i > 0 {
+			opts.WriteString("   ")
+		}
+		x := ansi.StringWidth(opts.String())
+		w.zones = append(w.zones, sendZone{line: line, x0: x, x1: x + ansi.StringWidth(o.text), key: o.key})
+		opts.WriteString(o.text)
+	}
+	return ansi.Truncate(opts.String(), iw, "…")
+}

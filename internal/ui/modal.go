@@ -105,6 +105,47 @@ type Actions interface {
 	ToggleWrite() tea.Cmd
 }
 
+// centred is where overlay puts box in width x height cells: its top
+// left corner and its size.
+func centred(box string, width, height int) (x, y, w, h int) {
+	bl := strings.Split(box, "\n")
+	for _, l := range bl {
+		w = max(w, lipgloss.Width(l))
+	}
+	h = len(bl)
+	return max((width-w)/2, 0), max((height-h)/2, 0), w, h
+}
+
+// Dismissible is implemented by modals that a click outside closes, as
+// esc does: those holding nothing typed (lists, menus, messages).
+type Dismissible interface {
+	Dismissible() bool
+}
+
+// modalClick gives a left click inside the modal to it, in the
+// coordinates of what it draws inside its frame (as ClickMsg is for a
+// screen); a click outside closes a Dismissible modal.
+func (m Model) modalClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
+	if msg.Button != tea.MouseLeft {
+		return m, nil
+	}
+	body := m.height - frameLines - len(m.noticeLines())
+	bx, by, bw, bh := centred(m.modal.Render(m.display, m.width-4, body-2), m.width, body)
+	x, y := msg.X-bx, msg.Y-1-by // the content starts below the view bar
+	switch {
+	case x < 0 || y < 0 || x >= bw || y >= bh:
+		if d, ok := m.modal.(Dismissible); ok && d.Dismissible() && !m.modal.Busy() {
+			m.modal = nil
+		}
+		return m, nil
+	case x < 1 || y < 1 || x >= bw-1 || y >= bh-1: // the frame
+		return m, nil
+	}
+	var cmd tea.Cmd
+	m.modal, cmd = m.modal.Update(ClickMsg{X: x - 1, Y: y - 1})
+	return m, cmd
+}
+
 // modalKey handles a key while a modal is open: ctrl+c quits unless a
 // change is running; everything else goes to the modal.
 func (m Model) modalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -206,12 +247,7 @@ func (m Model) noChanges() Modal {
 func overlay(base, box string, width, height int) string {
 	lines := strings.Split(base, "\n")
 	bl := strings.Split(box, "\n")
-	bw := 0
-	for _, l := range bl {
-		bw = max(bw, lipgloss.Width(l))
-	}
-	x := max((width-bw)/2, 0)
-	y := max((height-len(bl))/2, 0)
+	x, y, bw, _ := centred(box, width, height)
 	for i, l := range bl {
 		if y+i >= len(lines) {
 			break

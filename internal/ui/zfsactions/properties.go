@@ -39,6 +39,7 @@ type Properties struct {
 	rows    []propRow
 	cursor  int
 	top     int // first row shown
+	shown   int // how many rows were drawn, from top
 	loading bool
 	busy    bool   // a plan is being built
 	note    string // why the last key did nothing, or a read error
@@ -133,15 +134,7 @@ func (w *Properties) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 	switch msg := msg.(type) {
 	case propsReadMsg:
 		if msg.w == w {
-			was := ""
-			if w.cursor < len(w.rows) {
-				was = w.rows[w.cursor].name
-			}
-			w.loading, w.rows = false, msg.rows
-			w.cursor = max(slices.IndexFunc(w.rows, func(r propRow) bool { return r.name == was }), 0)
-			if msg.err != nil {
-				w.note = "Cannot read the properties: " + safe(msg.err.Error())
-			}
+			w.read(msg)
 		}
 		return w, nil
 	case propsBuiltMsg:
@@ -163,6 +156,63 @@ func (w *Properties) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			return w.choiceKey(msg)
 		}
 		return w.listKey(msg)
+	case ui.ScrollMsg:
+		w.scroll(msg.Delta)
+	case ui.ClickMsg:
+		if !w.loading && !w.busy {
+			return w.click(msg.Y)
+		}
+	}
+	return w, nil
+}
+
+// read takes the properties as read, the cursor kept on its property.
+func (w *Properties) read(msg propsReadMsg) {
+	was := ""
+	if w.cursor < len(w.rows) {
+		was = w.rows[w.cursor].name
+	}
+	w.loading, w.rows = false, msg.rows
+	w.cursor = max(slices.IndexFunc(w.rows, func(r propRow) bool { return r.name == was }), 0)
+	if msg.err != nil {
+		w.note = "Cannot read the properties: " + safe(msg.err.Error())
+	}
+}
+
+// scroll moves the cursor of the list shown by delta.
+func (w *Properties) scroll(delta int) {
+	if c := w.choice; c != nil {
+		c.cursor = max(min(c.cursor+delta, len(c.row.choices)-1), 0)
+		return
+	}
+	w.cursor = max(min(w.cursor+delta, len(w.rows)-1), 0)
+}
+
+// Dismissible implements ui.Dismissible: the window holds nothing typed.
+func (w *Properties) Dismissible() bool { return !w.busy }
+
+// click selects the property or value on line y; on the one selected
+// already, it goes as enter does.
+func (w *Properties) click(y int) (ui.Modal, tea.Cmd) {
+	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
+	if c := w.choice; c != nil {
+		i := y - 2 // under the question and a blank line
+		switch {
+		case i < 0 || i >= len(c.row.choices):
+		case i != c.cursor:
+			c.cursor = i
+		default:
+			return w.choiceKey(enter)
+		}
+		return w, nil
+	}
+	i := w.top + y - 1 // under the header
+	switch {
+	case y < 1 || y > w.shown || i >= len(w.rows):
+	case i != w.cursor:
+		w.cursor = i
+	default:
+		return w.listKey(enter)
 	}
 	return w, nil
 }
@@ -357,6 +407,7 @@ func (w *Properties) listLines(d ui.Display, iw, ih int) []string {
 	if w.cursor >= w.top+shown {
 		w.top = w.cursor - shown + 1
 	}
+	w.shown = min(shown, len(w.rows)-w.top)
 	lines := []string{muted.Render(fmt.Sprintf("  %-*s  %-*s  %s", nameCol, "PROPERTY", valueCol, "VALUE", "FROM"))}
 	for i := w.top; i < len(w.rows) && i < w.top+shown; i++ {
 		r := w.rows[i]

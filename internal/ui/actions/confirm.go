@@ -78,6 +78,16 @@ type Confirm struct {
 	stop     context.CancelFunc
 	stopping bool
 	started  time.Time
+	// zones are the clickable parts drawn, each standing for a key, so a
+	// click goes the way that key does (footZones while the footer is
+	// drawn, by its own lines).
+	zones, footZones []zone
+}
+
+// zone is a clickable part of one line, from x0 to x1, standing for a key.
+type zone struct {
+	line, x0, x1 int
+	key          string
 }
 
 // NewConfirm opens the preview of p.
@@ -172,6 +182,8 @@ func (c *Confirm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 			next.back = c.back
 			return next, nil
 		}
+	case ui.ScrollMsg, ui.ClickMsg:
+		return c.mouse(msg)
 	case tea.KeyPressMsg:
 		m, cmd := c.key(msg)
 		if m == nil && c.stage != running {
@@ -395,3 +407,33 @@ func minTime(a, b time.Time) time.Time {
 // drops its passphrase, as one closed with esc does. It is never called
 // while the plan runs (ui keeps a busy window).
 func (c *Confirm) Wipe() { clear(c.plan.Stdin) }
+
+// mouse scrolls the plan, and gives a click on a zone the key it stands
+// for.
+func (c *Confirm) mouse(msg tea.Msg) (ui.Modal, tea.Cmd) {
+	switch msg := msg.(type) {
+	case ui.ScrollMsg:
+		if c.stage == reviewing {
+			c.scroll = max(c.scroll+msg.Delta, 0)
+		}
+	case ui.ClickMsg:
+		for _, z := range c.zones {
+			if msg.Y == z.line && msg.X >= z.x0 && msg.X < z.x1 {
+				return c.Update(keyPress(z.key))
+			}
+		}
+	}
+	return c, nil
+}
+
+// keyPress is the key press a clicked zone stands for.
+func keyPress(k string) tea.KeyPressMsg {
+	switch k {
+	case "esc":
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	}
+	r := []rune(k)[0]
+	return tea.KeyPressMsg{Code: r, Text: k}
+}

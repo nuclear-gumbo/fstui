@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -24,6 +26,44 @@ type fileReview struct {
 	data     []byte
 	diff     []string
 	problems []config.Problem
+	choices  reviewChoices
+}
+
+// reviewChoices are a review's buttons as drawn, and the key each stands
+// for, so a click goes the way that key does.
+type reviewChoices struct {
+	line  int
+	spans [][2]int
+	keys  []string
+}
+
+// draw adds the buttons as the last line of text: Keep the Old File and
+// Write, or Go Back when the change cannot be saved.
+func (c *reviewChoices) draw(d Display, text string, canSave bool) string {
+	labels, ks := []string{"Go Back"}, []string{"esc"}
+	if canSave {
+		labels, ks = []string{"Keep the Old File", "Write"}, []string{"esc", keys.Get(keys.Write).Keys()[0]}
+	}
+	row, spans := Buttons(d, labels...)
+	text += "\n\n" + row
+	c.line, c.spans, c.keys = lipgloss.Height(text)-1, spans, ks
+	return text
+}
+
+// clickKey is the key a click at x, y stands for, if it is on a button.
+func (c *reviewChoices) clickKey(x, y int) (tea.KeyPressMsg, bool) {
+	if y != c.line {
+		return tea.KeyPressMsg{}, false
+	}
+	i := ButtonAt(c.spans, x)
+	if i < 0 {
+		return tea.KeyPressMsg{}, false
+	}
+	if c.keys[i] == "esc" {
+		return tea.KeyPressMsg{Code: tea.KeyEscape}, true
+	}
+	r := []rune(c.keys[i])[0]
+	return tea.KeyPressMsg{Code: r, Text: c.keys[i]}, true
 }
 
 // newFileReview stages next for file, which holds cur now; userFile is
@@ -87,8 +127,8 @@ func (r *fileReview) render(d Display, width, height int, extra []string) string
 	} else {
 		lines = append(lines, ansi.Wrap(fmt.Sprintf("%s writes the file and keeps the current one as a backup; %s keeps it as it is.", write, cancel), width, ""))
 	}
-	if over := len(lines) - height; over > 0 {
-		lines = append(lines[:3], lines[3+over:]...)
+	if over := len(lines) - height + 2; over > 0 { // the buttons take two lines
+		lines = append(lines[:3], lines[min(3+over, len(lines)):]...)
 	}
-	return strings.Join(lines, "\n")
+	return r.choices.draw(d, strings.Join(lines, "\n"), len(r.problems) == 0)
 }

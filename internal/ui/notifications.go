@@ -109,7 +109,18 @@ func (n *Notifications) Update(msg tea.Msg) tea.Cmd {
 	case ScrollMsg:
 		n.cursor = max(min(n.cursor+msg.Delta, len(chs)-1), 0)
 	case ClickMsg:
-		if i := msg.Y - n.top; n.form == nil && n.review == nil && i >= 0 && i < len(chs) {
+		switch i := msg.Y - n.top; {
+		case n.review != nil:
+			if k, ok := n.review.choices.clickKey(msg.X, msg.Y); ok {
+				return n.key(k, chs)
+			}
+		case n.form != nil:
+			if done, keep := n.form.clickButton(msg.X, msg.Y); done {
+				n.closeForm(keep)
+			} else {
+				n.form.click(msg.Y)
+			}
+		case i >= 0 && i < len(chs):
 			n.cursor = i
 		}
 	case tea.KeyPressMsg:
@@ -125,11 +136,7 @@ func (n *Notifications) key(msg tea.KeyPressMsg, chs []config.Channel) tea.Cmd {
 		return n.reviewKey(msg)
 	case n.form != nil:
 		if done, keep := n.form.key(msg); done {
-			f := n.form
-			n.form = nil
-			if keep {
-				n.finishForm(f)
-			}
+			n.closeForm(keep)
 		}
 		return nil
 	case n.editKey(msg):
@@ -203,6 +210,7 @@ func (n *Notifications) render(d Display, width, height int) string {
 		lines = append(lines, "", ansi.Wrap("Unsaved changes; "+keyName(keys.Save)+" reviews them.", width, ""))
 	}
 	if len(nc.Channels) > 0 {
+		n.cursor = min(n.cursor, len(nc.Channels)-1) // a dropped change can leave fewer
 		ch := nc.Channels[n.cursor]
 		switch r := n.results[ch.Name]; {
 		case n.sending == ch.Name:
@@ -278,3 +286,12 @@ var (
 	formDone = key.NewBinding(key.WithKeys("ctrl+enter"), key.WithHelp("ctrl+enter", "finish"))
 	formDrop = key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "drop the form"))
 )
+
+// closeForm leaves the channel form, applying it if keep.
+func (n *Notifications) closeForm(keep bool) {
+	f := n.form
+	n.form = nil
+	if keep {
+		n.finishForm(f)
+	}
+}

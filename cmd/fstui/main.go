@@ -295,14 +295,19 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 	secretsFiles := config.SecretsFiles(user)
 	notifications := ui.NewNotifications(user, cfg, func() (config.Secrets, []config.Problem) { return config.LoadSecrets(secretsFiles...) }, backends.notifyInfo, tester)
 	alerts := ui.NewAlerts(user, cfg, backends.poolNames)
-	screens, sets, firstSet := viewSets(backends, cfg.UI.Storage,
-		append(writeScreens, configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg)))
+	settingsView := configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg)
+	start := startView(l.dashboard, cfg.UI.StartView)
+	if empty && len(cfg.Hosts) == 0 { // nothing to list: open where hosts are added
+		settingsView.ShowHosts()
+		start, empty = settingsView.Number(), false
+	}
+	screens, sets, firstSet := viewSets(backends, cfg.UI.Storage, append(writeScreens, settingsView))
 
 	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Expert: cfg.Expert, Notices: notices}
 	profile := colorProfile()
 	m := ui.New(session, screens, ui.Options{
 		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
-		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: startView(l.dashboard, cfg.UI.StartView), NoBlink: !cfg.UI.CursorBlink,
+		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: start, NoBlink: !cfg.UI.CursorBlink,
 		Actions: actions, Hosts: hosts, Config: cfg, Sets: sets, StartSet: firstSet, StartHosts: empty,
 	})
 	next, err := runProgram(m, profile)

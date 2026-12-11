@@ -34,11 +34,17 @@ func (c *Confirm) Render(d ui.Display, width, height int) string {
 	iw, _ := ui.Inner(w, height)
 	// Entries may hold several lines (a wrapped message): count lines.
 	body := c.body(d, iw)
+	c.footZones = c.footZones[:0]
 	foot := c.footer(d, iw)
 	room := max(height-3-len(foot), 1) // the border, and a blank line above the footer
 	c.scroll = min(c.scroll, max(len(body)-room, 0))
 	shown := body[c.scroll:min(len(body), c.scroll+room)]
 	lines := append(append(shown, ""), foot...)
+	c.zones = c.zones[:0]
+	for _, z := range c.footZones {
+		z.line += len(shown) + 1
+		c.zones = append(c.zones, z)
+	}
 	// The title is the change itself; nothing has happened yet.
 	title := fit(safe(c.plan.Summary), iw-2)
 	return ui.Panel{Title: title, Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
@@ -138,10 +144,10 @@ func (c *Confirm) result(d ui.Display, w int) []string {
 		return []string{ok.Render(fit("Done. This is the demo: only its own copy of the pools changed.", w))}
 	case c.err == nil:
 		out := []string{ok.Render("Done.")}
-		for _, s := range r.Ran { // what zfs said although it worked, unless expected
+		for _, s := range r.Ran { // what the tool said although it worked, unless expected
 			msg := strings.TrimSpace(s.Stderr.Raw())
 			if msg != "" && (s.Argv.Done == "" || !strings.Contains(msg, s.Argv.Done)) {
-				out = append(out, muted.Render(fit("zfs says: "+safe(msg), w)))
+				out = append(out, muted.Render(fit(string(s.Argv.Tool)+" says: "+safe(msg), w)))
 			}
 		}
 		return out
@@ -222,9 +228,9 @@ func (c *Confirm) footer(d ui.Display, w int) []string {
 		return []string{warn.Render("Running. This cannot be stopped part way; wait for the result.")}
 	case finished:
 		if c.changed && c.rebuild != nil {
-			return []string{muted.Render("r looks again at the system as it is now. esc closes.")}
+			return []string{c.hint(muted, 0, "r looks again at the system as it is now.", "r", " esc closes.", "esc")}
 		}
-		return []string{muted.Render("esc closes")}
+		return []string{c.hint(muted, 0, "esc closes", "esc")}
 	case reviewing:
 	}
 	if err := c.blocked(); err != nil {
@@ -232,11 +238,10 @@ func (c *Confirm) footer(d ui.Display, w int) []string {
 		if c.saved != "" {
 			out = append(out, d.Palette.Style(theme.Accent).Render(fit(safe(c.saved), w)))
 		}
-		hint := "esc closes"
 		if c.save != nil && len(c.plan.Blocked) == 0 && c.saved == "" {
-			hint = "ctrl+s saves it for later, in Plans. esc closes."
+			return append(out, c.hint(muted, len(out), "ctrl+s saves it for later, in Plans.", "ctrl+s", " esc closes.", "esc"))
 		}
-		return append(out, muted.Render(hint))
+		return append(out, c.hint(muted, len(out), "esc closes", "esc"))
 	}
 	var out []string
 	if c.saved != "" {
@@ -247,25 +252,52 @@ func (c *Confirm) footer(d ui.Display, w int) []string {
 	}
 	switch c.tier {
 	case mutate.High:
-		return append(out, c.highFooter(d, w)...)
+		return append(out, c.highFooter(d, w, len(out))...)
 	case mutate.Medium:
-		return append(out, c.buttons(d), muted.Render("y selects "+c.verb()+", enter presses the selected button, esc or n cancels"))
+		return append(out, c.buttons(d, len(out)), muted.Render("y selects "+c.verb()+", enter presses the selected button, esc or n cancels"))
 	case mutate.Low:
 	}
-	return append(out, d.Palette.Style(theme.Accent).Bold(true).Render("y")+muted.Render(" or enter: "+strings.ToLower(c.verb())+", n or esc: cancel"))
+	return append(out, c.buttons(d, len(out)), d.Palette.Style(theme.Accent).Bold(true).Render("y")+muted.Render(" or enter: "+strings.ToLower(c.verb())+", n or esc: cancel"))
 }
 
-func (c *Confirm) buttons(d ui.Display) string {
+// hint draws footer line `line` from parts, text then the key a click on
+// that text stands for, and makes each part clickable.
+func (c *Confirm) hint(style lipgloss.Style, line int, parts ...string) string {
+	var b strings.Builder
+	x := 0
+	for i := 0; i+1 < len(parts); i += 2 {
+		w := lipgloss.Width(parts[i])
+		c.footZones = append(c.footZones, zone{line: line, x0: x, x1: x + w, key: parts[i+1]})
+		b.WriteString(parts[i])
+		x += w
+	}
+	return style.Render(b.String())
+}
+
+// buttons are Cancel and the verb, on footer line `line`. A click on
+// Cancel cancels; on the verb it goes as y does, and on the verb that
+// already has the focus as enter does: in the medium tier that is two
+// clicks, as it is two keys.
+func (c *Confirm) buttons(d ui.Display, line int) string {
 	focus := d.Palette.Style(theme.Accent).Bold(true).Reverse(true)
 	plain := d.Palette.Style(theme.Muted)
-	cancel, confirm := focus.Render(" Cancel "), plain.Render(" "+c.verb()+" ")
-	if c.confirm {
-		cancel, confirm = plain.Render(" Cancel "), focus.Render(" "+c.verb()+" ")
+	cancelText, verbText := " Cancel ", " "+c.verb()+" "
+	cancel, confirm := focus.Render(cancelText), plain.Render(verbText)
+	if c.confirm || c.tier == mutate.Low {
+		cancel, confirm = plain.Render(cancelText), focus.Render(verbText)
 	}
+	verbKey := "y"
+	if c.confirm {
+		verbKey = "enter"
+	}
+	cw := lipgloss.Width(cancelText)
+	c.footZones = append(c.footZones,
+		zone{line: line, x0: 0, x1: cw, key: "n"},
+		zone{line: line, x0: cw + 2, x1: cw + 2 + lipgloss.Width(verbText), key: verbKey})
 	return cancel + "  " + confirm
 }
 
-func (c *Confirm) highFooter(d ui.Display, w int) []string {
+func (c *Confirm) highFooter(d ui.Display, w, line int) []string {
 	muted := d.Palette.Style(theme.Muted)
 	want := termtext.New(c.expected()).Display()
 	state := d.Palette.Style(theme.Warn).Render("does not match")
@@ -276,7 +308,7 @@ func (c *Confirm) highFooter(d ui.Display, w int) []string {
 	return []string{
 		fit("To proceed, type "+lipgloss.NewStyle().Bold(true).Render(want), w),
 		fit("> "+typed+ui.Cursor(d)+"  "+state, w),
-		muted.Render("esc cancels"),
+		c.hint(muted, line+2, "esc cancels", "esc"),
 	}
 }
 

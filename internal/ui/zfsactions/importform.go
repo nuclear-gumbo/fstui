@@ -38,7 +38,10 @@ type importForm struct {
 	chosen            int // index into found, -1 for none
 	newName           string
 	readOnly, noMount bool
-	focus             int // 0 dir, 1..len(found) pools, then the options
+	focus             int   // 0 dir, 1..len(found) pools, then the options
+	lineRow           []int // the row on each line drawn, -1 for none (for clicks)
+	buttonLine        int   // where Cancel and See What It Does were drawn
+	buttons           [][2]int
 }
 
 type importScanMsg struct {
@@ -129,8 +132,43 @@ func (f *importForm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 		return f.confirm(msg.plan, f.rebuild()), nil
 	case tea.KeyPressMsg:
 		return f.key(msg)
+	case ui.ScrollMsg:
+		if !f.busy && !f.scanning {
+			f.focus = max(min(f.focus+msg.Delta, f.rows()-1), 0)
+		}
+	case ui.ClickMsg:
+		return f.click(msg.X, msg.Y)
 	}
 	return f, nil
+}
+
+// click presses Cancel or See What It Does, or focuses the row drawn on
+// line y; on a pool or a switch focused already, it goes as space does
+// (choose it, or switch it).
+func (f *importForm) click(x, y int) (ui.Modal, tea.Cmd) {
+	if f.busy || f.scanning {
+		return f, nil
+	}
+	if y == f.buttonLine {
+		switch ui.ButtonAt(f.buttons, x) {
+		case 0:
+			return nil, nil
+		case 1:
+			return f, f.build()
+		}
+	}
+	if y < 0 || y >= len(f.lineRow) || f.lineRow[y] < 0 {
+		return f, nil
+	}
+	i := f.lineRow[y]
+	if i != f.focus {
+		f.focus = i
+		return f, nil
+	}
+	if i == 0 || f.option() == importNewName { // text: the focus is all a click gives
+		return f, nil
+	}
+	return f.key(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 }
 
 func (f *importForm) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
@@ -218,29 +256,8 @@ func (f *importForm) Render(d ui.Display, width, height int) string {
 		}
 		return v
 	}
-	lines := []string{label(0, "Look in (empty: the usual /dev places; enter looks again)") + ": " + text(0, f.dir), ""}
-	switch {
-	case f.scanning:
-		lines = append(lines, muted.Render("Looking for pools…"))
-	case len(f.found) == 0:
-		lines = append(lines, muted.Render("No pool to import was found."))
-	}
-	for i, p := range f.found {
-		mark := "  "
-		if i == f.chosen {
-			mark = "> "
-		}
-		lines = append(lines, fit(label(1+i, mark+p.Name.Display()+"  "+p.State+"  id "+p.ID), iw))
-		if i == f.chosen {
-			lines = append(lines, f.details(d, p, iw)...)
-		}
-	}
-	base := 1 + len(f.found)
-	onOff := map[bool]string{true: "on", false: "off"}
-	lines = append(lines, "",
-		label(base+importNewName, "Import under a new name (empty: keep it)")+": "+text(base+importNewName, f.newName),
-		label(base+importReadOnly, "Read-only (nothing is written)")+": "+onOff[f.readOnly],
-		label(base+importNoMount, "Do not mount its filesystems")+": "+onOff[f.noMount], "")
+	lines := f.formLines(d, iw, label, text)
+	lines = append(lines, "")
 	switch {
 	case f.busy:
 		lines = append(lines, muted.Render("Planning…"))
@@ -249,6 +266,9 @@ func (f *importForm) Render(d ui.Display, width, height int) string {
 	default:
 		lines = append(lines, muted.Render("Looking reads only the disks' labels. Nothing changes yet."))
 	}
+	row, spans := ui.Buttons(d, "Cancel", "See What It Does")
+	lines = append(lines, "", row)
+	f.buttonLine, f.buttons = len(lines)-1, spans
 	return ui.Panel{Title: "Import a Pool", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 
@@ -272,3 +292,44 @@ func (f *importForm) details(d ui.Display, p zfs.Importable, iw int) []string {
 
 // Typing implements ui.Typing: the directory or the new name has focus.
 func (f *importForm) Typing() bool { return f.focus == 0 || f.option() == importNewName }
+
+// formLines are the form's rows: the place to look, the pools found (the
+// chosen one with its details), and the options; each line's row is
+// kept for clicks.
+func (f *importForm) formLines(d ui.Display, iw int, label, text func(int, string) string) []string {
+	muted := d.Palette.Style(theme.Muted)
+	var lines []string
+	f.lineRow = f.lineRow[:0]
+	// add puts lines in the form, each standing for row (-1 for none).
+	add := func(row int, ls ...string) {
+		lines = append(lines, ls...)
+		for range ls {
+			f.lineRow = append(f.lineRow, row)
+		}
+	}
+	add(0, label(0, "Look in (empty: the usual /dev places; enter looks again)")+": "+text(0, f.dir))
+	add(-1, "")
+	switch {
+	case f.scanning:
+		add(-1, muted.Render("Looking for pools…"))
+	case len(f.found) == 0:
+		add(-1, muted.Render("No pool to import was found."))
+	}
+	for i, p := range f.found {
+		mark := "  "
+		if i == f.chosen {
+			mark = "> "
+		}
+		add(1+i, fit(label(1+i, mark+p.Name.Display()+"  "+p.State+"  id "+p.ID), iw))
+		if i == f.chosen {
+			add(-1, f.details(d, p, iw)...)
+		}
+	}
+	base := 1 + len(f.found)
+	onOff := map[bool]string{true: "on", false: "off"}
+	add(-1, "")
+	add(base+importNewName, label(base+importNewName, "Import under a new name (empty: keep it)")+": "+text(base+importNewName, f.newName))
+	add(base+importReadOnly, label(base+importReadOnly, "Read-only (nothing is written)")+": "+onOff[f.readOnly])
+	add(base+importNoMount, label(base+importNoMount, "Do not mount its filesystems")+": "+onOff[f.noMount])
+	return lines
+}

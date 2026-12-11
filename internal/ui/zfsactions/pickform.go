@@ -36,6 +36,8 @@ type pickForm struct {
 	err           string
 	cursor        int // a usable device, or len(usable) for overwrite
 	overwrite     bool
+	buttonLine    int // where Cancel and See What It Does were drawn
+	buttons       [][2]int
 }
 
 type pickDevicesMsg struct {
@@ -94,6 +96,50 @@ func (f *pickForm) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 		return f.confirm(msg.plan, f.rebuild(msg.plan.Params["new"])), nil
 	case tea.KeyPressMsg:
 		return f.key(msg)
+	case ui.ScrollMsg:
+		if !f.busy && !f.loading {
+			f.cursor = max(min(f.cursor+msg.Delta, len(f.usable)), 0)
+		}
+	case ui.ClickMsg:
+		if msg.Y == f.buttonLine {
+			return f.button(msg.X)
+		}
+		return f.click(msg.Y)
+	}
+	return f, nil
+}
+
+// button presses Cancel, or See What It Does for the device selected.
+func (f *pickForm) button(x int) (ui.Modal, tea.Cmd) {
+	switch b := ui.ButtonAt(f.buttons, x); {
+	case f.busy || f.loading:
+	case b == 0:
+		return nil, nil
+	case b == 1 && f.cursor < len(f.usable):
+		return f.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+	case b == 1:
+		f.err = "Choose the new device first."
+	}
+	return f, nil
+}
+
+// click selects the device on line y (under the heading) or the
+// overwrite switch (after a blank line); on the one selected already,
+// it goes as enter does.
+func (f *pickForm) click(y int) (ui.Modal, tea.Cmd) {
+	if f.busy || f.loading || len(f.usable) == 0 {
+		return f, nil
+	}
+	i := y - 1
+	if y == len(f.usable)+2 {
+		i = len(f.usable)
+	}
+	switch {
+	case i < 0 || i > len(f.usable) || (i == len(f.usable) && y != len(f.usable)+2):
+	case i != f.cursor:
+		f.cursor = i
+	default:
+		return f.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 	}
 	return f, nil
 }
@@ -165,5 +211,8 @@ func (f *pickForm) Render(d ui.Display, width, height int) string {
 	default:
 		lines = append(lines, muted.Render("Nothing changes yet."))
 	}
+	row, spans := ui.Buttons(d, "Cancel", "See What It Does")
+	lines = append(lines, "", row)
+	f.buttonLine, f.buttons = len(lines)-1, spans
 	return ui.Panel{Title: title, Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }

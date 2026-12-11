@@ -4,6 +4,7 @@ package ui
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 
@@ -123,12 +124,27 @@ func (h *Hosts) Update(msg tea.Msg) tea.Cmd {
 	case ConfigMsg:
 		h.cfg = msg.Config
 		h.cursor = min(h.cursor, len(h.names())-1)
+	case hostKeyPickedMsg:
+		if h.form != nil && msg.form == h.form {
+			h.form.values["identity_file"] = msg.value
+		}
 	case hostTestMsg:
 		h.testing, h.results[msg.name] = "", msg.text
 	case ScrollMsg:
 		h.cursor = max(min(h.cursor+msg.Delta, len(h.names())-1), 0)
 	case ClickMsg:
-		if i := msg.Y - h.top; h.form == nil && h.review == nil && i >= 0 && i < len(h.names()) {
+		switch i := msg.Y - h.top; {
+		case h.review != nil:
+			if k, ok := h.review.choices.clickKey(msg.X, msg.Y); ok {
+				return h.key(k)
+			}
+		case h.form != nil:
+			if done, keep := h.form.clickButton(msg.X, msg.Y); done {
+				h.closeForm(keep)
+			} else {
+				h.form.click(msg.Y)
+			}
+		case i >= 0 && i < len(h.names()):
 			h.cursor = i
 		}
 	case tea.KeyPressMsg:
@@ -148,13 +164,11 @@ func (h *Hosts) key(msg tea.KeyPressMsg) tea.Cmd {
 			h.review = nil
 		}
 		return cmd
+	case h.form != nil && msg.String() == "space" && h.form.fields()[h.form.cursor].key == "identity_file":
+		return h.pickKey()
 	case h.form != nil:
 		if done, keep := h.form.key(msg); done {
-			f := h.form
-			h.form = nil
-			if keep {
-				h.finishForm(f)
-			}
+			h.closeForm(keep)
 		}
 		return nil
 	}
@@ -205,7 +219,7 @@ func hostFields(map[string]string) []formField {
 	return []formField{
 		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _, as --host and the host list show it: pve1"},
 		{key: "destination", label: "Destination", group: "Host", hint: "An alias from ~/.ssh/config, or user@host: root@pve1. ssh HOST must log in without a password prompt"},
-		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone: ~/.ssh/fstui_ed25519"},
+		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone: ~/.ssh/fstui_ed25519. space lists the keys in ~/.ssh"},
 	}
 }
 
@@ -298,7 +312,13 @@ func (h *Hosts) saved() {
 	if h.edit.checked != nil {
 		h.cfg.Notifications.Hosts = h.edit.checked
 	}
+	h.dropEdit()
+}
+
+// dropEdit forgets the changes not saved; the rows may be fewer then.
+func (h *Hosts) dropEdit() {
 	h.edit = nil
+	h.cursor = min(h.cursor, len(h.names())-1)
 }
 
 // stage writes the new file to a private temporary file for review.
@@ -315,7 +335,8 @@ func (h *Hosts) stage() *fileReview {
 		return nil
 	}
 	if string(next) == string(cur) {
-		h.edit, h.message = nil, "No changes to save."
+		h.dropEdit()
+		h.message = "No changes to save: " + file + " says this already. If its hosts are not listed here, the notice at startup says why fstui does not read it."
 		return nil
 	}
 	r, err := newFileReview(h.file, file, cur, next)
@@ -398,4 +419,34 @@ func (h *Hosts) render(d Display, width, height int) string {
 		lines = append(lines, "", ansi.Wrap(h.message, width, ""))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// hostKeyPickedMsg is the key chosen for the host form open then.
+type hostKeyPickedMsg struct {
+	form  *hostForm
+	value string
+}
+
+// pickKey lists the keys in ~/.ssh for the host's key file, and none
+// (remote.identity_file or ssh's own choice).
+func (h *Hosts) pickKey() tea.Cmd {
+	home, _ := os.UserHomeDir() // without one, only none is offered
+	opts := []PickOption{{Label: "None", Note: "remote.identity_file, or your ssh configuration and agent"}}
+	for _, k := range config.PrivateKeys(home) {
+		opts = append(opts, PickOption{Label: k, Value: k})
+	}
+	f := h.form
+	p := NewPicker("Key File", opts, f.values["identity_file"], func(o PickOption) tea.Msg {
+		return hostKeyPickedMsg{form: f, value: o.Value}
+	})
+	return func() tea.Msg { return OpenModalMsg{Modal: p} }
+}
+
+// closeForm leaves the host form, applying it if keep.
+func (h *Hosts) closeForm(keep bool) {
+	f := h.form
+	h.form = nil
+	if keep {
+		h.finishForm(f)
+	}
 }

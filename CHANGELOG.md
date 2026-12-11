@@ -4,6 +4,19 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Windows take the mouse: menus, forms, the confirmation, the host list, the properties and pool windows. A click selects, and a click on the selection does what enter does. A confirmation still takes as many steps as with keys. A click outside a list, menu or message closes it.
+- Key File, in the Config view and in a host's form, lists the private keys in your `~/.ssh` to choose from.
+
+### Fixed
+
+- The Config view's Hosts tab crashed after adding a host that the config file already had. This happened when fstui was not reading that file.
+- In the host list, enter on the host shown now closes the list. It used to do nothing.
+- A Btrfs change's result named zfs for what btrfs said.
+- A host without ZFS no longer brings a warning about it. A warning is left for ZFS tools fstui will not run there.
+- A machine with nothing to show and no hosts set up opens on the Config view's Hosts tab, where hosts are added. It used to open a host list with only this machine in it.
+
 ## [0.11.3] - 2026-12-11
 
 Clearer messages for a machine with nothing to show, and one form for every empty view.

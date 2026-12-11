@@ -58,6 +58,7 @@ type hostList struct {
 	entries []HostEntry
 	status  map[string]string
 	cursor  int
+	rows    []int // the entry on each line drawn, -1 for none (for clicks)
 }
 
 func openHosts(l HostLister, cfg config.Config) (Modal, tea.Cmd) {
@@ -80,6 +81,9 @@ func (h *hostList) read(es []HostEntry) tea.Cmd {
 
 func (h *hostList) Busy() bool { return false }
 
+// Dismissible implements Dismissible: the list holds nothing typed.
+func (h *hostList) Dismissible() bool { return true }
+
 func (h *hostList) Keys() []key.Binding {
 	return []key.Binding{keys.As(keys.Select, "show this host"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.As(keys.Back, "close")}
 }
@@ -98,6 +102,16 @@ func (h *hostList) Update(msg tea.Msg) (Modal, tea.Cmd) {
 		}
 		h.sort()
 		return h, nil
+	case ScrollMsg:
+		h.cursor = max(min(h.cursor+msg.Delta, len(h.entries)-1), 0)
+	case ClickMsg:
+		if msg.Y < len(h.rows) && h.rows[msg.Y] >= 0 {
+			if i := h.rows[msg.Y]; i != h.cursor {
+				h.cursor = i
+				return h, nil
+			}
+			return h.choose()
+		}
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, keys.Get(keys.Back), keys.Get(keys.Hosts)):
@@ -107,12 +121,19 @@ func (h *hostList) Update(msg tea.Msg) (Modal, tea.Cmd) {
 		case key.Matches(msg, keys.Get(keys.Up)):
 			h.cursor = max(h.cursor-1, 0)
 		case key.Matches(msg, keys.Get(keys.Select)):
-			if e := h.entries[h.cursor]; !e.Current {
-				return nil, func() tea.Msg { return SwitchHostMsg{Host: e} }
-			}
+			return h.choose()
 		}
 	}
 	return h, nil
+}
+
+// choose shows the host under the cursor; the one shown now just closes
+// the list.
+func (h *hostList) choose() (Modal, tea.Cmd) {
+	if e := h.entries[h.cursor]; !e.Current {
+		return nil, func() tea.Msg { return SwitchHostMsg{Host: e} }
+	}
+	return nil, nil
 }
 
 // sort keeps this machine and the configured hosts first, in their
@@ -138,11 +159,13 @@ func (h *hostList) Render(d Display, width, height int) string {
 		nameCol = max(nameCol, len(e.Name))
 	}
 	var lines []string
+	h.rows = h.rows[:0]
 	group := "\x00"
 	for i, e := range h.entries {
 		if e.Cluster != group {
 			if group = e.Cluster; group != "" {
 				lines = append(lines, "", muted.Render("Proxmox VE cluster "+termtext.New(group).Display()))
+				h.rows = append(h.rows, -1, -1)
 			}
 		}
 		marker := "  "
@@ -161,6 +184,7 @@ func (h *hostList) Render(d Display, width, height int) string {
 		}
 		line := marker + pad(nameCol, e.Name) + "  " + muted.Render(termtext.New(status).Display())
 		lines = append(lines, fit(line, iw))
+		h.rows = append(h.rows, i)
 	}
 	lines = append(lines, "", muted.Render(fit("Hosts are reached over SSH; the Config view's Hosts tab adds them.", iw)))
 	return Panel{Title: "Hosts", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))

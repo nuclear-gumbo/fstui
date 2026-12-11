@@ -115,8 +115,9 @@ type Typing interface {
 // for up and 1 for down. Lists move their selection, other views scroll.
 type ScrollMsg struct{ Delta int }
 
-// ClickMsg is a left click inside the active screen's area, in the
-// screen's own coordinates: row 0 is the first line the screen drew.
+// ClickMsg is a left click inside the active screen's area, or inside
+// an open modal, in its own coordinates: row 0 is the first line the
+// screen drew, or the modal drew inside its frame.
 type ClickMsg struct{ X, Y int }
 
 // Claimer is implemented by screens that use a key the root otherwise
@@ -419,18 +420,31 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.paste(msg)
 	case OpenChangesMsg:
 		return m.openChanges()
+	case tea.MouseWheelMsg, tea.MouseClickMsg:
+		return m.mouse(msg)
+	}
+	return m.broadcast(msg)
+}
+
+// mouse sends the wheel and clicks to the open modal, else to the
+// screen.
+func (m Model) mouse(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
 	case tea.MouseWheelMsg:
-		if m.modal != nil {
-			return m, nil
+		w := wheel(msg, m.opts.Natural)
+		if m.modal == nil || w == nil {
+			return m.toScreen(w)
 		}
-		return m.toScreen(wheel(msg, m.opts.Natural))
+		var cmd tea.Cmd
+		m.modal, cmd = m.modal.Update(w)
+		return m, cmd
 	case tea.MouseClickMsg:
 		if m.modal != nil {
-			return m, nil
+			return m.modalClick(msg)
 		}
 		return m.click(msg)
 	}
-	return m.broadcast(msg)
+	return m, nil
 }
 
 // broadcast gives a message to the modal and to every screen: replies

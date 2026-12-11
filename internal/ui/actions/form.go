@@ -70,6 +70,10 @@ type Form struct {
 	buildSecret BuildSecret
 	// back, if set, is the window esc returns to, instead of closing.
 	back func() (ui.Modal, tea.Cmd)
+	// buttonLine and buttons are where Cancel and See What It Does were
+	// drawn, for clicks.
+	buttonLine int
+	buttons    [][2]int
 }
 
 // ReturnTo makes esc return to the window back opens, instead of closing.
@@ -213,8 +217,32 @@ func (f *Form) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 		return f.confirm(msg.plan, func(ctx context.Context) (*mutate.Plan, error) { return build(ctx, values) }), nil
 	case tea.KeyPressMsg:
 		return f.key(msg)
+	case ui.ClickMsg:
+		if msg.Y == f.buttonLine && !f.busy {
+			switch ui.ButtonAt(f.buttons, msg.X) {
+			case 0:
+				return f.key(tea.KeyPressMsg{Code: tea.KeyEscape})
+			case 1:
+				return f, f.submit()
+			}
+		}
+		f.click(msg.Y)
+	case ui.ScrollMsg:
+		f.focus = max(min(f.focus+msg.Delta, len(f.fields)-1), 0)
 	}
 	return f, nil
+}
+
+// click focuses the field on line y (one per line); on a switch that
+// has the focus already, it switches it.
+func (f *Form) click(y int) {
+	switch {
+	case f.busy || y < 0 || y >= len(f.fields):
+	case y != f.focus:
+		f.focus = y
+	case f.fields[y].Switch:
+		f.values[y] = boolString(f.values[y] != "true")
+	}
 }
 
 func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
@@ -335,6 +363,9 @@ func (f *Form) Render(d ui.Display, width, height int) string {
 		}
 		lines = append(lines, muted.Render(hint))
 	}
+	row, spans := ui.Buttons(d, "Cancel", "See What It Does")
+	lines = append(lines, "", row)
+	f.buttonLine, f.buttons = len(lines)-1, spans
 	return ui.Panel{Title: lipgloss.NewStyle().Render(f.title), Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 
