@@ -6,7 +6,6 @@ package testfs
 
 import (
 	"os"
-	"strings"
 	"testing"
 )
 
@@ -38,37 +37,5 @@ func TestIntegrationNewAndCleanup(t *testing.T) {
 	}
 	if mounted(mount) {
 		t.Errorf("%s still mounted", mount)
-	}
-}
-
-// ext4 and XFS are made, mounted and removed; the damage helpers do what
-// they say: an error recorded, a filesystem that stopped writing.
-func TestIntegrationExt4AndXFS(t *testing.T) {
-	e := Ext4(t, "-e", "remount-ro")
-	if err := os.WriteFile(e.Path("f"), []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	e.Sync()
-	errs := func() string {
-		b, err := os.ReadFile("/sys/fs/ext4/" + e.Node() + "/errors_count")
-		if err != nil {
-			t.Fatal(err)
-		}
-		return strings.TrimSpace(string(b))
-	}
-	if errs() != "0" {
-		t.Fatalf("errors %s at the start", errs())
-	}
-	e.Ext4BreakFile("f", "errors=remount-ro")
-	if errs() == "0" {
-		t.Error("no error recorded")
-	}
-	if err := os.WriteFile(e.Path("g"), []byte("x"), 0o600); err == nil {
-		t.Error("ext4 still writes after an error under remount-ro")
-	}
-	x := XFS(t)
-	x.XFSShutdown()
-	if _, err := os.ReadDir(x.Mount); err == nil {
-		t.Error("a shut down XFS still lists its root")
 	}
 }

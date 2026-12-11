@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package testfs builds throwaway Linux filesystems (Btrfs, ext4, XFS) on
-// sparse files for integration tests, and refuses to change anything it
-// did not make.
+// Package testfs builds throwaway Btrfs filesystems on sparse files for
+// integration tests, and refuses to change anything it did not make.
 //
 // Every filesystem it creates is labelled Prefix plus a random suffix, lives
 // on files under Dir attached as loop devices, is mounted under Dir/mnt, and
@@ -64,26 +63,6 @@ func Btrfs(t testing.TB, profile string, n int) *FS {
 	t.Helper()
 	return newFS(t, "b", n, func(label string, devs []string) (string, []string) {
 		return "mkfs.btrfs", append([]string{"-q", "-f", "-L", label, "-d", profile, "-m", profile}, devs...)
-	})
-}
-
-// Ext4 makes an ext4 filesystem on one sparse file, with mkfs.ext4's
-// further options given (such as "-e", "remount-ro"), and mounts it.
-// ext4 labels hold 16 characters at most.
-func Ext4(t testing.TB, opts ...string) *FS {
-	t.Helper()
-	return newFS(t, "e", 1, func(label string, devs []string) (string, []string) {
-		return "mkfs.ext4", append(append([]string{"-q", "-F", "-L", label[:16]}, opts...), devs...)
-	})
-}
-
-// XFS makes an XFS filesystem on one sparse file, with mkfs.xfs's further
-// options given, and mounts it. XFS labels hold 12 characters at most, so
-// its label is shorter than the others.
-func XFS(t testing.TB, opts ...string) *FS {
-	t.Helper()
-	return newFS(t, "x", 1, func(label string, devs []string) (string, []string) {
-		return "mkfs.xfs", append(append([]string{"-q", "-f", "-L", label[:12]}, opts...), devs...)
 	})
 }
 
@@ -351,40 +330,6 @@ func (fs *FS) CorruptData(i int) {
 func (fs *FS) Scrub() error {
 	_, err := run("btrfs", "scrub", "start", "-B", fs.Mount)
 	return err
-}
-
-// Node is the kernel's name of the filesystem's first device ("loop3"),
-// the name its directory has in /sys/fs/ext4 and /sys/fs/xfs.
-func (fs *FS) Node() string { return filepath.Base(fs.Devices[0]) }
-
-// Ext4Error has ext4 record an error, as it does for damage it meets,
-// through its sysfs trigger: counted, without stopping the filesystem.
-func (fs *FS) Ext4Error() {
-	fs.t.Helper()
-	if err := os.WriteFile("/sys/fs/ext4/"+fs.Node()+"/trigger_fs_error", []byte("fstui test\n"), 0o200); err != nil {
-		fs.t.Fatal(err)
-	}
-}
-
-// Ext4BreakFile damages the inode of the file rel while the filesystem is
-// unmounted (debugfs clri), mounts it again with opts, and reads the file,
-// so that ext4 meets the damage as it would on a disk going bad: with
-// errors=remount-ro it records the error and stops writing.
-func (fs *FS) Ext4BreakFile(rel, opts string) {
-	fs.t.Helper()
-	fs.must("umount", fs.Mount)
-	fs.must("debugfs", "-w", "-R", "clri /"+rel, fs.Devices[0])
-	fs.must("mount", "-o", opts, fs.Devices[0], fs.Mount)
-	if _, err := os.ReadFile(fs.Path(rel)); err == nil {
-		fs.t.Fatalf("%s read after its inode was cleared", rel)
-	}
-}
-
-// XFSShutdown shuts the XFS filesystem down, as XFS does itself after a
-// metadata write fails (xfs_io's expert shutdown command).
-func (fs *FS) XFSShutdown() {
-	fs.t.Helper()
-	fs.must("xfs_io", "-x", "-c", "shutdown", fs.Mount)
 }
 
 // UUID is the filesystem's UUID (blkid).

@@ -44,7 +44,7 @@ internal/
   demo/               the demo backend: recorded zfs and zpool output, and Btrfs sysfs
   recordings/         reads a recorded scenario stored as changes to another
   testpool/           test pools on sparse files, for integration tests only
-  testfs/             test Btrfs, ext4 and XFS filesystems on loop devices or the spare disk, for integration tests only
+  testfs/             test Btrfs filesystems on loop devices or the spare disk, for integration tests only
 testdata/zfs/2.3.9/   real command output the parsers and the demo are tested against
 testdata/btrfs/6.14/  Btrfs sysfs and the output of btrfs-progs 6.14, recorded on Linux 6.12 (scripts/capture-btrfs.sh); each scenario holds only what differs from raid1 (scripts/dedupe-recordings.sh)
 testdata/pve/9.2/     a Proxmox VE cluster's files, names and addresses replaced
