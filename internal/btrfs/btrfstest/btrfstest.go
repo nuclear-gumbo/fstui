@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
+	"github.com/nuclear-gumbo/fstui/internal/recordings"
 )
 
 // Version is the btrfs-progs version the recordings were made with, and
@@ -39,12 +40,22 @@ func Dir(t testing.TB) string {
 	}
 }
 
+// Files is every recorded file of a scenario, by path within it.
+func Files(t testing.TB, scenario string) map[string][]byte {
+	t.Helper()
+	files, err := recordings.Scenario(os.DirFS(Dir(t)), scenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
 // File is one recorded file of a scenario.
 func File(t testing.TB, scenario, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(Dir(t), scenario, name)) //nolint:gosec // test data
-	if err != nil {
-		t.Fatal(err)
+	b, ok := Files(t, scenario)[name]
+	if !ok {
+		t.Fatalf("%s has no %s", scenario, name)
 	}
 	return string(b)
 }
@@ -58,17 +69,10 @@ func Reader(t testing.TB, scenarios ...string) *btrfs.Reader {
 	var mountinfo strings.Builder
 	for _, s := range scenarios {
 		uuid := strings.TrimSpace(File(t, s, "uuid.txt"))
-		root := filepath.Join(Dir(t), s, "sysfs")
-		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
-				return err
+		for name, b := range Files(t, s) {
+			if rel, ok := strings.CutPrefix(name, "sysfs/"); ok {
+				sys[uuid+"/"+rel] = &fstest.MapFile{Data: b}
 			}
-			rel, _ := filepath.Rel(root, p)
-			sys[uuid+"/"+filepath.ToSlash(rel)] = &fstest.MapFile{Data: []byte(File(t, s, filepath.Join("sysfs", rel)))}
-			return nil
-		})
-		if err != nil {
-			t.Fatal(err)
 		}
 		for _, line := range strings.Split(strings.TrimSpace(File(t, s, "sysfs-devices.txt")), "\n") {
 			node, _, _ := strings.Cut(line, " ")

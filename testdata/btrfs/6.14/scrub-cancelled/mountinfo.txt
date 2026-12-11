@@ -1,1 +1,0 @@
-239 29 0:48 / MNT rw,relatime shared:152 - btrfs /dev/loop0 rw,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/

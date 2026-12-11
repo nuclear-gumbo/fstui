@@ -19,6 +19,7 @@ import (
 	"github.com/nuclear-gumbo/fstui"
 	"github.com/nuclear-gumbo/fstui/internal/btrfs"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/recordings"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 )
 
@@ -99,8 +100,15 @@ func (b *Btrfs) Reader() *btrfs.Reader {
 }
 
 func recorded(scenario, name string) (string, error) {
-	data, err := fs.ReadFile(fstui.Recorded, path.Join(btrfsRoot, scenario, name))
-	return string(data), err
+	files, err := recordings.Scenario(fstui.Recorded, path.Join(btrfsRoot, scenario))
+	if err != nil {
+		return "", err
+	}
+	data, ok := files[name]
+	if !ok {
+		return "", fmt.Errorf("demo Btrfs: %s has no %s", scenario, name)
+	}
+	return string(data), nil
 }
 
 // loops are a recording's device nodes, in the order it listed them.
@@ -125,20 +133,14 @@ func (b *Btrfs) sys() (fs.FS, error) {
 			return nil, err
 		}
 		uuid = strings.TrimSpace(uuid)
-		root := path.Join(btrfsRoot, f.scenario, "sysfs")
-		err = fs.WalkDir(fstui.Recorded, root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
-				return err
-			}
-			data, err := fs.ReadFile(fstui.Recorded, p)
-			if err != nil {
-				return fmt.Errorf("reading %s: %w", p, err)
-			}
-			m[uuid+"/"+strings.TrimPrefix(p, root+"/")] = &fstest.MapFile{Data: data}
-			return nil
-		})
+		files, err := recordings.Scenario(fstui.Recorded, path.Join(btrfsRoot, f.scenario))
 		if err != nil {
 			return nil, fmt.Errorf("demo Btrfs %s: %w", f.label, err)
+		}
+		for name, data := range files {
+			if rel, ok := strings.CutPrefix(name, "sysfs/"); ok {
+				m[uuid+"/"+rel] = &fstest.MapFile{Data: data}
+			}
 		}
 		m[uuid+"/label"] = &fstest.MapFile{Data: []byte(f.label + "\n")}
 		m[uuid+"/exclusive_operation"] = &fstest.MapFile{Data: []byte(b.exclusive(f.mount) + "\n")}

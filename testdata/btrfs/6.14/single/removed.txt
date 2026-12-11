@@ -1,0 +1,14 @@
+subvolume-show.txt
+sysfs/allocation/data/raid1/total_bytes
+sysfs/allocation/data/raid1/used_bytes
+sysfs/allocation/metadata/raid1/total_bytes
+sysfs/allocation/metadata/raid1/used_bytes
+sysfs/allocation/system/raid1/total_bytes
+sysfs/allocation/system/raid1/used_bytes
+sysfs/devinfo/2/error_stats
+sysfs/devinfo/2/fsid
+sysfs/devinfo/2/in_fs_metadata
+sysfs/devinfo/2/missing
+sysfs/devinfo/2/replace_target
+sysfs/devinfo/2/scrub_speed_max
+sysfs/devinfo/2/writeable

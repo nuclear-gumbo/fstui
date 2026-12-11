@@ -185,3 +185,8 @@ rec unmounted lsblk lsblk -J -b -o NAME,PATH,FSTYPE,LABEL,UUID,SIZE,MOUNTPOINTS 
 
 btrfs --version > "$out/btrfs-version.txt"
 uname -r > "$out/kernel.txt"
+
+# Each scenario keeps only what it changes from raid1's recording; the
+# unmounted one shares nothing with it.
+sh "$(dirname "$0")/dedupe-recordings.sh" "$out" raid1 balance-paused balance-running degraded raid5 raid5meta \
+	scrub-cancelled scrub-finished scrub-running scrub-starting single two-profiles
