@@ -128,7 +128,7 @@ CI must pass.
 A release is published by pushing a tag `vX.Y.Z` whose commit has a dated `CHANGELOG.md` section for X.Y.Z. The tag must be annotated and signed with OpenPGP by a maintainer:
 
 - `MAINTAINERS.md` lists each maintainer with the fingerprint of their primary key, and `.github/release_keys/<fingerprint in lowercase>.asc` holds that public key. `make release-policy` (part of `make check` and CI) checks that the two agree.
-- The release workflow reads the list and the verifier (`scripts/verify-release-tag.sh`) from the default branch, never from the tag, and publishes only a tag whose signature is good and made by a listed key or one of its subkeys. Before publishing, it checks that the tag on GitHub is still the one it verified.
+- The release workflow reads the list and the verifier (`scripts/verify-release-tag.sh`) from the default branch, never from the tag, and publishes only a tag whose signature is good and made by a listed key or one of its subkeys. Before publishing, it checks that the tag on GitHub is still the one it verified, and the publishing job waits in the `release` environment until a maintainer approves it on GitHub.
 - Maintainer keys follow [GLEP 63](https://www.gentoo.org/glep/glep-0063.html): a certify-only primary key, one subkey per purpose, SHA-2 digests, and expiry dates renewed before they pass.
 - Changing `MAINTAINERS.md` or a key file is a change of its own, reviewed like any other.
 

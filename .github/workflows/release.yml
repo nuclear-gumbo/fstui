@@ -157,9 +157,11 @@ jobs:
 
   # Publishes what build made. Nothing from the repository runs here
   # except the demo image's Containerfile, which copies the binary and
-  # never runs it.
+  # never runs it. The release environment waits for a maintainer's
+  # approval, so a pushed tag alone publishes nothing.
   publish:
     needs: [decide, verify, build]
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
