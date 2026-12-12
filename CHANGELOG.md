@@ -4,6 +4,11 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Cancelling a scrub or a balance asked with two buttons both named Cancel. The one that closes the window is now Go Back.
+- In the Config view, a click on another tab did nothing while a group of settings was open.
+
 ## [0.11.4] - 2026-12-11
 
 Everything on screen now takes the mouse, and the Hosts tab no longer crashes.

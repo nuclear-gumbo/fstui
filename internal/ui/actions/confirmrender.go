@@ -282,6 +282,9 @@ func (c *Confirm) buttons(d ui.Display, line int) string {
 	focus := d.Palette.Style(theme.Accent).Bold(true).Reverse(true)
 	plain := d.Palette.Style(theme.Muted)
 	cancelText, verbText := " Cancel ", " "+c.verb()+" "
+	if c.verb() == "Cancel" { // cancelling a scrub or a balance: two Cancels would mislead
+		cancelText = " Go Back "
+	}
 	cancel, confirm := focus.Render(cancelText), plain.Render(verbText)
 	if c.confirm || c.tier == mutate.Low {
 		cancel, confirm = plain.Render(cancelText), focus.Render(verbText)

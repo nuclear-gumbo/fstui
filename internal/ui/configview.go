@@ -55,6 +55,16 @@ func (c *Config) ShowHosts() {
 	}
 }
 
+// busy reports that the tab shown has something typed or under review,
+// which a click on another tab would leave behind; an open group of
+// settings is not (its edits stay pending).
+func (c *Config) busy() bool {
+	if c.tab == tabGeneral {
+		return c.general.input != nil || c.general.review != nil
+	}
+	return c.Nested()
+}
+
 // NewConfig returns view 9 with its tabs.
 func NewConfig(general *Settings, notify *Notifications, alerts *Alerts, schedules *Schedules) *Config {
 	notify.sched = schedules
@@ -170,7 +180,7 @@ func (c *Config) Update(msg tea.Msg) (Screen, tea.Cmd) {
 		if msg.Y > 0 {
 			return c, c.current().Update(ClickMsg{X: msg.X - 1 - padX, Y: msg.Y - 1 - padY})
 		}
-		if t := c.panel().TabAt(c.width, msg.X); t >= 0 && !c.Nested() {
+		if t := c.panel().TabAt(c.width, msg.X); t >= 0 && !c.busy() {
 			c.tab = t
 			return c, c.shown()
 		}
