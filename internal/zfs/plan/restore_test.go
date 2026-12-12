@@ -13,21 +13,30 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/snapfiles"
 )
 
-// restoreTree is a mountpoint holding docs/now.txt, with snapshot s1
-// holding docs/now.txt and docs/gone.txt and the folder old/.
-func restoreTree(t *testing.T) string {
+// restoreTree is the mountpoint /tank holding docs/now.txt, with
+// snapshot s1 holding docs/now.txt and docs/gone.txt and the folder
+// old/, in a folder of the test's own that the builder takes for / (as
+// the demo's), so the checks on the way up end there, whoever runs it.
+func restoreTree(t *testing.T) (b Builder, mnt, root string) {
 	t.Helper()
-	mnt := filepath.Join(t.TempDir(), "tank")
+	root = t.TempDir()
+	if err := os.Chmod(root, 0o755); err != nil { // whatever the umask
+		t.Fatal(err)
+	}
+	b, mnt = Builder{FileRoot: root}, "/tank"
 	for p, body := range map[string]string{
 		"docs/now.txt":                    "now",
 		".zfs/snapshot/s1/docs/now.txt":   "then",
 		".zfs/snapshot/s1/docs/gone.txt":  "gone",
 		".zfs/snapshot/s1/old/letter.txt": "dear",
 	} {
-		full := filepath.Join(mnt, p)
+		full := filepath.Join(root, mnt, p)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -35,7 +44,17 @@ func restoreTree(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	return mnt
+	return b, mnt, root
+}
+
+// folderOwner is who a restore into the test's folders runs as: the
+// user running the test, or no one else when that is root.
+func folderOwner(t *testing.T, as *execute.Identity) bool {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		return as == nil
+	}
+	return as != nil && as.UID == uint32(os.Getuid())
 }
 
 var restoreNow = time.Date(2026, 12, 12, 9, 30, 0, 0, time.UTC)
@@ -52,27 +71,27 @@ func ops(p *mutate.Plan) []string {
 // beside it, or in its place once it is moved aside. Nothing is
 // replaced, and the copy runs as the folder's owner.
 func TestRestoreFile(t *testing.T) {
-	mnt := restoreTree(t)
+	b, mnt, _ := restoreTree(t)
 	snap := filepath.Join(mnt, ".zfs/snapshot/s1")
 	ctx := context.Background()
-	p, err := Builder{}.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt"}, restoreNow)
+	p, err := b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt"}, restoreNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"cp " + snap + "/docs/gone.txt " + mnt + "/docs/gone.txt"}; !slices.Equal(ops(p), want) || p.Op != mutate.FileRestore || len(p.Blocked) > 0 {
 		t.Errorf("deleted: %q, op %v, blocked %q", ops(p), p.Op, p.Blocked)
 	}
-	if as := p.Steps[0].As; as == nil || as.UID != uint32(os.Getuid()) {
-		t.Errorf("runs as %+v, want the folder's owner %d", as, os.Getuid())
+	if as := p.Steps[0].As; !folderOwner(t, as) {
+		t.Errorf("runs as %+v, want the folder's owner", as)
 	}
 	if !slices.Equal(p.Steps[0].Options, restoreCopy) {
 		t.Errorf("cp options %q", p.Steps[0].Options)
 	}
-	p, _ = Builder{}.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt"}, restoreNow)
+	p, _ = b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt"}, restoreNow)
 	if want := []string{"cp " + snap + "/docs/now.txt " + mnt + "/docs/now.txt.restored-s1"}; !slices.Equal(ops(p), want) {
 		t.Errorf("beside: %q", ops(p))
 	}
-	p, _ = Builder{}.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt", Replace: true}, restoreNow)
+	p, _ = b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt", Replace: true}, restoreNow)
 	want := []string{
 		"mv " + mnt + "/docs/now.txt " + mnt + "/docs/now.txt.before-restore-20261212-093000",
 		"cp " + snap + "/docs/now.txt " + mnt + "/docs/now.txt",
@@ -80,7 +99,7 @@ func TestRestoreFile(t *testing.T) {
 	if !slices.Equal(ops(p), want) || p.Op != mutate.FileRestoreReplace || len(p.Blocked) > 0 {
 		t.Errorf("replace: %q, op %v, blocked %q", ops(p), p.Op, p.Blocked)
 	}
-	if _, err := (Builder{}).RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt", Replace: true}, restoreNow); err == nil {
+	if _, err := b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt", Replace: true}, restoreNow); err == nil {
 		t.Error("replacing what is not there was planned")
 	}
 	if p.Params != nil {
@@ -92,48 +111,83 @@ func TestRestoreFile(t *testing.T) {
 // create exists, and when cp could replace a file; the re-check sees a
 // name appear.
 func TestRestoreBlocked(t *testing.T) {
-	mnt := restoreTree(t)
+	b, mnt, root := restoreTree(t)
 	ctx := context.Background()
-	p, _ := Builder{}.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "old/letter.txt"}, restoreNow)
+	p, _ := b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "old/letter.txt"}, restoreNow)
 	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "restore it first") {
 		t.Errorf("folder gone: %q", p.Blocked)
 	}
-	if err := os.WriteFile(filepath.Join(mnt, "docs/now.txt.restored-s1"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, mnt, "docs/now.txt.restored-s1"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	p, _ = Builder{}.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt"}, restoreNow)
+	p, _ = b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/now.txt"}, restoreNow)
 	if len(p.Blocked) != 1 || !strings.Contains(p.Blocked[0], "already exists") {
 		t.Errorf("name taken: %q", p.Blocked)
 	}
-	old := Builder{CopyVersion: func(context.Context) (bool, string) { return false, "9.1" }}
+	old := b
+	old.CopyVersion = func(context.Context) (bool, string) { return false, "9.1" }
 	p, _ = old.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt"}, restoreNow)
 	if len(p.Blocked) != 1 || !strings.Contains(p.Blocked[0], "this system has 9.1") {
 		t.Errorf("old cp: %q", p.Blocked)
 	}
-	if err := os.WriteFile(filepath.Join(mnt, "docs/gone.txt"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, mnt, "docs/gone.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	now, _ := p.Recheck(ctx)
 	if d := p.Baseline.Diff(now); len(d) == 0 {
 		t.Error("the re-check missed a file appearing where the restore goes")
 	}
-	if _, err := (Builder{}).RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "../etc/passwd"}, restoreNow); err == nil {
+	if _, err := b.RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "../etc/passwd"}, restoreNow); err == nil {
 		t.Error("a path out of the filesystem was planned")
 	}
 }
 
-// As root, a restore into a folder root owns runs as root only when no
-// directory on the way can be changed by anyone else: /tmp can.
-func TestRestoreAsRoot(t *testing.T) {
+// lsHost is a host whose ls -di describes the paths it has: mode, uid
+// and gid by path.
+type lsHost map[string]string
+
+func (h lsHost) Read(_ context.Context, a execute.Argv) (execute.Result, error) {
+	p := a.Operands[len(a.Operands)-1]
+	st, ok := h[p]
+	if !ok {
+		msg := termtext.New("ls: cannot access '" + p + "': No such file or directory\n")
+		return execute.Result{ExitCode: 2, Stderr: msg}, &execute.CommandError{Argv: a, ExitCode: 2, Stderr: msg}
+	}
+	mode, ids, _ := strings.Cut(st, " ")
+	uid, gid, _ := strings.Cut(ids, " ")
+	return execute.Result{Stdout: []byte("7 " + mode + " 2 " + uid + " " + gid + " 4096 1797102571.0 " + p + "\n")}, nil
+}
+
+// A restore into a folder someone else owns runs as them, with its
+// group. Into one root owns it runs as root only when no folder on the
+// way can be changed by anyone else.
+func TestRestoreAs(t *testing.T) {
+	host := snapfiles.Remote{Run: lsHost{
+		"/": "drwxr-xr-x 0 0", "/srv": "drwxrwxrwt 0 0", "/srv/a": "drwxr-xr-x 0 0",
+		"/data": "drwxr-xr-x 0 0", "/data/b": "drwxr-x--- 1000 100", "/data/c": "drwxr-xr-x 0 0",
+		"/link": "lrwxrwxrwx 0 0", "/link/d": "drwxr-xr-x 0 0",
+	}}
+	ctx := context.Background()
+	for _, c := range []struct {
+		dir     string
+		as      *execute.Identity
+		blocked string
+	}{
+		{"/srv/a", nil, "/srv is writable by users other than root"},
+		{"/data/b", &execute.Identity{UID: 1000, GID: 100}, ""},
+		{"/data/c", nil, ""},
+		{"/link/d", nil, "/link is a symbolic link"},
+	} {
+		p := &mutate.Plan{}
+		id := Builder{Files: host}.restoreAs(ctx, p, "/", c.dir, "")
+		blocked := strings.Join(p.Blocked, "; ")
+		sameAs := id == nil && c.as == nil || id != nil && c.as != nil && *id == *c.as
+		if !sameAs || c.blocked == "" && blocked != "" || !strings.Contains(blocked, c.blocked) {
+			t.Errorf("%s: as %+v, blocked %q", c.dir, id, p.Blocked)
+		}
+	}
 	p := &mutate.Plan{}
-	if id := (Builder{}).restoreAs(context.Background(), p, "/", "/tmp", ""); id != nil {
-		t.Fatalf("copies into /tmp as %+v", id)
-	}
-	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "/tmp is writable by users other than root") {
-		t.Errorf("blocked: %q", p.Blocked)
-	}
-	p = &mutate.Plan{}
-	if id := (Builder{Unprivileged: true}).restoreAs(context.Background(), p, "/", "/tmp", ""); id != nil || len(p.Blocked) > 0 {
+	if id := (Builder{Files: host, Unprivileged: true}).restoreAs(ctx, p, "/", "/srv/a", ""); id != nil || len(p.Blocked) > 0 {
 		t.Errorf("unprivileged: %+v, %q", id, p.Blocked)
 	}
 }
@@ -155,14 +209,14 @@ func TestCopyNoClobber(t *testing.T) {
 // Snapshot names that are not one name, and a relative mountpoint, are
 // refused before any path is made of them.
 func TestRestoreBadNames(t *testing.T) {
-	mnt := restoreTree(t)
+	b, mnt, _ := restoreTree(t)
 	for _, r := range []FileRestore{
 		{Mountpoint: mnt, Snapshot: "..", Rel: "docs/gone.txt"},
 		{Mountpoint: mnt, Snapshot: "s1/../..", Rel: "docs/gone.txt"},
 		{Mountpoint: mnt, Snapshot: "", Rel: "docs/gone.txt"},
 		{Mountpoint: "tank", Snapshot: "s1", Rel: "docs/gone.txt"},
 	} {
-		if _, err := (Builder{}).RestoreFile(context.Background(), r, restoreNow); err == nil {
+		if _, err := b.RestoreFile(context.Background(), r, restoreNow); err == nil {
 			t.Errorf("%+v was planned", r)
 		}
 	}
