@@ -150,6 +150,21 @@ func TestSizeNotice(t *testing.T) {
 	}
 }
 
+// The version ends the status line, at the right edge, when it fits.
+func TestStatusBarVersion(t *testing.T) {
+	scr := &fakeScreen{name: "Pools", status: Status{Static: true}}
+	m := newModel(colorprofile.ASCII, scr)
+	m.opts.Version = "v0.12.0"
+	m = sized(m, 100, MinHeight)
+	if got := ansi.Strip(m.statusBar(scr.Status())); !strings.HasSuffix(got, " v0.12.0") || lipgloss.Width(got) != 100 {
+		t.Errorf("width 100: %q (%d)", got, lipgloss.Width(got))
+	}
+	m.session.Host = termtext.New(strings.Repeat("h", 80))
+	if got := m.statusBar(scr.Status()); strings.Contains(got, "v0.12.0") || !strings.Contains(got, "READ-ONLY") {
+		t.Errorf("crowded: %q", got)
+	}
+}
+
 func TestStatusBarDropOrder(t *testing.T) {
 	long := strings.Repeat("f", 30)
 	scr := &fakeScreen{name: "Pools", status: Status{Refreshed: epoch.Add(-14 * time.Minute), Figure: long}}

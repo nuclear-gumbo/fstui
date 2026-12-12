@@ -214,6 +214,8 @@ type Session struct {
 
 // Options are the presentation settings the root starts with.
 type Options struct {
+	// Version is fstui's own, shown at the right of the status line.
+	Version   string
 	Theme     theme.Theme
 	Profile   colorprofile.Profile
 	Overrides map[theme.Token]theme.Override

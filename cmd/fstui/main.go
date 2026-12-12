@@ -309,7 +309,8 @@ func build(l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (m u
 	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Expert: cfg.Expert, Notices: notices}
 	profile = colorProfile()
 	m = ui.New(session, screens, ui.Options{
-		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
+		Version: version,
+		Theme:   th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
 		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: start, NoBlink: !cfg.UI.CursorBlink,
 		Actions: actions, Hosts: hosts, Config: cfg, Sets: sets, StartSet: firstSet, StartHosts: empty,
 	})

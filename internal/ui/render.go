@@ -287,11 +287,22 @@ func (m Model) statusBar(st Status) string {
 	} {
 		line := strings.Join(nonEmpty(fields), fieldGap)
 		if lipgloss.Width(line) <= m.width {
-			return line
+			return m.withVersion(line)
 		}
 	}
 	// Even host and mode do not fit: shorten the host, keep the mode whole.
 	return ansi.Truncate(host, m.width-lipgloss.Width(mode)-len(fieldGap), ellipsis) + fieldGap + mode
+}
+
+// withVersion puts fstui's version at the right end of the status line
+// when it fits there; it gives way first.
+func (m Model) withVersion(line string) string {
+	v := m.opts.Version
+	room := m.width - lipgloss.Width(line) - lipgloss.Width(v)
+	if v == "" || room < len(fieldGap) {
+		return line
+	}
+	return line + strings.Repeat(" ", room) + m.display.Palette.Style(theme.Muted).Render(v)
 }
 
 func nonEmpty(ss []string) []string {

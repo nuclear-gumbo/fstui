@@ -6,6 +6,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ### Added
 
+- The version is shown at the right of the status line when there is room.
 - File recovery: `R` on a filesystem in the Datasets view, or Recover Deleted or Changed Files (`f`) in the changes of a filesystem or a snapshot, shows what was deleted or changed since its snapshots, with each file's versions, and restores them. A restore never replaces anything, and temporary files are hidden until `.` shows them. Run as another user than root, it shows only what that user may read ([docs/recovery.md](docs/recovery.md)).
 - `recovery.snapshots` and `recovery.hide` set how many snapshots are read for each folder and which files count as temporary.
 - `fstui check --new` prints only the problems that are new or cleared since the last run. When nothing changed it prints nothing, so cron mails a problem once.
