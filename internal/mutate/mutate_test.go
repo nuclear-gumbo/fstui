@@ -47,6 +47,8 @@ func TestTierOf(t *testing.T) {
 	}{
 		{"snapshot", Plan{Op: SnapshotCreate, Targets: []string{"tank/a"}}, Low},
 		{"snapshot of two datasets", Plan{Op: SnapshotCreate, Targets: []string{"tank/a", "tank/b"}}, Medium},
+		{"create", Plan{Op: DatasetCreate, Params: map[string]string{"prop.compression": "zstd"}}, Low},
+		{"create with a mountpoint", Plan{Op: DatasetCreate, Params: map[string]string{"prop.mountpoint": "/etc"}}, Medium},
 		{"destroy one snapshot", Plan{Op: SnapshotDestroy, Targets: []string{"tank/a@1"}}, Medium},
 		{"destroy two snapshots", Plan{Op: SnapshotDestroy, Targets: []string{"tank/a@1", "tank/a@2"}}, High},
 		{"destroy snapshot recursively", Plan{Op: SnapshotDestroy, Targets: []string{"tank/a@1"}, Flags: Flags{Recursive: true}}, High},

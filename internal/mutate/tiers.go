@@ -131,9 +131,18 @@ var table = map[Op]row{
 	}},
 	// Rollback to the latest snapshot is Medium; one that destroys
 	// anything is raised by the escalation rules.
-	Rollback:        {name: "rollback", base: Medium},
-	Promote:         {name: "promote", base: Medium},
-	DatasetCreate:   {name: "dataset-create", base: Low},
+	Rollback: {name: "rollback", base: Medium},
+	Promote:  {name: "promote", base: Medium},
+	// Created with a property whose change is Medium (a mountpoint, a
+	// quota), it is Medium too: the same effect as setting it after.
+	DatasetCreate: {name: "dataset-create", base: Low, refine: func(p *Plan) Tier {
+		for _, k := range setMedium {
+			if p.Params["prop."+k] != "" {
+				return Medium
+			}
+		}
+		return Low
+	}},
 	DatasetRename:   {name: "dataset-rename", base: Medium},
 	DatasetDestroy:  {name: "dataset-destroy", base: High},
 	PropertySet:     {name: "property-set", base: Low, refine: propertyTier(setMedium)},

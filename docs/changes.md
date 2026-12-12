@@ -51,7 +51,7 @@ How much the confirmation asks depends on the risk:
 | Asks | For example |
 |---|---|
 | `y` | create a snapshot, start a scrub |
-| `y`, then `enter` | rename, destroy one snapshot, unmount, change a layout property such as recordsize, change a schedule |
+| `y`, then `enter` | rename, destroy one snapshot, unmount, change a layout property such as recordsize, create a filesystem with a mountpoint or quota, change a schedule |
 | typing the name | destroy a dataset, destroy several snapshots ("destroy 3 snapshots"), shrink a volume, take the last redundant device offline, roll back past newer snapshots, create a pool, add a data vdev, write over a device that holds something, widen a raidz vdev, remove a data vdev, rewind to a checkpoint, export, upgrade |
 
 Keys pressed in the first moments after the window opens are ignored, so a key meant for the screen before cannot confirm.
