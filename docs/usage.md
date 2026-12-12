@@ -35,7 +35,7 @@ Filesystems and volumes as a tree; `h` and `l` collapse and expand. A dataset ca
 - **Snapshots**: the dataset's snapshots; `s` and `S` sort.
 - **Permissions**: what `zfs allow` delegates on the dataset, and to whom.
 
-`R` on a filesystem, or Recover Deleted or Changed Files in its changes (`a`) or a snapshot's, opens **Recover Files**: what was deleted or changed since its snapshots, each file's versions, and restoring them ([recovery.md](recovery.md)).
+`R` on a filesystem, or Recover Deleted or Changed Files in its changes (`a`) or a snapshot's, opens it in Recovery (`6`).
 
 ## 3 Snapshots
 
@@ -49,13 +49,17 @@ Every snapshot of every pool, with creation time, used and referenced space, hol
 
 Every volume with its size, used and referenced space, block size, whether it is sparse, encryption, and its device under `/dev/zvol`.
 
-## 5 ARC
+## 5 Performance
 
-The ARC's size against its target, minimum and maximum, and the memory available; its size and hit ratio over the last five minutes (`charts.arc_window`); what it holds (data and metadata, recently and frequently used, compressed size); and the L2ARC when there is one. `a` changes the size limits.
+Two tabs, ARC and I/O; `h` and `l` or a click switch them.
 
-## 6 I/O
+**ARC**: the ARC's size against its target, minimum and maximum, and the memory available; its size and hit ratio over the last five minutes (`charts.arc_window`); what it holds (data and metadata, recently and frequently used, compressed size); and the L2ARC when there is one. `a` changes the size limits.
 
-Read and write rates and their peaks per pool, from `zpool iostat`. The selected pool's rates over the last ten minutes as charts (`charts.io_window`, `charts.io_keep`), and its devices' operations, rates and wait times over the last second.
+**I/O**: read and write rates and their peaks per pool, from `zpool iostat`. The selected pool's rates over the last ten minutes as charts (`charts.io_window`, `charts.io_keep`), and its devices' operations, rates and wait times over the last second.
+
+## 6 Recovery
+
+The filesystems on the left, with the space their snapshots hold. `enter` browses one: what was deleted or changed since its snapshots, each file's versions, and restoring them ([recovery.md](recovery.md)).
 
 ## 7 Events
 

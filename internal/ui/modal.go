@@ -41,8 +41,8 @@ type OpenMenuMsg struct {
 	Back   func() (Modal, tea.Cmd)
 }
 
-// RecoverFilesMsg opens file recovery on a filesystem: the change
-// menu's way to the window R opens in the Datasets view.
+// RecoverFilesMsg opens a filesystem in the Recovery view, which
+// switches to itself.
 type RecoverFilesMsg struct{ Dataset string }
 
 // Returner is implemented by a modal that can return to the window it

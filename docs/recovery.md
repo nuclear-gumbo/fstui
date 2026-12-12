@@ -4,7 +4,7 @@ fstui finds files deleted or changed since a ZFS filesystem's snapshots, shows t
 
 ## Browsing
 
-In the Datasets view (`2`), select a filesystem and press `R`, or open its changes with `a` and choose **Recover Deleted or Changed Files** (`f`). The same choice is in the changes of any of its snapshots, in the Snapshots view (`3`). The **Recover Files** window opens on the filesystem's top folder and lists what is there now and what its snapshots hold:
+The Recovery view (`6`) lists the filesystems; `enter` browses one. `R` on a filesystem in Datasets (`2`), or **Recover Deleted or Changed Files** (`f`) in the changes of a filesystem or a snapshot, opens it there too. The browser starts at the filesystem's top folder and lists what is there now and what its snapshots hold:
 
 - **deleted**: in a snapshot, not here now. The SNAPSHOT column names the newest snapshot holding it.
 - **changed**: here now, and a snapshot holds another version.
@@ -14,12 +14,12 @@ In the Datasets view (`2`), select a filesystem and press `R`, or open its chang
 | Key | Action |
 |---|---|
 | `enter` | Open a folder (a deleted one too, read from its snapshots), or list a file's versions |
-| `backspace` | Up a folder; `esc` too, and at the top it closes the window |
-| `a` | Restore the selected entry from the newest snapshot holding another version |
+| `backspace` | Up a folder; `esc` too, and at the top it goes back to the list |
+| `a` | Restore the selected entry: from the newest snapshot holding another version, or the version selected |
 | `.` | Show or hide temporary files |
 | `d` | Show deleted entries only, or everything |
 
-A click selects an entry, and a click on the selected entry opens it. In a file's versions, newest first, `enter` or a click on the selected version restores that version.
+A click selects an entry, and a click on the selected entry opens it. A file's versions are listed newest first.
 
 Versions are told apart by size and modification time. A file rewritten with the same size and time counts as the same version.
 
@@ -39,7 +39,7 @@ Each snapshot read is mounted by ZFS until it is unused for five minutes, so fst
 
 fstui reads the files through `MOUNTPOINT/.zfs/snapshot` with your own permissions. Run as another user than root, it lists only what you could list yourself in those folders, now and in the snapshots. It counts a snapshot whose copy of a folder you may not open, and shows nothing of it. fstui does not use `zfs diff` to find files, since `zfs diff` names every changed file whatever its permissions.
 
-A symbolic link never leads the window out of the filesystem.
+A symbolic link never leads the browser out of the filesystem.
 
 ## Restoring
 
@@ -62,7 +62,7 @@ setpriv --reuid=1000 --regid=1000 --init-groups -- cp --archive --no-target-dire
 
 ## When it cannot
 
-The window says why, in place of the list:
+The browser says why, in place of the list:
 
 - The filesystem is not mounted, or its key is not loaded.
 - Its `snapdir` property is `disabled`, which closes `.zfs/snapshot`. Set it to `hidden`, the default, in its Properties.

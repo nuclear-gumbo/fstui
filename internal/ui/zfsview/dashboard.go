@@ -185,7 +185,7 @@ func (d *Dashboard) open() tea.Cmd {
 		cmd := d.pools.open()
 		return tea.Batch(cmd, switchView(view))
 	case "io":
-		view = ioView
+		return tea.Batch(switchView(performanceView), func() tea.Msg { return ui.ShowTabMsg{Tab: "I/O"} })
 	case "events":
 		if d.evCursor >= len(d.evShown) {
 			return nil

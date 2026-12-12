@@ -325,7 +325,7 @@ func (s *Session) Snapshot(t ui.Target) (ui.Modal, tea.Cmd) {
 // CanSnapshot implements ui.Actions: everything but the ARC belongs to
 // a dataset that can have one.
 func (s *Session) CanSnapshot(t ui.Target) bool {
-	return t.Backend != "system" && t.Kind != "arc" && len(t.Names) > 0
+	return t.Backend != "system" && t.Kind != "arc" && t.Kind != "file" && len(t.Names) > 0
 }
 
 // Offered implements ui.Actions.

@@ -20,12 +20,12 @@ Select something and press `a`. The menu lists the changes possible now, and bel
 |---|---|
 | Filesystem (Datasets, 2) | create a snapshot, a filesystem, an encrypted filesystem or a volume below it; rename; change its properties (`e` lists them with their values); mount, unmount; load or unload its key, change its passphrase; promote a clone; destroy |
 | Volume (Volumes, 4, or Datasets) | create a snapshot, resize, rename, change its properties, promote, destroy |
-| File or folder (Datasets, 2, `R`: Recover Files) | restore it from a snapshot, beside what is there or in its place once that is moved aside ([recovery.md](recovery.md)) |
+| File or folder (Recovery, 6) | restore it from a snapshot, beside what is there or in its place once that is moved aside ([recovery.md](recovery.md)) |
 | Snapshot (Snapshots, 3) | hold, release a hold, bookmark, clone, rename, roll back to it, destroy |
 | Pool (Pools, 1) | start, pause, resume or stop a scrub; check known errors only; trim; initialize free space; clear errors; add devices; take, discard, look at or rewind to a checkpoint; cancel a vdev removal; export; upgrade; create a new pool; import a pool |
 | No pool (Pools, 1, when none is imported) | create a new pool; import a pool |
 | Device (Pools, `enter`, Topology, `j` `k` to a device) | bring online, take offline, clear its errors; attach a device (a mirror, or one more device in a raidz vdev); replace it; detach it from its mirror; remove it from the pool with its vdev |
-| ARC (5) | set its limits now, or keep them after reboot in `/etc/modprobe.d/zfs.conf` |
+| ARC (Performance, 5) | set its limits now, or keep them after reboot in `/etc/modprobe.d/zfs.conf` |
 | Schedule (Config, 9, Schedules tab) | a scrub or trim weekly, monthly or off; `fstui check --new` on or off; a `fstui watch` left from before 0.12 off ([configuration.md](configuration.md#schedules)) |
 | Btrfs filesystem (Btrfs Filesystems, 1, or Maintenance, 6) | scrub it, or one device of it; resume or cancel a scrub; balance nearly empty block groups; pause, resume or cancel a balance ([Btrfs](#btrfs)) |
 | Tune tab (Pools, `enter`, Tune) | what the findings point to: a dataset's `recordsize` or `compression=lz4`; `zfs_prefetch_disable` or `zfs_arc_meta_balance` raised until reboot (never lowered); the ARC limits |

@@ -67,8 +67,8 @@ func TestUIViews(t *testing.T) {
 		{"2", "Datasets"},
 		{"3", "Snapshots"},
 		{"4", "Volumes"},
-		{"5", "ARC"},
-		{"6", "I/O"},
+		{"5", "Performance"},
+		{"6", "Filesystems"},
 		{"7", "Events"},
 		{"8", "Plans"},
 		{"9", "Config"},
@@ -79,6 +79,7 @@ func TestUIViews(t *testing.T) {
 	for _, name := range []string{"Datasets", "Snapshots", "Config", "Pools"} {
 		d.Click(name).Shows("╭─" + name)
 	}
+	d.Key("5").Shows("ARC").Key("l").Shows("I/O").Click(" ARC ").Shows("hit ratio")
 }
 
 // A snapshot made with the mouse alone, from the menu to the result.
@@ -243,20 +244,20 @@ func TestUICheckSchedule(t *testing.T) {
 // File recovery: browse tank/home and its snapshots with the mouse,
 // see what was deleted and changed, the temporary files hidden until
 // asked, a file's versions, and restore a deleted file and a deleted
-// folder, after which the window comes back with them restored.
+// folder, after which the view comes back with them restored.
 func TestUIRecoverFiles(t *testing.T) {
 	d := demoUI(t)
 	writeMode(d)
-	d.Key("2").Click("home").Key("R").Shows("Recover Files: tank/home").Shows("deleted  downloads/")
+	d.Key("2").Click("home").Key("R").Shows("╭─Filesystems").Shows("╭─tank/home").Shows("deleted  downloads/")
 	d.Click("documents/").Click("documents/").Shows("1 deleted, 1 changed").Shows("2 temporary files hidden").Lacks(".notes.txt.swp")
 	d.Key(".").Shows(".notes.txt.swp").Key(".").Lacks(".notes.txt.swp")
 	d.Click("plan.odt").Click("plan.odt").Shows("plan.odt: now").Shows("@daily-1").Key("esc").Shows("deleted  report.odt")
 	d.Click("report.odt").Key("a").Shows("Changes: documents/report.odt")
 	choose(d, "r  Restore")
-	d.Shows("cp --archive").Key("y").Key("enter").Shows("Recover Files").Lacks("deleted  report.odt").Shows("0 deleted, 1 changed")
+	d.Shows("cp --archive").Key("y").Key("enter").Shows("╭─Filesystems").Lacks("deleted  report.odt").Shows("0 deleted, 1 changed")
 	d.Key("backspace").Shows("/tank/home").Click("downloads/").Key("a").Shows("Changes: downloads from")
 	choose(d, "r  Restore")
-	d.Key("y").Key("enter").Shows("Recover Files").Lacks("deleted  downloads/").Key("esc").Lacks("Recover Files")
+	d.Key("y").Key("enter").Shows("╭─Filesystems").Lacks("deleted  downloads/")
 }
 
 // File recovery is in the changes of a filesystem and of a snapshot,
@@ -265,10 +266,11 @@ func TestUIRecoverFromMenus(t *testing.T) {
 	d := demoUI(t)
 	d.Key("2").Click("home").Key("a").Shows("f  Recover Deleted or Changed Files")
 	choose(d, "f  Recover Deleted or Changed Files")
-	d.Shows("Recover Files: tank/home").Key("esc").Lacks("Recover Files")
+	d.Shows("╭─tank/home").Shows("deleted  downloads/")
 	d.Key("3").Click("tank/home@").Key("a")
 	choose(d, "f  Recover Deleted or Changed Files")
-	d.Shows("Recover Files: tank/home")
+	d.Shows("╭─tank/home")
+	d.Key("6").Key("esc").Key("enter").Shows("deleted  downloads/") // from the list itself
 }
 
 // Snapshots marked with m get one change for all of them.

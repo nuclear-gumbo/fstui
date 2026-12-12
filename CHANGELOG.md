@@ -7,13 +7,14 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 ### Added
 
 - The version is shown at the right of the status line when there is room.
-- File recovery: `R` on a filesystem in the Datasets view, or Recover Deleted or Changed Files (`f`) in the changes of a filesystem or a snapshot, shows what was deleted or changed since its snapshots, with each file's versions, and restores them. A restore never replaces anything, and temporary files are hidden until `.` shows them. Run as another user than root, it shows only what that user may read ([docs/recovery.md](docs/recovery.md)).
+- File recovery, in a view of its own, Recovery (`6`), also opened by `R` on a filesystem in Datasets or Recover Deleted or Changed Files (`f`) in the changes of a filesystem or a snapshot. It shows what was deleted or changed since its snapshots, with each file's versions, and restores them. A restore never replaces anything, and temporary files are hidden until `.` shows them. Run as another user than root, it shows only what that user may read ([docs/recovery.md](docs/recovery.md)).
 - `recovery.snapshots` and `recovery.hide` set how many snapshots are read for each folder and which files count as temporary.
 - `fstui check --new` prints only the problems that are new or cleared since the last run. When nothing changed it prints nothing, so cron mails a problem once.
 - In the Schedules tab, a click on the selected schedule opens its changes, as `a` does.
 
 ### Changed
 
+- ARC and I/O are now tabs of one view, Performance (`5`); view `6` is Recovery. `ui.start_view` takes `performance` and `recovery` instead of `arc` and `io`.
 - Messages, hints and empty states are shorter. They state the fact or the action, without explanations, and no longer repeat the key bar.
 - `fstui check` reports problems and exits with the status monitoring systems expect: 0 nothing wrong, 1 a warning, 2 an error, 3 something could not be read.
 - The Schedules tab runs `fstui check --new` and keeps its output. Cron mails it, and the systemd unit fails while a problem is open.

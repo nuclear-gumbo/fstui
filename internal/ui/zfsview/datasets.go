@@ -183,9 +183,6 @@ func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 		clear(v.marked) // what they named may be gone
 		return v, v.changed()
 	}
-	if r, ok := msg.(ui.RecoverFilesMsg); ok && v.opts.Recovery != nil {
-		return v, openRecover(v.opts.Recovery.Source, r.Dataset, *v.opts.Recovery)
-	}
 	if k, ok := msg.(tea.KeyPressMsg); ok {
 		return v, v.keyPress(k)
 	}
@@ -196,7 +193,7 @@ func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 // the tree, whose selection the detail follows in the split layout.
 func (v *Datasets) keyPress(k tea.KeyPressMsg) tea.Cmd {
 	if key.Matches(k, keys.Get(keys.RecoverFiles)) && v.opts.Recovery != nil && v.detail != nil && v.focus {
-		return openRecover(v.opts.Recovery.Source, v.detail.ds.String(), *v.opts.Recovery) // the dataset the detail shows
+		return recoverFiles(v.detail.ds.String()) // the dataset the detail shows
 	}
 	if v.focus {
 		if key.Matches(k, keys.As(keys.Back, "back")) {
@@ -245,7 +242,7 @@ func (v *Datasets) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.Get(keys.Refresh)):
 		return v.poll.Refresh()
 	case key.Matches(msg, keys.Get(keys.RecoverFiles)) && v.opts.Recovery != nil:
-		return openRecover(v.opts.Recovery.Source, cur.d.Name, *v.opts.Recovery)
+		return recoverFiles(cur.d.Name)
 	case key.Matches(msg, keys.Get(keys.Mark)):
 		v.marked.toggle(cur.d.Name)
 		i = min(i+1, len(rows)-1) // on to the next, as file managers do

@@ -43,12 +43,13 @@ func zfsViews(cfg config.Config, src zfsSource) opened {
 		Interval: cfg.Refresh.Pools, DatasetInterval: cfg.Refresh.Datasets, Thresholds: cfg.Thresholds, Expert: cfg.Expert,
 		Version: src.version, Root: src.root, Remote: src.remote, Now: time.Now, Settings: settings,
 	})
+	recoverOpts := &zfsview.RecoveryOptions{
+		Source: reader, Remote: src.remote, Limit: cfg.Recovery.Snapshots, Hide: cfg.Recovery.Hide,
+		CanRestore: writeBuilt, FileRoot: src.fileRoot,
+	}
 	datasets := zfsview.NewDatasets(reader, zfsview.DatasetsOptions{
 		Interval: cfg.Refresh.Datasets, Now: time.Now, Settings: settings,
-		Recovery: &zfsview.RecoveryOptions{
-			Source: reader, Remote: src.remote, Limit: cfg.Recovery.Snapshots, Hide: cfg.Recovery.Hide,
-			CanRestore: writeBuilt, FileRoot: src.fileRoot,
-		},
+		Recovery: recoverOpts,
 	})
 	snapshots := zfsview.NewSnapshots(reader, settings, time.Now)
 	volumes := zfsview.NewVolumes(reader, settings, time.Now)
@@ -60,8 +61,10 @@ func zfsViews(cfg config.Config, src zfsSource) opened {
 	dash := zfsview.NewDashboard(pools, evs, io, arc, zfsview.DashboardOptions{
 		Now: time.Now, Settings: settings, Hosts: src.hosts,
 	})
+	recovery := zfsview.NewRecovery(reader, *recoverOpts, settings, time.Now)
+	perf := ui.NewTabbed("Performance", arc, io).Numbered(5)
 	return opened{
-		screens:   []ui.Screen{dash, pools, datasets, snapshots, volumes, arc, io, evs},
+		screens:   []ui.Screen{dash, pools, datasets, snapshots, volumes, perf, recovery, evs},
 		poolNames: poolNames(reader, cfg.Limits.ReadTimeout),
 	}
 }

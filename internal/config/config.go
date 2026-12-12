@@ -170,7 +170,7 @@ const (
 )
 
 // Views are the view names ui.start_view takes, in view-number order.
-var Views = []string{"dashboard", "pools", "datasets", "snapshots", "volumes", "arc", "io", "events", "plans", "config"}
+var Views = []string{"dashboard", "pools", "datasets", "snapshots", "volumes", "performance", "recovery", "events", "plans", "config"}
 
 // Default returns the built-in settings.
 func Default() Config {

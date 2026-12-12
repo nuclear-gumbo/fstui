@@ -26,7 +26,6 @@ import (
 )
 
 const (
-	ioView = 6
 	// chartRowsMax bounds each chart's height; taller adds no detail
 	// worth the rows.
 	chartRowsMax = 8
@@ -82,7 +81,6 @@ func NewIO(src IOSource, settings *config.Config, now func() time.Time) *IO {
 func (v *IO) Name() string { return "I/O" }
 
 // Number implements ui.Numbered.
-func (v *IO) Number() int { return ioView }
 
 // Keys implements ui.Screen.
 func (v *IO) Keys() []key.Binding {

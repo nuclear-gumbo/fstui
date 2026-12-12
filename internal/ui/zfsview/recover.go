@@ -69,6 +69,7 @@ type recoverWindow struct {
 	versions *snapfiles.Entry
 	vcursor  int
 	firstRow int    // the line the first row is drawn on
+	blur     bool   // drawn without the focus
 	stamp    string // how times are written, shorter in a narrow window
 }
 
@@ -87,12 +88,9 @@ type recoverDirMsg struct {
 	keep string
 }
 
-// openRecover opens the window on ds, then reads where it is mounted,
-// its snapshots and its top folder.
-func openRecover(src RecoverSource, ds string, o RecoveryOptions) tea.Cmd {
-	w := &recoverWindow{ds: ds, src: src, opts: o, loading: true}
-	open := func() tea.Msg { return ui.OpenModalMsg{Modal: w} }
-	return tea.Sequence(open, w.start)
+// recoverFiles opens ds in the Recovery view.
+func recoverFiles(ds string) tea.Cmd {
+	return func() tea.Msg { return ui.RecoverFilesMsg{Dataset: ds} }
 }
 
 // start checks the filesystem can be browsed and finds its snapshots.
@@ -155,9 +153,6 @@ func (w *recoverWindow) Keys() []key.Binding {
 		return []key.Binding{keys.As(keys.Select, "restore this version"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.As(keys.Back, "back to the folder")}
 	}
 	out := []key.Binding{keys.As(keys.Select, "open"), keyUp}
-	if w.opts.CanRestore {
-		out = append(out, keys.As(keys.Actions, "restore"))
-	}
 	return append(out, keyShowHidden, keyDeletedOnly, keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.As(keys.Back, "up, or close"))
 }
 
@@ -346,13 +341,34 @@ func (w *recoverWindow) restore(e snapfiles.Entry, snap string) tea.Cmd {
 		w.note = "This build cannot restore files."
 		return nil
 	}
-	t := ui.Target{Backend: "zfs", Kind: "file", Names: []string{w.ds + "@" + snap}, Path: path.Join(w.rel, e.Name)}
-	keep := e.Name
-	back := func() (ui.Modal, tea.Cmd) {
-		w.loading = true
-		return w, w.read(w.rel, keep)
+	t := w.target(e, snap)
+	return func() tea.Msg { return ui.OpenMenuMsg{Target: t} }
+}
+
+// target is e as snapshot snap holds it, for the change menu.
+func (w *recoverWindow) target(e snapfiles.Entry, snap string) ui.Target {
+	return ui.Target{Backend: "zfs", Kind: "file", Names: []string{w.ds + "@" + snap}, Path: path.Join(w.rel, e.Name), Label: e.Name}
+}
+
+// selection is what a restores: the version selected in a file's
+// versions, else the newest other version of the entry selected.
+func (w *recoverWindow) selection() (ui.Target, bool) {
+	if w.versions != nil {
+		return w.target(*w.versions, w.versions.Versions[w.vcursor].Snapshot), true
 	}
-	return func() tea.Msg { return ui.OpenMenuMsg{Target: t, Back: back} }
+	e, ok := w.selected()
+	if !ok || len(e.Versions) == 0 {
+		return ui.Target{}, false
+	}
+	return w.target(e, e.Versions[0].Snapshot), true
+}
+
+// selectedName is the name the cursor is on, to keep it there.
+func (w *recoverWindow) selectedName() string {
+	if e, ok := w.selected(); ok {
+		return e.Name
+	}
+	return ""
 }
 
 var stateWords = map[snapfiles.State]struct {
@@ -386,8 +402,7 @@ func (w *recoverWindow) Render(d ui.Display, width, height int) string {
 	if w.problem != "" {
 		lines = append(lines, "", muted.Render("esc closes"))
 	}
-	title := "Recover Files: " + termtext.New(w.ds).Display()
-	return ui.Panel{Title: ansi.Truncate(title, iw-2, "…"), Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
+	return ui.Panel{Title: ansi.Truncate(termtext.New(w.ds).Display(), iw-2, "…"), Focused: !w.blur}.Render(d, strings.Join(lines, "\n"), width, height)
 }
 
 // summary counts what the folder holds and says what is left out.
@@ -439,7 +454,14 @@ func (w *recoverWindow) rowLines(d ui.Display, iw, ih int) []string {
 	if iw < 100 { // the year gives way to the name and the snapshot
 		w.stamp = "01-02 15:04"
 	}
-	nameCol := max(min(iw-36-len(w.stamp)-16, 48), 12)
+	snapCol := len("SNAPSHOT")
+	for _, e := range w.rows {
+		if len(e.Versions) > 0 {
+			snapCol = max(snapCol, len(termtext.New(e.Versions[0].Snapshot).Display())+1)
+		}
+	}
+	// the name takes what the state, size, time and snapshot leave
+	nameCol := max(min(iw-2-8-1-1-9-2-len(w.stamp)-2-min(snapCol, 24), 60), 12)
 	out := []string{muted.Render(fmt.Sprintf("  %-8s %-*s %9s  %-*s  %s", "STATE", nameCol, "NAME", "SIZE", len(w.stamp), "MODIFIED", "SNAPSHOT"))}
 	w.firstRow = 3 // the path, the summary and the header
 	for i := w.top; i < len(w.rows) && i < w.top+shown; i++ {

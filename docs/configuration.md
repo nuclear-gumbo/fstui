@@ -182,7 +182,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 
 | Setting | Default | Accepts | Meaning |
 |---|---|---|---|
-| `ui.start_view` | `pools` | `dashboard`, `pools`, `datasets`, `snapshots`, `volumes`, `arc`, `io`, `events`, `plans`, `config` | The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number; applies after a restart |
+| `ui.start_view` | `pools` | `dashboard`, `pools`, `datasets`, `snapshots`, `volumes`, `performance`, `recovery`, `events`, `plans`, `config` | The view fstui opens on; --dashboard overrides. With Btrfs shown, the view of the same number; applies after a restart |
 | `ui.storage` | `auto` | `auto`, `zfs`, `btrfs` | Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides; applies after a restart |
 | `ui.cursor_blink` | `true` | `true`, `false` | A typing cursor blinks |
 | `ui.split_from` | `120` | 80 to 1000 | Terminal width from which a list and the selected item's detail sit side by side |

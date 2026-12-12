@@ -25,8 +25,8 @@ import (
 // ARC rates: a file read, every second while the view is shown and every ten
 // seconds otherwise, so the graph has data when the user comes back.
 const (
-	// arcWindow is how far back the hit ratio graph reaches.
-	arcView = 5
+	// performanceView is the view ARC and I/O are tabs of.
+	performanceView = 5
 )
 
 // ARC shows the ARC: its size against its bounds, the hit ratio over the last
@@ -62,7 +62,6 @@ func NewARC(read func() (zfs.ARCStats, error), settings *config.Config, now func
 func (a *ARC) Name() string { return "ARC" }
 
 // Number implements ui.Numbered.
-func (a *ARC) Number() int { return arcView }
 
 // Keys implements ui.Screen.
 func (a *ARC) Keys() []key.Binding { return []key.Binding{keys.Get(keys.Refresh)} }

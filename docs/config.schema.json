@@ -949,8 +949,8 @@
             "datasets",
             "snapshots",
             "volumes",
-            "arc",
-            "io",
+            "performance",
+            "recovery",
             "events",
             "plans",
             "config"
