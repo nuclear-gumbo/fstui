@@ -5,19 +5,15 @@ package ui
 import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
-	"github.com/nuclear-gumbo/fstui/internal/schedule"
 
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
-// Config is view 9: the settings (General), where notifications go and
-// what sends them (Notifications), what is sent (Alerts), what runs on a
-// schedule (Schedules) and, with the remote module, the other hosts
-// (Hosts), as tabs.
+// Config is view 9: the settings (General), what runs on a schedule
+// (Schedules) and, with the remote module, the other hosts (Hosts), as
+// tabs.
 type Config struct {
 	general   *Settings
-	notify    *Notifications
-	alerts    *Alerts
 	schedules *Schedules
 	hosts     *Hosts // nil without the remote module: no tab
 	tab       int
@@ -26,15 +22,13 @@ type Config struct {
 
 const (
 	tabGeneral = iota
-	tabNotifications
-	tabAlerts
 	tabSchedules
 	tabHosts
 )
 
 // tabs are the tab names, Hosts only with the remote module.
 func (c *Config) tabs() []string {
-	t := []string{"General", "Notifications", "Alerts", "Schedules"}
+	t := []string{"General", "Schedules"}
 	if c.hosts != nil {
 		t = append(t, "Hosts")
 	}
@@ -66,9 +60,8 @@ func (c *Config) busy() bool {
 }
 
 // NewConfig returns view 9 with its tabs.
-func NewConfig(general *Settings, notify *Notifications, alerts *Alerts, schedules *Schedules) *Config {
-	notify.sched = schedules
-	return &Config{general: general, notify: notify, alerts: alerts, schedules: schedules}
+func NewConfig(general *Settings, schedules *Schedules) *Config {
+	return &Config{general: general, schedules: schedules}
 }
 
 // configTab is a tab that edits a file: a form or review may be open.
@@ -83,12 +76,7 @@ type configTab interface {
 // editing is the tab shown when it is one that edits; General answers
 // otherwise.
 func (c *Config) editing() configTab {
-	switch c.tab {
-	case tabNotifications:
-		return c.notify
-	case tabAlerts:
-		return c.alerts
-	case tabHosts:
+	if c.tab == tabHosts {
 		return c.hosts
 	}
 	return c.general
@@ -121,11 +109,10 @@ func (c *Config) Number() int { return settingsView }
 // Name implements Screen.
 func (c *Config) Name() string { return "Config" }
 
-// Claims implements Claimer: on the Notifications, Alerts and Hosts
-// tabs, a adds an entry instead of opening the change menu.
+// Claims implements Claimer: on the Hosts tab, a adds a host instead of
+// opening the change menu.
 func (c *Config) Claims(msg tea.KeyPressMsg) bool {
-	adds := c.tab == tabNotifications || c.tab == tabAlerts || c.tab == tabHosts
-	return adds && !c.editing().Nested() && key.Matches(msg, keys.Get(keys.Actions))
+	return c.tab == tabHosts && !c.editing().Nested() && key.Matches(msg, keys.Get(keys.Actions))
 }
 
 // Framed implements Framed: the view draws its panel, with the tabs.
@@ -172,9 +159,6 @@ func (c *Config) Update(msg tea.Msg) (Screen, tea.Cmd) {
 		if !c.Nested() && c.switchTab(msg) {
 			return c, c.shown()
 		}
-		if c.tab == tabNotifications && !c.Nested() && key.Matches(msg, keys.Get(keys.Delivery)) {
-			return c, c.setUpSending()
-		}
 		return c, c.current().Update(msg)
 	case ClickMsg:
 		if msg.Y > 0 {
@@ -187,10 +171,10 @@ func (c *Config) Update(msg tea.Msg) (Screen, tea.Cmd) {
 		return c, nil
 	case ScrollMsg:
 		return c, c.current().Update(msg)
-	case savedMsg: // notifications saved config.yaml: every view takes the new settings
+	case savedMsg: // the Hosts tab saved config.yaml: every view takes the new settings
 		return c, c.general.reload(false)
 	}
-	cmds := []tea.Cmd{c.general.Update(msg), c.notify.Update(msg), c.alerts.Update(msg), c.schedules.Update(msg)}
+	cmds := []tea.Cmd{c.general.Update(msg), c.schedules.Update(msg)}
 	if c.hosts != nil {
 		cmds = append(cmds, c.hosts.Update(msg))
 	}
@@ -205,10 +189,9 @@ func (c *Config) current() interface{ Update(tea.Msg) tea.Cmd } {
 	return c.editing()
 }
 
-// shown reads the schedules when their tab comes up, or the
-// Notifications tab, which says what sends notifications.
+// shown reads the schedules when their tab comes up.
 func (c *Config) shown() tea.Cmd {
-	if c.tab == tabSchedules || c.tab == tabNotifications {
+	if c.tab == tabSchedules {
 		return c.schedules.load()
 	}
 	return nil
@@ -255,16 +238,3 @@ const (
 	padX = 2
 	padY = 1
 )
-
-// setUpSending turns to the Schedules tab on fstui watch and opens its
-// changes, as a there would: the plan writes and starts the service.
-func (c *Config) setUpSending() tea.Cmd {
-	if del := deliveryOf(c.schedules, c.notify.cfg.Notifications); !del.known || del.on {
-		return nil
-	}
-	c.tab = tabSchedules
-	if !c.schedules.selectJob(schedule.WatchID) {
-		return c.shown()
-	}
-	return func() tea.Msg { return OpenChangesMsg{} }
-}

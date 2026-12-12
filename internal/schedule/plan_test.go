@@ -57,7 +57,7 @@ func TestPlanSystemdTask(t *testing.T) {
 // Turning fstui check on writes both units in full, reloads systemd and
 // enables the timer; watch is refused while check runs, and a binary
 // others could replace blocks the plan.
-func TestPlanSystemdCheckAndWatch(t *testing.T) {
+func TestPlanSystemdCheck(t *testing.T) {
 	r := systemdHost(t, nil)
 	b := builder(r)
 	got, blocked, shown := steps(t, b, CheckID, On)
@@ -73,15 +73,22 @@ func TestPlanSystemdCheckAndWatch(t *testing.T) {
 		t.Errorf("blocked %v; shown:\n%s", blocked, shown)
 	}
 
-	r = systemdHost(t, nil, timersWants+"/"+CheckTimer)
-	if _, blocked, _ := steps(t, builder(r), WatchID, On); len(blocked) != 1 || !strings.Contains(blocked[0], "turn it off first") {
-		t.Errorf("watch beside check: %v", blocked)
-	}
-
 	b = builder(systemdHost(t, nil))
 	b.Binary = func() (string, error) { return "", errors.New("/home/u/fstui is owned by uid 1000") }
-	if _, blocked, _ := steps(t, b, WatchID, On); len(blocked) != 1 || !strings.Contains(blocked[0], "others could replace") {
+	if _, blocked, _ := steps(t, b, CheckID, On); len(blocked) != 1 || !strings.Contains(blocked[0], "others could replace") {
 		t.Errorf("untrusted binary: %v", blocked)
+	}
+}
+
+// A fstui watch service an older fstui installed can only be turned off.
+func TestPlanWatchOnlyOff(t *testing.T) {
+	r := systemdHost(t, nil, multiUserWants+"/"+WatchService)
+	got, blocked, _ := steps(t, builder(r), WatchID, Off)
+	if blocked != nil || !strings.Contains(got, "systemctl disable --now -- "+WatchService) {
+		t.Errorf("blocked %v; steps:\n%s", blocked, got)
+	}
+	if _, err := builder(r).Set(t.Context(), WatchID, On); err == nil {
+		t.Error("fstui watch turned on")
 	}
 }
 
@@ -104,28 +111,12 @@ func TestPlanCron(t *testing.T) {
 	}
 }
 
-// OpenRC: fstui watch gets an init script and joins the default
-// runlevel; the re-check notices the script changing.
+// OpenRC: a fstui watch service left in the default runlevel is
+// stopped and taken out of it.
 func TestPlanOpenRC(t *testing.T) {
-	root := fakeRoot(t, map[string]string{"/run/openrc/": ""})
-	b := builder(Reader{Host: Detect(root)})
-	got, blocked, shown := steps(t, b, WatchID, On)
-	if blocked != nil || !strings.Contains(got, "rc-update add fstui-watch default") || !strings.Contains(got, "rc-service fstui-watch start") ||
-		!strings.Contains(got, "chmod 0755") || !strings.Contains(shown, "command='/usr/bin/fstui'") {
-		t.Errorf("blocked %v; steps:\n%s\nshown:\n%s", blocked, got, shown)
-	}
-	p, err := b.Set(t.Context(), WatchID, On)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(root, "/etc/init.d"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, InitScript), []byte("someone's\n"), 0o755); err != nil { // a test file
-		t.Fatal(err)
-	}
-	now, err := p.Recheck(t.Context())
-	if err != nil || now[InitScript] == p.Baseline[InitScript] {
-		t.Errorf("re-check missed the new script: %v %v", now, p.Baseline)
+	root := fakeRoot(t, map[string]string{"/run/openrc/": "", InitScript: "#!/sbin/openrc-run\n"}, runlevelLink)
+	got, blocked, _ := steps(t, builder(Reader{Host: Detect(root)}), WatchID, Off)
+	if blocked != nil || !strings.Contains(got, "rc-service fstui-watch stop") || !strings.Contains(got, "rc-update del fstui-watch default") {
+		t.Errorf("blocked %v; steps:\n%s", blocked, got)
 	}
 }

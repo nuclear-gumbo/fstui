@@ -89,11 +89,11 @@ func (z ZED) SendsEvents() bool { return z.Running && len(z.Channels) > 0 }
 func (z ZED) Describe() string {
 	switch {
 	case z.SendsEvents():
-		return "ZED is running and sends kernel events by " + strings.Join(z.Channels, ", ") + "; under events: auto, fstui leaves them to it."
+		return "ZED is running and sends ZFS events by " + strings.Join(z.Channels, ", ") + "."
 	case z.Running:
-		return "ZED is running but sends no notifications (" + ZEDConfig + "); fstui sends kernel events under events: auto."
+		return "ZED is running but sends nothing (" + ZEDConfig + ")."
 	}
-	return "ZED is not running; fstui sends kernel events under events: auto or on."
+	return "ZED is not running."
 }
 
 // zedProgram reports whether exe, a process's /proc/PID/exe, is a

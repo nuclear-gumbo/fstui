@@ -204,7 +204,6 @@ func (c *change) cron(id, when string, line func() string) {
 // off.
 func (c *change) check() {
 	every := c.b.Reader.settings().CheckEvery
-	block(c.p, c.when == On && c.jobOn(WatchID), "fstui watch runs already and sends the same notifications; turn it off first")
 	if c.b.Reader.Host.manager() == "cron" {
 		if c.when == On {
 			bin := c.binary()
@@ -247,70 +246,27 @@ func (c *change) unit(name, content string) bool {
 	return true
 }
 
-// watch turns the fstui watch service on or off, under systemd or
-// OpenRC.
+// watch turns off the fstui watch service an older fstui installed;
+// the unit or script stays, as the Schedules tab leaves files it wrote.
 func (c *change) watch() error {
-	block(c.p, c.when == On && c.jobOn(CheckID), "fstui check runs on a schedule already and sends the same notifications; turn it off first")
+	if c.when != Off {
+		return fmt.Errorf("fstui watch can only be turned off")
+	}
 	if c.b.Reader.Host.Systemd {
-		if c.when == Off {
-			if c.s.enabled[WatchService] {
-				c.systemctl("disable", "--now", WatchService)
-				affects(c.p, "stops fstui watch; "+WatchService+" stays in "+UnitDir)
-			}
-			return nil
-		}
-		changed := c.unit(WatchService, watchUnit(c.binary()))
-		if changed {
-			c.daemonReload()
-		}
-		switch {
-		case !c.s.enabled[WatchService]:
-			c.systemctl("enable", "--now", WatchService)
-			affects(c.p, "fstui watch starts now and at every boot; journalctl -u "+WatchService+" shows what it sent")
-		case changed:
-			c.systemctl("restart", WatchService)
+		if c.s.enabled[WatchService] {
+			c.systemctl("disable", "--now", WatchService)
+			affects(c.p, "stops fstui watch; "+WatchService+" stays in "+UnitDir)
 		}
 		return nil
 	}
 	c.need(execute.RcUpdate, execute.RcService)
-	if c.when == Off {
-		if c.s.openrc {
-			c.p.Steps = append(c.p.Steps,
-				execute.Argv{Tool: execute.RcService, Operands: []string{WatchInit, "stop"}, NoSeparator: true},
-				execute.Argv{Tool: execute.RcUpdate, Operands: []string{"del", WatchInit, "default"}, NoSeparator: true})
-			affects(c.p, "stops fstui watch; "+InitScript+" stays")
-		}
-		return nil
-	}
-	script := openRCScript(c.binary())
-	old, _, err := c.b.Reader.Host.read(InitScript)
-	if err != nil {
-		return err
-	}
-	if string(old) != script {
-		c.write(InitScript, script, "0755")
-	}
-	if !c.s.openrc {
+	if c.s.openrc {
 		c.p.Steps = append(c.p.Steps,
-			execute.Argv{Tool: execute.RcUpdate, Operands: []string{"add", WatchInit, "default"}, NoSeparator: true},
-			execute.Argv{Tool: execute.RcService, Operands: []string{WatchInit, "start"}, NoSeparator: true})
-		affects(c.p, "fstui watch starts now and at every boot; it logs to /var/log/fstui-watch.log")
-	} else if string(old) != script {
-		c.p.Steps = append(c.p.Steps, execute.Argv{Tool: execute.RcService, Operands: []string{WatchInit, "restart"}, NoSeparator: true})
+			execute.Argv{Tool: execute.RcService, Operands: []string{WatchInit, "stop"}, NoSeparator: true},
+			execute.Argv{Tool: execute.RcUpdate, Operands: []string{"del", WatchInit, "default"}, NoSeparator: true})
+		affects(c.p, "stops fstui watch; "+InitScript+" stays")
 	}
 	return nil
-}
-
-// jobOn reports whether fstui's job id is on now.
-func (c *change) jobOn(id string) bool {
-	switch id {
-	case CheckID:
-		_, cron := c.s.cron[CheckID]
-		return c.s.enabled[CheckTimer] || cron
-	case WatchID:
-		return c.s.enabled[WatchService] || c.s.openrc
-	}
-	return false
 }
 
 // watched are the files a plan's re-check reads: those it writes and

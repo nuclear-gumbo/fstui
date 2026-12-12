@@ -5,7 +5,6 @@ package config
 import (
 	"fmt"
 	"regexp"
-	"strconv"
 
 	"go.yaml.in/yaml/v3"
 
@@ -83,33 +82,12 @@ func nested(name string, keys map[string]setter) setter {
 	}
 }
 
-func scalar(n *yaml.Node, tag, want string) (string, error) {
-	if n.Kind != yaml.ScalarNode || n.ShortTag() != tag {
+// scalar is n's text, if n is a string.
+func scalar(n *yaml.Node, want string) (string, error) {
+	if n.Kind != yaml.ScalarNode || n.ShortTag() != "!!str" {
 		return "", fmt.Errorf("want %s, found %q", want, n.Value)
 	}
 	return n.Value, nil
-}
-
-func boolean(n *yaml.Node, dst *bool) error {
-	s, err := scalar(n, "!!bool", "true or false")
-	if err != nil {
-		return err
-	}
-	*dst = s == "true"
-	return nil
-}
-
-func intIn(n *yaml.Node, lo, hi int) (int, error) {
-	want := fmt.Sprintf("a whole number from %d to %d", lo, hi)
-	s, err := scalar(n, "!!int", want)
-	if err != nil {
-		return 0, err
-	}
-	v, err := strconv.Atoi(s)
-	if err != nil || v < lo || v > hi {
-		return 0, fmt.Errorf("want %s, found %q", want, s)
-	}
-	return v, nil
 }
 
 func oneOf(n *yaml.Node, values ...string) (string, error) {

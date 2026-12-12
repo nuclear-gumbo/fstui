@@ -2,7 +2,8 @@
 
 // Package schedule reads, and with the write module plans, when fstui's
 // periodic work runs: the scrubs and trims a storage backend asks for,
-// fstui check and fstui watch, under systemd, cron or OpenRC. It names no
+// and fstui check, under systemd or cron; an old fstui watch is turned
+// off. It names no
 // backend: each lists its Tasks.
 package schedule
 
@@ -183,7 +184,10 @@ func (r Reader) Jobs(ctx context.Context) ([]Job, error) {
 	for _, t := range tasks {
 		out = append(out, r.taskJob(s, t))
 	}
-	out = append(out, r.checkJob(s), r.watchJob(s))
+	out = append(out, r.checkJob(s))
+	if j, ok := r.watchJob(s); ok {
+		out = append(out, j)
+	}
 	return append(out, others...), nil
 }
 
@@ -340,23 +344,21 @@ func (r Reader) checkJob(s state) Job {
 	return j
 }
 
-func (r Reader) watchJob(s state) Job {
-	j := Job{ID: WatchID, What: "fstui watch", When: Off}
+// watchJob is the fstui watch service an fstui before 0.12 installed,
+// listed only while it is still on, so it can be turned off: fstui watch
+// is gone, and the service fails at every start. ok is false when there
+// is none.
+func (r Reader) watchJob(s state) (j Job, ok bool) {
+	j = Job{ID: WatchID, What: "fstui watch", When: On, Choices: []string{Off}, Note: "fstui 0.12 has no fstui watch; turn this off"}
 	switch {
-	case r.Host.Systemd:
-		j.Choices = []string{Off, On}
-		if s.enabled[WatchService] {
-			j.When, j.By = On, "systemd service "+WatchService
-		}
-	case r.Host.OpenRC:
-		j.Choices = []string{Off, On}
-		if s.openrc {
-			j.When, j.By = On, "OpenRC service "+WatchInit
-		}
+	case r.Host.Systemd && s.enabled[WatchService]:
+		j.By = "systemd service " + WatchService
+	case r.Host.OpenRC && s.openrc:
+		j.By = "OpenRC service " + WatchInit
 	default:
-		j.Note = "fstui watch runs as a service under systemd or OpenRC; neither was found"
+		return Job{}, false
 	}
-	return j
+	return j, true
 }
 
 // onActive reads OnUnitActiveSec from a timer unit fstui wrote.

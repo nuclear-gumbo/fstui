@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// Every option fstui, fstui check and fstui watch print in their help is
-// in the manual page, docs/fstui.1.
+// Every option fstui and fstui check print in their help is in the manual
+// page, docs/fstui.1.
 func TestManPageListsEveryOption(t *testing.T) {
 	page, err := os.ReadFile("../../docs/fstui.1")
 	if err != nil {
@@ -19,7 +19,7 @@ func TestManPageListsEveryOption(t *testing.T) {
 	}
 	man := strings.ReplaceAll(string(page), `\-`, "-")
 	option := regexp.MustCompile(`--[a-z][a-z-]*`)
-	for _, args := range [][]string{{"--help"}, {"check", "--help"}, {"watch", "--help"}} {
+	for _, args := range [][]string{{"--help"}, {"check", "--help"}} {
 		var out bytes.Buffer
 		run(args, &out, &out)
 		for _, o := range option.FindAllString(out.String(), -1) {

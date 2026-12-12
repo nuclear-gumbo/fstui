@@ -44,20 +44,20 @@ linters:
           deny:
             - pkg: os/exec
               desc: only internal/execute may start processes
-        # Only internal/notify may open network connections.
+        # fstui opens no network connections; other hosts are reached
+        # through ssh, which internal/execute runs.
         network:
           files:
             - "$all"
-            - "!**/internal/notify/*.go"
           deny:
             - pkg: net$
-              desc: only internal/notify may open network connections
+              desc: fstui opens no network connections
             - pkg: net/http
-              desc: only internal/notify may open network connections
+              desc: fstui opens no network connections
             - pkg: net/smtp
-              desc: only internal/notify may open network connections
+              desc: fstui opens no network connections
             - pkg: crypto/tls
-              desc: only internal/notify may open network connections
+              desc: fstui opens no network connections
         # The pool harness creates and destroys pools; it must never be
         # linked into fstui.
         testpool:

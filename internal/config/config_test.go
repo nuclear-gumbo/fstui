@@ -292,3 +292,15 @@ func TestSuperuserIsGone(t *testing.T) {
 		t.Fatalf("expert %v, problems %+v", c.Expert, ps)
 	}
 }
+
+// A notifications: section from before 0.12 says once what replaced it,
+// and changes nothing.
+func TestNotificationsRetired(t *testing.T) {
+	c, problems := Parse("c.yaml", []byte("notifications:\n  hosts: [local]\n  channels: [{name: phone, type: ntfy}]\ncheck: {hosts: [local]}\n"))
+	if len(problems) != 1 || !strings.Contains(problems[0].Msg, "no longer read") || !strings.Contains(problems[0].Msg, "check.hosts") {
+		t.Fatalf("problems %+v", problems)
+	}
+	if strings.Join(c.Check.Hosts, ",") != "local" {
+		t.Errorf("check.hosts %v", c.Check.Hosts)
+	}
+}

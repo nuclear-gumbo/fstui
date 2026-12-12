@@ -141,7 +141,7 @@ A release is published by pushing a tag `vX.Y.Z` whose commit has a dated `CHANG
 - Text from ZFS is untrusted. Keep it in `termtext.Text` until it is drawn.
 - Wrap errors with context and keep the command's error output.
 - Check every `zfs` and `zpool` flag against the installed man page.
-- Packages depend on each other only as [docs/codebase.md](docs/codebase.md) lays out; golangci-lint's depguard rules enforce the ones it can (only `internal/execute` starts processes, only `internal/notify` opens network connections), and review catches the rest.
+- Packages depend on each other only as [docs/codebase.md](docs/codebase.md) lays out; golangci-lint's depguard rules enforce the ones it can (only `internal/execute` starts processes, and nothing opens network connections), and review catches the rest.
 - Colours come from theme tokens (`internal/theme`). No colour or style is written into a view; if no token fits, add one to the theme with its value in every shipped theme.
 
 ### Style

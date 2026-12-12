@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -119,8 +120,8 @@ func TestJobsSystemd(t *testing.T) {
 	if c := job(t, jobs, CheckID); c.When != "every 30m" || !strings.Contains(c.Note, "15m") {
 		t.Errorf("check = %+v", c)
 	}
-	if w := job(t, jobs, WatchID); w.When != Off || len(w.Choices) != 2 {
-		t.Errorf("watch = %+v", w)
+	if slices.ContainsFunc(jobs, func(j Job) bool { return j.ID == WatchID }) {
+		t.Error("fstui watch listed without its service")
 	}
 	if last := jobs[len(jobs)-1]; last.ID != "" || last.Choices != nil {
 		t.Errorf("the backend's other schedule = %+v", last)
@@ -145,7 +146,7 @@ func TestCronFile(t *testing.T) {
 		CheckID:     {when: "every 15m", line: checkCron("/usr/bin/fstui", "15m")},
 	}
 	data := cronFile(entries)
-	for _, want := range []string{"0 3 * * 3 root /usr/sbin/zpool trim tank\n", "*/15 * * * * root /usr/bin/fstui check >/dev/null\n", "# fstui: trim:tank weekly\n"} {
+	for _, want := range []string{"0 3 * * 3 root /usr/sbin/zpool trim tank\n", "*/15 * * * * root /usr/bin/fstui check --new\n", "# fstui: trim:tank weekly\n"} {
 		if !strings.Contains(data, want) {
 			t.Errorf("cron file lacks %q:\n%s", want, data)
 		}
@@ -175,12 +176,25 @@ func TestJobsCronAndNothing(t *testing.T) {
 	if s := job(t, jobs, "scrub:tank"); s.When != Monthly || s.By != CronFile {
 		t.Errorf("scrub = %+v", s)
 	}
-	if w := job(t, jobs, WatchID); w.Choices != nil || w.Note == "" {
-		t.Errorf("watch without systemd or OpenRC = %+v", w)
+	if slices.ContainsFunc(jobs, func(j Job) bool { return j.ID == WatchID }) {
+		t.Error("fstui watch listed without systemd or OpenRC")
 	}
 	r = Reader{Host: Detect(t.TempDir()), Tasks: zfsTasks("tank")}
 	jobs, _ = r.Jobs(t.Context())
 	if s := job(t, jobs, "scrub:tank"); s.Choices != nil || s.Note != noScheduler {
 		t.Errorf("no scheduler: %+v", s)
+	}
+}
+
+// A fstui watch service an older fstui left on is listed, to be turned
+// off.
+func TestJobsLeftoverWatch(t *testing.T) {
+	r := systemdHost(t, nil, multiUserWants+"/"+WatchService)
+	jobs, err := r.Jobs(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := job(t, jobs, WatchID); w.When != On || strings.Join(w.Choices, ",") != Off || !strings.Contains(w.Note, "turn this off") {
+		t.Errorf("watch = %+v", w)
 	}
 }

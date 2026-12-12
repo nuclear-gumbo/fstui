@@ -104,7 +104,7 @@ The USE flags `zfs`, `btrfs`, `remote` and `write`, all on by default, leave out
 go build -tags fstui_nowrite -o fstui ./cmd/fstui
 ```
 
-This binary only reads: write mode, the change menus, schedule changes, saved plans and the audit log are not in it. `fstui check` and `fstui watch` are, since they change nothing. `fstui --version` lists the compiled-in modules; `write` is absent from this build.
+This binary only reads: write mode, the change menus, schedule changes, saved plans and the audit log are not in it. `fstui check` is, since it changes nothing. `fstui --version` lists the compiled-in modules; `write` is absent from this build.
 
 ## Without other hosts
 
@@ -123,7 +123,7 @@ go build -tags fstui_nozfs -o fstui ./cmd/fstui
 
 The first binary has no Btrfs views, checks or changes; the second no ZFS ones. Neither contains the other backend's code. A binary with both shows whichever the machine has; with both there, `Z` and `B` switch between them.
 
-These tags choose which filesystems fstui understands, here and on other hosts alike: to look after ZFS hosts from a laptop without ZFS, keep ZFS in the build. On a machine with neither filesystem, fstui still starts, says there is nothing to show here, and offers the host list (`H`) and the Config view; `fstui check` checks the hosts in `notifications.hosts` and leaves this machine out.
+These tags choose which filesystems fstui understands, here and on other hosts alike: to look after ZFS hosts from a laptop without ZFS, keep ZFS in the build. On a machine with neither filesystem, fstui still starts, says there is nothing to show here, and offers the host list (`H`) and the Config view; `fstui check` checks the hosts in `check.hosts` and leaves this machine out.
 
 Tags combine: `-tags "fstui_nowrite fstui_noremote"`. The Gentoo ebuild maps the USE flags `zfs`, `btrfs`, `write` and `remote` to these tags.
 
@@ -139,6 +139,6 @@ The demo runs fstui on output recorded from OpenZFS 2.3.9 pools, with simulated 
 - `B` shows four Btrfs filesystems, from sysfs recorded on Linux 6.12: `home` (RAID1), `photos` (RAID1 with a device missing), `bulk` (RAID5, metadata too) and `system`. Their subvolumes, snapshots, device sizes and scrub history are made up. Scrubs and balances run for a minute or so and end; they can be cancelled, paused and resumed.
 - The Tune tab measures kernel statistics replayed from a real pool under known workloads.
 - The Schedules tab changes schedules in a systemd of the demo's own, in a temporary directory removed when fstui exits.
-- `fstui check` and `fstui watch` look at the demo's pools and Btrfs filesystems and print each message instead of sending it; a test message from the Notifications tab is not sent either.
+- `fstui check` looks at the demo's pools and Btrfs filesystems, keeping its state apart from a real check's.
 
 `docker run` works the same way. `-e COLORTERM` passes on whether your terminal shows full colour; without it the container sees only `TERM=xterm-256color`, and every colour is drawn from the 256-colour palette, close to but not the theme's own.

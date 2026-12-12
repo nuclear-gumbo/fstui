@@ -4,7 +4,6 @@ package ui
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -18,8 +17,8 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
-// Schedules is the Config view's Schedules tab: what runs scrubs, trims,
-// fstui check and fstui watch, when, and through what. The changes
+// Schedules is the Config view's Schedules tab: what runs scrubs, trims
+// and fstui check, when, and through what. The changes
 // (a) are the write module's, as plans.
 type Schedules struct {
 	read    func(context.Context) ([]schedule.Job, error) // nil: not available in this build
@@ -141,7 +140,7 @@ func (s *Schedules) Render(d Display, width, _ int) string {
 
 func (s *Schedules) render(d Display, width int) string {
 	muted := d.Palette.Style(theme.Muted)
-	lines := []string{ansi.Truncate("Scrubs, trims and notifications on a schedule, and what runs them.", width, "…"), ""}
+	lines := []string{ansi.Truncate("Scrubs, trims and fstui check on a schedule, and what runs them.", width, "…"), ""}
 	switch {
 	case s.read == nil:
 		return strings.Join(append(lines, "Schedules are not available in this build."), "\n")
@@ -201,15 +200,4 @@ func (s *Schedules) next(j schedule.Job) string {
 		return ""
 	}
 	return "in " + format.Age(j.Next.Sub(s.now()))
-}
-
-// selectJob moves the cursor to the job with id, and reports whether it
-// is listed.
-func (s *Schedules) selectJob(id string) bool {
-	i := slices.IndexFunc(s.jobs, func(j schedule.Job) bool { return j.ID == id })
-	if i < 0 {
-		return false
-	}
-	s.cursor = i
-	return true
 }

@@ -45,7 +45,7 @@ func TestHostsDefaults(t *testing.T) {
 }
 
 func TestCheckedHosts(t *testing.T) {
-	c, problems := Parse("c.yaml", []byte("hosts: [{name: pve1, destination: pve1}]\nnotifications: {hosts: [pve1, local, pve9]}\n"))
+	c, problems := Parse("c.yaml", []byte("hosts: [{name: pve1, destination: pve1}]\ncheck: {hosts: [pve1, local, pve9]}\n"))
 	if len(problems) != 0 {
 		t.Fatal(problems)
 	}
@@ -53,13 +53,13 @@ func TestCheckedHosts(t *testing.T) {
 	if !local || len(hosts) != 1 || hosts[0].Name != "pve1" || len(missing) != 1 || !strings.Contains(missing[0], "pve9") {
 		t.Errorf("local %v hosts %v missing %v", local, hosts, missing)
 	}
-	if _, problems := Parse("c.yaml", []byte("notifications: {hosts: [local, local]}\n")); len(problems) != 1 || !strings.Contains(problems[0].Msg, "listed twice") {
+	if _, problems := Parse("c.yaml", []byte("check: {hosts: [local, local]}\n")); len(problems) != 1 || !strings.Contains(problems[0].Msg, "listed twice") {
 		t.Errorf("a host listed twice: %v", problems)
 	}
 	if local, hosts, _ := Default().CheckedHosts(); !local || hosts != nil {
 		t.Error("by default only this machine is checked")
 	}
-	one, _ := Parse("c.yaml", []byte("hosts: [{name: pve1, destination: pve1}]\nnotifications: {hosts: pve1}\n"))
+	one, _ := Parse("c.yaml", []byte("hosts: [{name: pve1, destination: pve1}]\ncheck: {hosts: pve1}\n"))
 	if local, hosts, _ := one.CheckedHosts(); local || len(hosts) != 1 {
 		t.Error("a single name checks that host only")
 	}

@@ -2,7 +2,7 @@
 
 // Package health finds the problems in a set of ZFS pools: what the Pools
 // view lists under its table, what the dashboard counts, and what fstui
-// check notifies about. One place decides what a ZFS problem is, so they
+// check reports. One place decides what a ZFS problem is, so they
 // agree; the problems themselves are backend-neutral (internal/problem).
 package health
 

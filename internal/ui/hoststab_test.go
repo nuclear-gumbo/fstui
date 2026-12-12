@@ -118,8 +118,8 @@ func TestHostsTabCheck(t *testing.T) {
 	h.Update(k(" "))
 	h.Update(k("p"))
 	c := write(t, h, file)
-	if strings.Join(c.Notifications.Hosts, ",") != "local,pve1" {
-		t.Fatalf("checked %v", c.Notifications.Hosts)
+	if strings.Join(c.Check.Hosts, ",") != "local,pve1" {
+		t.Fatalf("checked %v", c.Check.Hosts)
 	}
 	h.Update(ConfigMsg{Config: c})
 
@@ -127,8 +127,8 @@ func TestHostsTabCheck(t *testing.T) {
 	typeHost(t, h, "Name", "pve9")
 	h.Update(k("ctrl+enter"))
 	c = write(t, h, file)
-	if strings.Join(c.Notifications.Hosts, ",") != "local,pve9" || c.Hosts[0].Name != "pve9" {
-		t.Fatalf("after rename: %v %v", c.Hosts, c.Notifications.Hosts)
+	if strings.Join(c.Check.Hosts, ",") != "local,pve9" || c.Hosts[0].Name != "pve9" {
+		t.Fatalf("after rename: %v %v", c.Hosts, c.Check.Hosts)
 	}
 	h.Update(ConfigMsg{Config: c})
 
@@ -136,8 +136,8 @@ func TestHostsTabCheck(t *testing.T) {
 	h.Update(k("d"))
 	h.Update(k("p"))
 	c = write(t, h, file)
-	if len(c.Hosts) != 1 || strings.Join(c.Notifications.Hosts, ",") != "local" {
-		t.Errorf("after remove: %v %v", c.Hosts, c.Notifications.Hosts)
+	if len(c.Hosts) != 1 || strings.Join(c.Check.Hosts, ",") != "local" {
+		t.Errorf("after remove: %v %v", c.Hosts, c.Check.Hosts)
 	}
 }
 

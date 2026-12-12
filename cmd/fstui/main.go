@@ -25,7 +25,6 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/nuclear-gumbo/fstui/internal/config"
-	"github.com/nuclear-gumbo/fstui/internal/notify"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/theme"
@@ -83,11 +82,10 @@ func main() {
 // usageHeader precedes the option list of --help.
 const usageHeader = `Usage: fstui [options]
        fstui check [options]
-       fstui watch [options]
 
 A terminal UI for looking at ZFS pools and Btrfs filesystems.
-fstui check looks at every pool and filesystem once and sends
-notifications; fstui watch does so until stopped, for a service.
+fstui check looks at every pool and filesystem once and prints what
+is wrong, for cron, a systemd unit or a monitoring system.
 `
 
 // opened is what the compiled-in backends opened: their views, and what
@@ -102,10 +100,6 @@ type opened struct {
 	// notices are said in the status bar: a backend that is not shown.
 	notices []string
 	write   writeHooks
-	// notifyInfo adds the backend's lines to the Notifications tab;
-	// notifyTest sends its test messages (notify.Test when nil).
-	notifyInfo func() []string
-	notifyTest ui.Tester
 	// poolNames lists the pools, for the Alerts tab's hints.
 	poolNames func() []string
 	// scheduleTasks lists the backend's periodic work for the Schedules
@@ -123,8 +117,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		switch args[0] {
 		case "check":
 			return runCheck(args[1:], stdout, stderr)
-		case "watch":
-			return runWatch(args[1:], stdout, stderr)
 		}
 	}
 	// GNU-style options: --long, and -x for the few that have a short form.
@@ -306,14 +298,7 @@ func build(l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (m u
 		func(name string) (theme.Theme, []config.Problem) {
 			return config.LoadTheme(name, config.ThemeDirs()...)
 		})
-	tester := backends.notifyTest
-	if tester == nil {
-		tester = notify.Test
-	}
-	secretsFiles := config.SecretsFiles(user)
-	notifications := ui.NewNotifications(user, cfg, func() (config.Secrets, []config.Problem) { return config.LoadSecrets(secretsFiles...) }, backends.notifyInfo, tester)
-	alerts := ui.NewAlerts(user, cfg, backends.poolNames)
-	settingsView := configView(ui.NewConfig(general, notifications, alerts, schedules), user, cfg)
+	settingsView := configView(ui.NewConfig(general, schedules), user, cfg)
 	start := startView(l.dashboard, cfg.UI.StartView)
 	if empty && len(cfg.Hosts) == 0 { // nothing to list: open where hosts are added
 		settingsView.ShowHosts()

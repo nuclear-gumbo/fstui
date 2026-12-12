@@ -6,12 +6,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/nuclear-gumbo/fstui/internal/notify"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/health"
 
 	"github.com/nuclear-gumbo/fstui/internal/schedule"
@@ -72,9 +70,6 @@ func zfsScreens(cfg config.Config) (opened, error) {
 		return reader.ScheduleTasks(ctx, "/usr/sbin/zpool")
 	}
 	o.cleanup = func() { _ = sched.Close() } // a temporary directory; nothing to report at exit
-	o.notifyTest = func(context.Context, config.Notifications, config.Channel, config.Secrets, string) error {
-		return errors.New("the demo sends no notifications")
-	}
 	return o, nil
 }
 
@@ -91,15 +86,10 @@ func checkSource(cfg config.Config) (check.Source, error) {
 	return health.Source{Reader: r, Options: health.Options{Thresholds: cfg.Thresholds, Version: v}}, nil
 }
 
-// checkSending prints each message the demo's check would send instead
-// of sending it, and keeps its state with the demo's other files, apart
-// from a real check's.
-func checkSending(string) (func(context.Context, notify.Channel, notify.Message) error, string) {
-	dir := filepath.Join(os.TempDir(), fmt.Sprintf("fstui-demo-%d", os.Geteuid()), "check")
-	return func(_ context.Context, ch notify.Channel, m notify.Message) error {
-		fmt.Printf("demo, not sent to %s: %s\n", ch.Name, m.Title) // the demo's stand-in for sending
-		return nil
-	}, dir
+// checkStateDir keeps the demo's check state with its other files,
+// apart from a real check's.
+func checkStateDir(string) string {
+	return filepath.Join(os.TempDir(), fmt.Sprintf("fstui-demo-%d", os.Geteuid()), "check")
 }
 
 // demoWrite gives the write module the demo's changes, on this machine or

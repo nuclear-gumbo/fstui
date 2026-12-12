@@ -7,8 +7,6 @@ package main
 import (
 	"context"
 
-	"github.com/nuclear-gumbo/fstui/internal/notify"
-
 	"github.com/nuclear-gumbo/fstui/internal/check"
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/execute"
@@ -24,11 +22,8 @@ func zfsScreens(config.Config) (opened, error) { return opened{}, nil }
 // checkSource has no pools to look at in builds without the ZFS backend.
 func checkSource(config.Config) (check.Source, error) { return nil, nil }
 
-// checkSending is how fstui check and watch send, and where they keep
-// what they sent: for real, in dir.
-func checkSending(dir string) (func(context.Context, notify.Channel, notify.Message) error, string) {
-	return notify.Send, dir
-}
+// checkStateDir is where fstui check keeps the last kernel event it saw.
+func checkStateDir(dir string) string { return dir }
 
 // remoteZFS shows no pools of another host without the ZFS backend.
 func remoteZFS(context.Context, *execute.Remote, execute.Probe, string, config.Config) (opened, error) {

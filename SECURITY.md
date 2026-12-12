@@ -22,9 +22,8 @@ In scope, for example:
 - A user other than root gaining privileges through fstui: its lock, audit log, saved plans, configuration or theme files.
 - A change running without the confirmation it should ask for, or after the system changed since it was shown.
 - A passphrase appearing on a command line, in the audit log, in a saved plan or in an error message.
-- A notification secret (password, token, webhook URL) appearing in `config.yaml`, output, the journal, the audit log or an error; a secrets file read although others can read it.
 - Other hosts over SSH: connecting to a host or with a key the configuration does not name, accepting an unknown or changed host key, running anything there but the tools its probe found and checked, a command line built from what the host sent, or trusting the host's answers (its file contents, command output and sysfs) beyond the size and format fstui expects. A host is untrusted, its root included.
 - Write mode on another host: a change running without that host's lock, or after the lock was lost.
-- A notification sent somewhere the configuration does not name: over plain HTTP without `insecure_http`, after a redirect, through a proxy, or without checking the certificate.
+- fstui opening a network connection itself: it reaches other hosts only through `ssh`.
 - A schedule, unit, cron line or init script that runs as root something other than a root-owned fstui, or that another user can change.
 - The demo build or its container reaching a real pool.

@@ -4,6 +4,21 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- `fstui check --new` prints only the problems that are new or cleared since the last run. When nothing changed it prints nothing, so cron mails a problem once.
+
+### Changed
+
+- `fstui check` reports problems and exits with the status monitoring systems expect: 0 nothing wrong, 1 a warning, 2 an error, 3 something could not be read.
+- The Schedules tab runs `fstui check --new` and keeps its output. Cron mails it, and the systemd unit fails while a problem is open.
+- `notifications.hosts` is now `check.hosts`. The key action `test_channel` is now `test_host`.
+
+### Removed
+
+- fstui no longer sends notifications. Channels, alerts, templates, `secrets.yaml`, the heartbeat and `fstui watch` are gone, and so are the Notifications and Alerts tabs. A `notifications:` section is reported once and otherwise ignored. A `fstui watch` service still on shows in the Schedules tab, to be turned off.
+- fstui opens no network connections of its own.
+
 ### Fixed
 
 - Cancelling a scrub or a balance asked with two buttons both named Cancel. The one that closes the window is now Go Back.

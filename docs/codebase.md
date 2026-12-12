@@ -5,7 +5,7 @@ How fstui is put together, for contributors. Each package's doc comment says wha
 ## Layout
 
 ```
-cmd/fstui/            program start: flags, fstui check and fstui watch, wiring of the modules
+cmd/fstui/            program start: flags, fstui check, wiring of the modules
 internal/
   execute/            the only package that starts processes: tool paths, argv, timeouts, mutations, ssh to other hosts
   termtext/           text from outside fstui, made safe to draw
@@ -22,9 +22,8 @@ internal/
     btrfstest/        the recorded filesystems, for tests
   mutate/             plans, confirmation tiers, the re-check before running, saved plans
   audit/              the audit log of every change
-  check/              fstui check and fstui watch: alerts, what was sent, sending
-  notify/             notification senders; the only package that opens network connections
-  schedule/           scrubs, trims, check and watch under systemd, cron or OpenRC
+  check/              fstui check: the rules, kernel events, what changed since the last run
+  schedule/           scrubs, trims and fstui check under systemd, cron or OpenRC
   tune/               tune mode's questions, from measured windows
   pve/                Proxmox VE: a cluster's nodes and its ZFS storage, from /etc/pve
   disks/              block devices offered for a new pool
@@ -51,7 +50,7 @@ testdata/btrfs/6.14/  Btrfs sysfs and the output of btrfs-progs 6.14, recorded o
 testdata/pve/9.2/     a Proxmox VE cluster's files, names and addresses replaced
 ```
 
-Two rules hold the structure together, and the linters enforce both: only `internal/execute` imports `os/exec`, and only `internal/notify` imports `net/http`, `net/smtp` and `crypto/tls`.
+Two rules hold the structure together, and the linters enforce both: only `internal/execute` imports `os/exec`, and no package imports `net`, `net/http`, `net/smtp` or `crypto/tls`: fstui opens no network connections, and reaches other hosts through `ssh`.
 
 ## Build tags
 
@@ -114,7 +113,7 @@ Taking a snapshot of `tank/home` from the Datasets view:
 | `internal/ui/keys/keys.go` | every action a key triggers, and the default keys |
 | `internal/config/settings.go` | every setting, with its range and default |
 | `internal/config/alerts.go` | the measures alerts can compare (`Metrics`), the built-in alerts (`BuiltinTemplates`), and how alerts and templates are read |
-| `internal/check/alerts.go` | how alerts are evaluated against a backend's measures |
+| `internal/check/alerts.go` | how the rules (`rules_builtin.go`) are evaluated against a backend's measures |
 | `internal/mutate/plan.go`, `tiers.go` | what a change is, and how much each kind asks to confirm |
 | `internal/execute/tools.go` | the programs fstui runs, and how their paths are trusted |
 | `internal/zfs/plan/plan.go` | `Builder` and how a saved change is built again (`Build`) |
@@ -138,11 +137,11 @@ Dependencies run one way: `cmd/fstui` wires everything; views (`ui`, `ui/zfsview
 
 ## Event loop
 
-The interface is one Bubble Tea program. `Update` runs on one goroutine and is the only code that changes a model. Anything slow, reading a pool or sending a message, runs in a `tea.Cmd` on another goroutine; a command captures the values it needs when it is made, never the model, and reports back with a message. Pollers (`zfsview/poll.go`) schedule their next read with a tick. Streams that never end (`zpool iostat`) deliver each line through a channel that a command reads one message at a time. `fstui check` and `fstui watch` have no interface; `check.Watch` is a plain loop with timers.
+The interface is one Bubble Tea program. `Update` runs on one goroutine and is the only code that changes a model. Anything slow, such as reading a pool, runs in a `tea.Cmd` on another goroutine; a command captures the values it needs when it is made, never the model, and reports back with a message. Pollers (`zfsview/poll.go`) schedule their next read with a tick. Streams that never end (`zpool iostat`) deliver each line through a channel that a command reads one message at a time. `fstui check` has no interface: it reads once and exits.
 
 ## Settings
 
-Every setting with a single value is one `Spec` in `internal/config/settings.go`: its path, description, kind, range and default. The YAML parser, the range checks, the Config view, the reference table in `docs/configuration.md` and the editor schema `docs/config.schema.json` come from that list. Lists and maps (keys, colours, event filters, dashboard panels, notification channels, templates and alerts) have their own parsers.
+Every setting with a single value is one `Spec` in `internal/config/settings.go`: its path, description, kind, range and default. The YAML parser, the range checks, the Config view, the reference table in `docs/configuration.md` and the editor schema `docs/config.schema.json` come from that list. Lists and maps (keys, colours, event filters, dashboard panels, hosts) have their own parsers.
 
 The views share one `*config.Config` and receive `ui.ConfigMsg` when the Config view saves, so a setting applies without a restart unless its `Spec` is marked `Restart`.
 
@@ -153,8 +152,7 @@ The views share one `*config.Config` and receive `ui.ConfigMsg` when the Config 
 - **A window:** implement `ui.Modal` (`internal/ui/modal.go`). It gets `ui.ClickMsg` in the coordinates of what it draws inside its frame and `ui.ScrollMsg` for the wheel; a click selects, a second click on the selection does what `enter` does, and a click that stands for a key sends that key through the same path. One that holds nothing typed implements `ui.Dismissible`, so a click outside closes it. `ui.Picker` is a ready list to choose from.
 - **A change:** a builder returning a `mutate.Plan`, a row in `mutate/tiers.go`, an `Offer` in the backend's actions package (`ui/zfsactions`, `ui/btrfsactions`), and a case in the backend's `Build` so a saved plan can be rebuilt. Test the builder against a real test pool.
 - **A built-in alert:** a `Template` in `config.BuiltinTemplates` with its category and an `About` for the Alerts tab, using a metric from `config.Metrics`; a new metric also needs each backend's `Measures` to report it.
-- **A notification type:** a sender in `internal/notify` using `post` (HTTP) or the SMTP client, a case in `Send`, the type's fields in `config.Channel` validation, and a test against `httptest`.
-- **A backend:** its readers and parsers, a `check.Source` reporting the measures it can (`config.Metrics`), `schedule.Task`s for its maintenance, its views, its three files in `cmd/fstui` behind a `fstui_no<name>` tag ("Build tags"), and an entry in the registry.
+- **A backend:** its readers and parsers, a `check.Source` reporting the measures it can (`internal/check/rules_builtin.go`), `schedule.Task`s for its maintenance, its views, its three files in `cmd/fstui` behind a `fstui_no<name>` tag ("Build tags"), and an entry in the registry.
 
 ## Tests
 

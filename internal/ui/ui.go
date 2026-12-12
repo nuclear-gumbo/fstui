@@ -121,7 +121,7 @@ type ScrollMsg struct{ Delta int }
 type ClickMsg struct{ X, Y int }
 
 // Claimer is implemented by screens that use a key the root otherwise
-// handles: the Config view's Notifications tab adds a channel with a.
+// handles: the Config view's Hosts tab adds a host with a.
 type Claimer interface {
 	Claims(msg tea.KeyPressMsg) bool
 }
@@ -418,8 +418,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.keyPress(msg)
 	case tea.PasteMsg:
 		return m.paste(msg)
-	case OpenChangesMsg:
-		return m.openChanges()
 	case tea.MouseWheelMsg, tea.MouseClickMsg:
 		return m.mouse(msg)
 	}
@@ -732,25 +730,6 @@ func (m Model) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.modalKey(msg)
 	}
 	return m.key(msg)
-}
-
-// openChanges opens the change menu on the active view's selection, as
-// the a key does.
-func (m Model) openChanges() (tea.Model, tea.Cmd) {
-	if m.modal != nil {
-		return m, nil
-	}
-	if m.opts.Actions == nil || len(m.screens) == 0 {
-		return m, nil
-	}
-	var cmd tea.Cmd
-	if t, ok := m.selection(); ok {
-		m.modal, cmd = m.opts.Actions.Menu(t)
-	}
-	if m.modal == nil {
-		m.modal = m.noChanges()
-	}
-	return m, cmd
 }
 
 // repaint resolves the palette again after the theme or the terminal's

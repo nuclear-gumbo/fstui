@@ -21,7 +21,7 @@ Then `fstui --host pve1` opens it, or `H` inside fstui lists the hosts and switc
 
 ### Security keys
 
-A FIDO key (`ed25519-sk`, `ecdsa-sk`) that needs a touch works, with one catch: ssh asks for the touch on the terminal or through `ssh-askpass`, and under fstui it has neither, so nothing says so. When a host's line stays at "reading…", touch the key. One touch per host is enough until the connection has been unused for `remote.persist`. `fstui watch` runs with no one to touch a key: give the machine it runs on a key of its own for the hosts it checks (`remote.identity_file`, or `identity_file` per host), limited on each host with `from=` in `authorized_keys` if you like.
+A FIDO key (`ed25519-sk`, `ecdsa-sk`) that needs a touch works, with one catch: ssh asks for the touch on the terminal or through `ssh-askpass`, and under fstui it has neither, so nothing says so. When a host's line stays at "reading…", touch the key. One touch per host is enough until the connection has been unused for `remote.persist`. A scheduled `fstui check` runs with no one to touch a key: give the machine it runs on a key of its own for the hosts it checks (`remote.identity_file`, or `identity_file` per host), limited on each host with `from=` in `authorized_keys` if you like.
 
 ## What fstui checks first
 
@@ -35,7 +35,7 @@ Write mode there also needs `flock`, `logger` and `cat` in those directories, ow
 
 Every command then runs by that absolute path with a fixed environment, and names are quoted so the host's shell cannot read them as anything else. fstui's SSH sessions forward nothing to the host (no agent, X display or ports, whatever your `~/.ssh/config` sets for interactive logins) and run no `LocalCommand`. A host whose key is unknown or has changed is refused, not added.
 
-One SSH connection per host is shared by every read, and by every fstui you run as the same user, such as the `fstui watch` service and fstui on the screen as root. It closes once nothing has used it for `remote.persist` (a minute); fstui never closes it itself, since that would cut off the others' reads. `remote.connect_timeout` and `remote.alive_interval` bound connecting and a quiet connection ([reference](configuration.md#reference)).
+One SSH connection per host is shared by every read, and by every fstui you run as the same user, such as a scheduled `fstui check` and fstui on the screen as root. It closes once nothing has used it for `remote.persist` (a minute); fstui never closes it itself, since that would cut off the others' reads. `remote.connect_timeout` and `remote.alive_interval` bound connecting and a quiet connection ([reference](configuration.md#reference)).
 
 ## Changes on another host
 
@@ -57,20 +57,20 @@ On a Proxmox VE node, run as root, `H` also lists the cluster's other nodes from
 
 Add `hosts` to `dashboard.panels` for a panel with one line per host: its pools and their health, or why it could not be read, read every `refresh.hosts` (60 seconds) while the dashboard is shown.
 
-## Notifications
+## Checks
 
-`fstui check` and `fstui watch` look at the hosts in `notifications.hosts`; `local` is the machine they run on. In the Hosts tab, `space` ticks a machine in or out of that list.
+`fstui check` looks at the machines in `check.hosts`; `local` is the one it runs on. In the Hosts tab, `space` ticks a machine in or out of that list.
 
 ```yaml
-notifications:
+check:
   hosts: [local, pve1, pve2]
 ```
 
-Each host's messages name it ("pve1: tank is DEGRADED"), and what was sent is kept per host. A host that cannot be reached is sent once as a problem of its own, and again when it is back. The heartbeat URL is requested once per check, not per host. See [notifications.md](notifications.md).
+Each host's report is headed by its name, and what `--new` compares with is kept per host. A host that cannot be reached is reported as a problem of its own. See [check.md](check.md).
 
 ## From a machine without storage
 
-fstui needs neither ZFS nor Btrfs on the machine it runs on. With neither there, it opens on the Config view, says there is nothing to show here, and `H` lists your hosts; add them in the Config view's Hosts tab. `fstui check` and `fstui watch` check the hosts in `notifications.hosts`; if `local` is listed, this machine is left out with a notice. The build still needs each filesystem the hosts use ([install.md](install.md#without-zfs-or-without-btrfs)).
+fstui needs neither ZFS nor Btrfs on the machine it runs on. With neither there, it opens on the host list, or, with no hosts set up yet, on the Config view's Hosts tab, where they are added. `fstui check` looks at the hosts in `check.hosts`; if `local` is listed, this machine is left out with a notice. The build still needs each filesystem the hosts use ([install.md](install.md#without-zfs-or-without-btrfs)).
 
 ## Without other hosts
 
@@ -78,4 +78,4 @@ A build with the tag `fstui_noremote` (Gentoo USE flag `remote` off) leaves all 
 
 ## Btrfs on other hosts
 
-fstui shows a host's Btrfs filesystems, devices, errors and space from its sysfs, read with `grep`, `ls` and `cat` from the system directories, checked as `zfs` is. Subvolumes, snapshots, scrub status, device sizes and changes need the kernel's ioctls, so they are shown only on the machine fstui runs on. A host with Btrfs and without ZFS is shown with its Btrfs views alone. `fstui check` and `fstui watch` check a host's Btrfs filesystems as they do this machine's, but for scrub errors and age, which need the scrub status read there.
+fstui shows a host's Btrfs filesystems, devices, errors and space from its sysfs, read with `grep`, `ls` and `cat` from the system directories, checked as `zfs` is. Subvolumes, snapshots, scrub status, device sizes and changes need the kernel's ioctls, so they are shown only on the machine fstui runs on. A host with Btrfs and without ZFS is shown with its Btrfs views alone. `fstui check` checks a host's Btrfs filesystems as it does this machine's, but for scrub errors and age, which need the scrub status read there.

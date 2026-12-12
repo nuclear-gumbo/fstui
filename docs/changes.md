@@ -25,7 +25,7 @@ Select something and press `a`. The menu lists the changes possible now, and bel
 | No pool (Pools, 1, when none is imported) | create a new pool; import a pool |
 | Device (Pools, `enter`, Topology, `j` `k` to a device) | bring online, take offline, clear its errors; attach a device (a mirror, or one more device in a raidz vdev); replace it; detach it from its mirror; remove it from the pool with its vdev |
 | ARC (5) | set its limits now, or keep them after reboot in `/etc/modprobe.d/zfs.conf` |
-| Schedule (Config, 9, Schedules tab) | a scrub or trim weekly, monthly or off; `fstui check` or `fstui watch` on or off ([configuration.md](configuration.md#schedules)) |
+| Schedule (Config, 9, Schedules tab) | a scrub or trim weekly, monthly or off; `fstui check --new` on or off; a `fstui watch` left from before 0.12 off ([configuration.md](configuration.md#schedules)) |
 | Btrfs filesystem (Btrfs Filesystems, 1, or Maintenance, 6) | scrub it, or one device of it; resume or cancel a scrub; balance nearly empty block groups; pause, resume or cancel a balance ([Btrfs](#btrfs)) |
 | Tune tab (Pools, `enter`, Tune) | what the findings point to: a dataset's `recordsize` or `compression=lz4`; `zfs_prefetch_disable` or `zfs_arc_meta_balance` raised until reboot (never lowered); the ARC limits |
 

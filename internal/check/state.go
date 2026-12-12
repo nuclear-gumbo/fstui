@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/statedir"
 )
@@ -20,34 +19,29 @@ const StateName = "state.json"
 
 const stateVersion = 1
 
-// State is what fstui check remembers between runs: which problems it
-// has told which channel about and when, and the last kernel event it
-// looked at. It holds keys, severities and times, never text from ZFS.
+// State is what fstui check remembers between runs: the last kernel
+// event it looked at and the boot it belongs to, and the problems open
+// at the last run, by key, for --new. State files of fstui before 0.12
+// also hold what was told to channels; that is ignored.
 type State struct {
 	Version int `json:"version"`
 	// Boot is the kernel's boot ID: event IDs start again after a reboot.
-	Boot      string            `json:"boot"`
-	LastEvent uint64            `json:"last_event"`
-	Problems  map[string]*Entry `json:"problems"`
+	Boot      string          `json:"boot"`
+	LastEvent uint64          `json:"last_event"`
+	Open      map[string]Open `json:"open,omitempty"`
 }
 
-// Entry is one problem that was open at the last run.
-type Entry struct {
-	Severity string `json:"severity"`
-	State    string `json:"state"`
-	// Sent is when each channel was last told, by channel name.
-	Sent map[string]time.Time `json:"sent"`
-	// ResolvedText is the line sent when the problem clears, and
-	// Resolved the alert's choice of whether to send it (nil:
-	// notifications.resolved): the alert's text is gone by then.
-	ResolvedText string `json:"resolved_text,omitempty"`
-	Resolved     *bool  `json:"resolved,omitempty"`
+// Open is a problem as it was at the last run: its state (what must
+// change for it to be new again, problem.Problem's) and its text.
+type Open struct {
+	State string `json:"state"`
+	Text  string `json:"text"`
 }
 
 // LoadState reads the state file in dir; a missing file is an empty
 // state, as on the first run.
 func LoadState(dir string) (State, error) {
-	s := State{Version: stateVersion, Problems: map[string]*Entry{}}
+	s := State{Version: stateVersion}
 	if err := statedir.Check(dir); errors.Is(err, fs.ErrNotExist) {
 		return s, nil
 	} else if err != nil {
@@ -63,9 +57,6 @@ func LoadState(dir string) (State, error) {
 	var got State
 	if err := json.Unmarshal(b, &got); err != nil || got.Version != stateVersion {
 		return s, fmt.Errorf("state: %s is not a state file of this fstui; it is replaced on the next run", filepath.Join(dir, StateName))
-	}
-	if got.Problems == nil {
-		got.Problems = map[string]*Entry{}
 	}
 	return got, nil
 }

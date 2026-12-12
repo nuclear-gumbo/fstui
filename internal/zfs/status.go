@@ -352,5 +352,5 @@ func unixTime(sec int64) time.Time {
 // word is a word from zpool or zfs output (a state, a vdev type, a unit
 // name) as it may be kept and shown. On this machine these are plain
 // words; another host sends back whatever it likes, and these words end
-// up in views, problem texts and notifications.
+// up in views and problem texts.
 func word(s string) string { return termtext.New(s).Display() }

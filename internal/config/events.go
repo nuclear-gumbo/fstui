@@ -69,18 +69,18 @@ func filterOf(n *yaml.Node) (EventFilter, error) {
 		var err error
 		switch k.Value {
 		case "name":
-			f.Name, err = scalar(v, "!!str", "a name")
+			f.Name, err = scalar(v, "a name")
 			if err == nil && (f.Name == "" || len(f.Name) > filterNameMax) {
 				err = fmt.Errorf("want a name of 1 to %d characters", filterNameMax)
 			}
 		case "severity":
 			f.Severities, err = severities(v)
 		case "pool":
-			f.Pool, err = scalar(v, "!!str", "a pool name")
+			f.Pool, err = scalar(v, "a pool name")
 		case "class":
-			f.Class, err = scalar(v, "!!str", "part of an event class, such as checksum")
+			f.Class, err = scalar(v, "part of an event class, such as checksum")
 		case "text":
-			f.Text, err = scalar(v, "!!str", "text to look for")
+			f.Text, err = scalar(v, "text to look for")
 		default:
 			err = fmt.Errorf("unknown setting %q (name, severity, pool, class, text)", k.Value)
 		}

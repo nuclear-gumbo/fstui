@@ -124,7 +124,7 @@ type Config struct {
 	Thresholds       Thresholds
 	Refresh          Refresh
 	Events           Events
-	Notifications    Notifications
+	Check            Checking
 	Dashboard        Dashboard
 	Charts           Charts
 	Limits           Limits
@@ -201,14 +201,14 @@ func Default() Config {
 			ReadTimeout: 30 * time.Second, ListTimeout: 10 * time.Minute, SlowReadFactor: 4,
 			HistoryEntries: 10000, DiffEntries: 20000, HistoryTimeout: 10 * time.Minute, AuditEntries: 2000,
 		},
-		UI:            UI{StartView: "pools", Storage: StorageAuto, CursorBlink: true, SplitFrom: 120, TextWidth: 110},
-		Tune:          defaultTune(),
-		Schedules:     defaultSchedules(),
-		Remote:        defaultRemote(),
-		Btrfs:         Btrfs{ScrubPriority: "idle", BalanceData: "0 5 10", BalanceMetadata: "0 5"},
-		Events:        Events{Retention: defaultRetention},
-		Notifications: defaultNotifications(),
-		Dashboard:     defaultDashboard(),
+		UI:        UI{StartView: "pools", Storage: StorageAuto, CursorBlink: true, SplitFrom: 120, TextWidth: 110},
+		Tune:      defaultTune(),
+		Schedules: defaultSchedules(),
+		Remote:    defaultRemote(),
+		Btrfs:     Btrfs{ScrubPriority: "idle", BalanceData: "0 5 10", BalanceMetadata: "0 5"},
+		Events:    Events{Retention: defaultRetention},
+		Check:     Checking{Timeout: 5 * time.Minute},
+		Dashboard: defaultDashboard(),
 	}
 }
 
@@ -229,7 +229,7 @@ func (p Problem) String() string {
 // check enforces rules that span several keys, after every file has been
 // applied, so a user file may fix what the system file set.
 func (c *Config) check() []Problem {
-	out := c.checkAlerts()
+	var out []Problem
 	d := Default()
 	report := func(format string, args ...any) {
 		out = append(out, Problem{File: "config", Msg: fmt.Sprintf(format, args...)})

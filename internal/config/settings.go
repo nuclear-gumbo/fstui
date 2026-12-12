@@ -93,20 +93,7 @@ var registry = []Spec{
 	intSpec("dashboard.columns", "Dashboard columns; 0 chooses by the terminal's width", 0, dashboardColumnsMax, func(c *Config) *int { return &c.Dashboard.Columns }),
 	intSpec("dashboard.two_columns_from", "With columns 0, two columns from this terminal width", 80, 1000, func(c *Config) *int { return &c.Dashboard.TwoColumnsFrom }),
 	intSpec("dashboard.three_columns_from", "With columns 0, three columns from this terminal width", 80, 2000, func(c *Config) *int { return &c.Dashboard.ThreeColumnsFrom }),
-
-	durationSpec("notifications.repeat", "While a problem lasts, send it again after this long; 0 sends it once", 0, maxRepeat, func(c *Config) *time.Duration { return &c.Notifications.Repeat }),
-	boolSpec("notifications.resolved", "Send a message when a problem goes away", func(c *Config) *bool { return &c.Notifications.Resolved }),
-	choiceSpec("notifications.events", "Who sends ZFS kernel events, such as checksum errors: on, fstui; off, nobody; auto, ZED when it is set up to send them, else fstui", []string{"auto", "on", "off"}, func(c *Config) *string { return &c.Notifications.Events }),
-	choiceSpec("notifications.events_min", "The least serious kernel event sent: info, notice, warn or error", SeverityNames, func(c *Config) *string { return &c.Notifications.EventsMin }),
-	stringSpec("notifications.host", "What messages call this system; empty uses its host name", "up to 64 letters, digits, ., - and _", hostName, func(c *Config) *string { return &c.Notifications.Host }),
-	hidden(stringSpec("notifications.heartbeat_url", "Requested after every check, so a service outside this host (Healthchecks, an Uptime Kuma push monitor) warns you when the checks stop, as when the host is down; empty sends none", "an https:// URL", heartbeatURL, func(c *Config) *string { return &c.Notifications.HeartbeatURL })),
-	durationSpec("notifications.attempt_timeout", "A try at sending that takes longer is given up", time.Second, 5*time.Minute, func(c *Config) *time.Duration { return &c.Notifications.AttemptTimeout }),
-	durationSpec("notifications.send_timeout", "All the tries of one message together take no longer than this", 5*time.Second, 30*time.Minute, func(c *Config) *time.Duration { return &c.Notifications.SendTimeout }),
-	intSpec("notifications.retries", "How many more times a message is tried after a network or server error", 0, 10, func(c *Config) *int { return &c.Notifications.Retries }),
-	durationSpec("notifications.check_timeout", "A check of the pools that takes longer is stopped and reported", 30*time.Second, time.Hour, func(c *Config) *time.Duration { return &c.Notifications.CheckTimeout }),
-	durationSpec("notifications.watch_interval", "How often the notification service (fstui watch) checks every pool", 30*time.Second, 24*time.Hour, func(c *Config) *time.Duration { return &c.Notifications.WatchInterval }),
-	durationSpec("notifications.watch_events", "How often the service looks for new kernel events between checks, so they go out at once; 0 only at checks", 0, time.Hour, func(c *Config) *time.Duration { return &c.Notifications.WatchEvents }),
-
+	durationSpec("check.timeout", "A check that takes longer is stopped and reported", 30*time.Second, time.Hour, func(c *Config) *time.Duration { return &c.Check.Timeout }),
 	choiceSpec("schedules.check_every", "How often a schedule written by fstui runs fstui check", CheckEvery, func(c *Config) *string { return &c.Schedules.CheckEvery }),
 	stringSpec("schedules.cron_time", "When cron starts scrubs and trims fstui schedules", "HH:MM, 24-hour", clockTime, func(c *Config) *string { return &c.Schedules.CronTime }),
 	choiceSpec("schedules.scrub_weekday", "Day of a weekly scrub under cron", Weekdays, func(c *Config) *string { return &c.Schedules.ScrubWeekday }),
@@ -155,25 +142,16 @@ const day = 24 * time.Hour
 // clockTime is what schedules.cron_time takes.
 var clockTime = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
-// heartbeatURL is what notifications.heartbeat_url takes: nothing, or an
-// https URL without spaces.
-var heartbeatURL = regexp.MustCompile(`^(https://[^\s]{1,500})?$`)
-
-// hostName is what notifications.host takes.
-var hostName = regexp.MustCompile(`^[A-Za-z0-9._-]{0,64}$`)
-
 // custom are the settings that hold a list or a mapping, each with its
 // own reader.
 var custom = map[string]setter{
-	"colors":                  setColors,
-	"keys":                    setKeys,
-	"events.filters":          setFilters,
-	"dashboard.panels":        setPanels,
-	"notifications.channels":  setChannels,
-	"notifications.templates": setTemplates,
-	"notifications.alerts":    setAlerts,
-	"hosts":                   setHosts,
-	"notifications.hosts":     setNotifyHosts,
+	"colors":           setColors,
+	"keys":             setKeys,
+	"events.filters":   setFilters,
+	"dashboard.panels": setPanels,
+	"hosts":            setHosts,
+	"check.hosts":      setCheckHosts,
+	"notifications":    retiredNotifications,
 }
 
 var specByPath = func() map[string]Spec {
@@ -236,10 +214,4 @@ func Paths() []string {
 		out = append(out, p)
 	}
 	return out
-}
-
-// hidden marks s as a secret (Spec.Hidden).
-func hidden(s Spec) Spec {
-	s.Hidden = true
-	return s
 }

@@ -63,7 +63,7 @@ func hostOf(n *yaml.Node) (Host, error) {
 	}
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		k, v := n.Content[i], n.Content[i+1]
-		s, err := scalar(v, "!!str", "a string")
+		s, err := scalar(v, "a string")
 		if err != nil {
 			return h, fmt.Errorf("%s: %w", k.Value, err)
 		}
@@ -118,10 +118,10 @@ func (c Config) HostNamed(name string) (Host, bool) {
 	return Host{}, false
 }
 
-// setNotifyHosts reads notifications.hosts: a name or a list of names.
+// setCheckHosts reads check.hosts: a name or a list of names.
 // Whether each names a host is checked when the hosts are known (every
 // file read), by CheckedHosts.
-func setNotifyHosts(_ *applier, c *Config, n *yaml.Node) error {
+func setCheckHosts(_ *applier, c *Config, n *yaml.Node) error {
 	names, err := stringList(n)
 	if err != nil {
 		return err
@@ -134,17 +134,17 @@ func setNotifyHosts(_ *applier, c *Config, n *yaml.Node) error {
 			return fmt.Errorf("%q is listed twice; each host is checked once", name)
 		}
 	}
-	c.Notifications.Hosts = names
+	c.Check.Hosts = names
 	return nil
 }
 
 // CheckedHosts are the hosts fstui check looks at, local first, and a
 // problem for each name that is neither local nor a listed host.
 func (c Config) CheckedHosts() (local bool, hosts []Host, problems []string) {
-	if len(c.Notifications.Hosts) == 0 {
+	if len(c.Check.Hosts) == 0 {
 		return true, nil, nil
 	}
-	for _, name := range c.Notifications.Hosts {
+	for _, name := range c.Check.Hosts {
 		if name == LocalHost {
 			local = true
 			continue

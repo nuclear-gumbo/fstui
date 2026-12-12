@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
-.TH FSTUI 1 2026-12-06 fstui "User Commands"
+.TH FSTUI 1 2026-12-11 fstui "User Commands"
 .SH NAME
 fstui \- terminal UI for ZFS pools and Btrfs filesystems
 .SH SYNOPSIS
@@ -7,10 +7,7 @@ fstui \- terminal UI for ZFS pools and Btrfs filesystems
 .RI [ options ]
 .br
 .B fstui check
-.RB [ \-\-test
-.IR name ]
-.br
-.B fstui watch
+.RB [ \-\-new ]
 .SH DESCRIPTION
 .B fstui
 shows the ZFS pools of the machine it runs on, or of another host over SSH:
@@ -44,18 +41,12 @@ Every step is recorded in an audit log.
 Only one fstui per host is in write mode at a time.
 .PP
 .B "fstui check"
-looks at every pool and Btrfs filesystem once, sends the notifications the configuration calls
-for (\fBnotifications:\fR in \fIconfig.yaml\fR), prints what it found and
-exits.
-.B "fstui watch"
-does so every \fBnotifications.watch_interval\fR, and at once when the kernel
-reports an event worth sending, until stopped: for a service.
-The configuration is read again for every check, and
-.B SIGHUP
-checks at once.
-Neither changes a pool, and only one
-.B "fstui watch"
-runs per user.
+looks at every pool and Btrfs filesystem once, on this machine and the hosts
+in \fBcheck.hosts\fR, prints what is wrong and exits, with a status that
+monitoring systems read (see EXIT STATUS).
+It changes nothing and sends nothing: run it from
+.BR cron (8),
+a systemd timer or a monitoring system.
 .SH OPTIONS
 .TP
 .BR \-V ", " \-\-version
@@ -95,10 +86,10 @@ them.
 Print the options, then exit.
 .SS fstui check
 .TP
-.BI \-\-test " name"
-Send a test message to the notification channel
-.IR name ,
-then exit.
+.B \-\-new
+Print only the problems that are new or have changed since the last run, and
+those that cleared; nothing when nothing changed.
+Cron mails a job's output, so a scheduled check tells of a problem once.
 .SH KEYS
 .B ?
 shows every key in the view at hand.
@@ -134,12 +125,6 @@ The user's settings, by default under \fI~/.config/fstui\fR.
 They override the site's, key by key.
 A file another user could have written is not read.
 .TP
-.I $XDG_CONFIG_HOME/fstui/secrets.yaml
-.TQ
-.I /etc/fstui/secrets.yaml
-Notification passwords and tokens, next to \fIconfig.yaml\fR; the second
-for root only.
-.TP
 .I $XDG_CONFIG_HOME/fstui/themes/*.yaml
 .TQ
 .I /etc/fstui/themes/*.yaml
@@ -151,7 +136,7 @@ The audit log of every change, for root; for other users
 Each step is also sent to syslog (facility authpriv, tag fstui).
 .TP
 .I /var/lib/fstui
-State between runs for root: saved plans, what was notified.
+State between runs for root: saved plans, what fstui check found last.
 For other users \fI$XDG_STATE_HOME/fstui\fR, by default
 \fI~/.local/state/fstui\fR.
 .TP
@@ -178,9 +163,7 @@ Turns colour off.
 Success.
 .TP
 .B 1
-fstui could not start, or stopped with an error;
-.B "fstui check"
-also when a notification channel failed.
+fstui could not start, or stopped with an error.
 .TP
 .B 2
 Nothing useful can be done: bad options, no terminal, or no storage backend
@@ -188,6 +171,11 @@ compiled in.
 .TP
 .B 3
 Writing to the standard output or error failed.
+.PP
+.B "fstui check"
+exits 0 when nothing is wrong, 1 with a warning, 2 with an error, and 3
+when a pool, filesystem or host could not be read or its report could not
+be written; wrong options also exit 2.
 .SH SEE ALSO
 .BR zfs (8),
 .BR zpool (8),

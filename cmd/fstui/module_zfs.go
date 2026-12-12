@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nuclear-gumbo/fstui/internal/notify"
-
 	"github.com/nuclear-gumbo/fstui/internal/schedule"
 
 	"github.com/nuclear-gumbo/fstui/internal/zfs/health"
@@ -73,7 +71,6 @@ func zfsScreens(cfg config.Config) (opened, error) {
 		zpool, _ := tools.Path(execute.Zpool)
 		return reader.ScheduleTasks(ctx, zpool)
 	}
-	o.notifyInfo = func() []string { return []string{check.DetectZED(procDir, check.ZEDConfig).Describe()} }
 	return o, nil
 }
 
@@ -100,11 +97,8 @@ func newReader(run zfs.Commands, cfg config.Config) *zfs.Reader {
 	return r
 }
 
-// checkSending is how fstui check and watch send, and where they keep
-// what they sent: for real, in dir.
-func checkSending(dir string) (func(context.Context, notify.Channel, notify.Message) error, string) {
-	return notify.Send, dir
-}
+// checkStateDir is where fstui check keeps the last kernel event it saw.
+func checkStateDir(dir string) string { return dir }
 
 // zfsWrite gives the write module the ZFS changes: none, unless
 // module_zfs_write.go, built with the write module, sets it.

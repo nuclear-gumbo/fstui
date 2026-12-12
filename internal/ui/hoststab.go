@@ -21,7 +21,7 @@ import (
 
 // Hosts is the Config view's Hosts tab: the remote hosts fstui reads
 // over SSH (hosts:), which machines fstui check and fstui watch look at
-// (notifications.hosts), and a test of a host's connection. It edits
+// (check.hosts), and a test of a host's connection. It edits
 // like the Notifications tab: a form, then the new file as a diff.
 type Hosts struct {
 	file        string // the user's config.yaml
@@ -41,7 +41,7 @@ type Hosts struct {
 // hostEdit is the tab's unsaved work.
 type hostEdit struct {
 	hosts   []config.Host
-	checked []string // notifications.hosts as it will be; nil leaves it alone
+	checked []string // check.hosts as it will be; nil leaves it alone
 }
 
 // hostForm adds or changes one host.
@@ -63,7 +63,10 @@ func (h *Hosts) Nested() bool { return h.form != nil || h.review != nil }
 // Typing reports a form open.
 func (h *Hosts) Typing() bool { return h.form != nil }
 
-var hostCheckKey = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "notify or not"))
+var (
+	hostCheckKey = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "check or not"))
+	editKey      = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "change"))
+)
 
 // Keys are the tab's bindings.
 func (h *Hosts) Keys() []key.Binding {
@@ -75,7 +78,7 @@ func (h *Hosts) Keys() []key.Binding {
 	}
 	out := []key.Binding{hostCheckKey, keys.As(keys.Actions, "add a host")}
 	if h.cursor > 0 {
-		out = append(out, keys.As(keys.TestChannel, "test the connection"), editKey, keys.As(keys.Discard, "remove"))
+		out = append(out, keys.As(keys.TestHost, "test the connection"), editKey, keys.As(keys.Discard, "remove"))
 	}
 	if h.edit != nil {
 		out = append(out, keys.Get(keys.Save))
@@ -96,10 +99,10 @@ func (h *Hosts) checked() []string {
 	if h.edit != nil && h.edit.checked != nil {
 		return h.edit.checked
 	}
-	if len(h.cfg.Notifications.Hosts) == 0 {
+	if len(h.cfg.Check.Hosts) == 0 {
 		return []string{config.LocalHost}
 	}
-	return h.cfg.Notifications.Hosts
+	return h.cfg.Check.Hosts
 }
 
 // names are the rows: this machine, then each host.
@@ -194,7 +197,7 @@ func (h *Hosts) listKey(msg tea.KeyPressMsg) tea.Cmd {
 		h.openForm(h.hosts()[h.cursor-1])
 	case key.Matches(msg, keys.Get(keys.Discard)) && h.cursor > 0:
 		h.remove(names[h.cursor])
-	case key.Matches(msg, keys.Get(keys.TestChannel)) && h.cursor > 0 && h.testing == "":
+	case key.Matches(msg, keys.Get(keys.TestHost)) && h.cursor > 0 && h.testing == "":
 		return h.test(h.hosts()[h.cursor-1])
 	case key.Matches(msg, keys.Get(keys.Save)) && h.edit != nil:
 		h.review = h.stage()
@@ -273,13 +276,13 @@ func (h *Hosts) toggle(name string) {
 		h.message = "This cannot be changed: fstui could not find your config file (the notice at startup says why)."
 		return
 	}
-	if file := h.cfg.Target(h.file, "notifications.hosts"); file != h.cfg.Target(h.file, "hosts") {
-		h.message = "notifications.hosts is set in " + file + ", hosts: elsewhere; change it there."
+	if file := h.cfg.Target(h.file, "check.hosts"); file != h.cfg.Target(h.file, "hosts") {
+		h.message = "check.hosts is set in " + file + ", hosts: elsewhere; change it there."
 		return
 	}
 	on := slices.Contains(h.checked(), name)
 	if on && len(h.checked()) == 1 {
-		h.message = "fstui watch needs a machine to send notifications about; tick another first."
+		h.message = "fstui check needs a machine to look at; tick another first."
 		return
 	}
 	want := map[string]bool{name: !on}
@@ -310,7 +313,7 @@ func (h *Hosts) toggle(name string) {
 func (h *Hosts) saved() {
 	h.cfg.Hosts = h.edit.hosts
 	if h.edit.checked != nil {
-		h.cfg.Notifications.Hosts = h.edit.checked
+		h.cfg.Check.Hosts = h.edit.checked
 	}
 	h.dropEdit()
 }
@@ -368,21 +371,21 @@ func (h *Hosts) Render(d Display, width, height int) string {
 func (h *Hosts) render(d Display, width, height int) string {
 	switch {
 	case h.review != nil:
-		return h.review.render(d, width, height, nil)
+		return h.review.render(d, width, height)
 	case h.form != nil:
-		return h.form.render(d, width, height, func(formField) (string, bool) { return "", false })
+		return h.form.render(d, width)
 	}
 	pal := d.Palette
 	muted := pal.Style(theme.Muted)
 	intro := "Remote hosts fstui reaches over SSH; " + keyMark("H") + " switches to one. " +
-		keyMark(hostCheckKey.Help().Key) + " chooses the machines fstui watch sends notifications about; " +
-		keyName(keys.TestChannel) + " tests a connection."
+		keyMark(hostCheckKey.Help().Key) + " chooses the machines fstui check looks at; " +
+		keyName(keys.TestHost) + " tests a connection."
 	lines := []string{ansi.Wrap(intro, width, ""), ""}
 	nameCol := len("NAME")
 	for _, n := range h.names() {
 		nameCol = max(nameCol, len(n))
 	}
-	lines = append(lines, muted.Render("  NOTIFY  "+pad(nameCol, "NAME")+"  DESTINATION"))
+	lines = append(lines, muted.Render("  CHECK   "+pad(nameCol, "NAME")+"  DESTINATION"))
 	h.top = lipgloss.Height(strings.Join(lines, "\n"))
 	checked := h.checked()
 	for i, n := range h.names() {

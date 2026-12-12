@@ -350,7 +350,7 @@ func TestSettingsWithoutAUserFile(t *testing.T) {
 
 // configOf is view 9 with s as its General tab.
 func configOf(s *Settings) *Config {
-	return NewConfig(s, NewNotifications(s.file, s.cfg, func() (config.Secrets, []config.Problem) { return nil, nil }, nil, nil), NewAlerts(s.file, s.cfg, nil), NewSchedules(nil, "", time.Minute, time.Now))
+	return NewConfig(s, NewSchedules(nil, "", time.Minute, time.Now))
 }
 
 // An edit goes to the user's file that sets the key: here a drop-in for

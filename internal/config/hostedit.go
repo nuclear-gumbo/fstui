@@ -5,7 +5,7 @@ package config
 import "go.yaml.in/yaml/v3"
 
 // EditHosts replaces hosts: in the YAML of a config file with hosts, and
-// notifications.hosts with checked unless it is nil, and returns the new
+// check.hosts with checked unless it is nil, and returns the new
 // document; the rest of the file, its comments and key order stay.
 func EditHosts(current []byte, hosts []Host, checked []string) ([]byte, error) {
 	doc, root, err := document(current)
@@ -30,7 +30,7 @@ func EditHosts(current []byte, hosts []Host, checked []string) ([]byte, error) {
 		for _, n := range checked {
 			names.Content = append(names.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: n})
 		}
-		setValue(section(root, "notifications"), "hosts", names)
+		setValue(section(root, "check"), "hosts", names)
 	}
 	return encode(doc)
 }

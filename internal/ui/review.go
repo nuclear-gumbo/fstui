@@ -17,6 +17,9 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
+// savedMsg tells the Config view that config.yaml changed.
+type savedMsg struct{}
+
 // fileReview is a new config file, staged in a private temporary file,
 // what changes in it and what is wrong with it, awaiting w. Every tab
 // of the Config view that writes a file shows one.
@@ -99,9 +102,9 @@ func (r *fileReview) key(msg tea.KeyPressMsg, message *string) (cmd tea.Cmd, don
 	return nil, false
 }
 
-// render draws the change, line by line, then extra lines (such as the
-// secrets that change with it), then what w does or why it cannot.
-func (r *fileReview) render(d Display, width, height int, extra []string) string {
+// render draws the change, line by line, then what w does or why it
+// cannot.
+func (r *fileReview) render(d Display, width, height int) string {
 	pal := d.Palette
 	lines := []string{
 		pal.Style(theme.Accent).Bold(true).Render(ansi.Wrap("Review the changes to "+r.file, width, "")),
@@ -117,7 +120,7 @@ func (r *fileReview) render(d Display, width, height int, extra []string) string
 			lines = append(lines, pal.Style(theme.Muted).Render(l))
 		}
 	}
-	lines = append(append(lines, extra...), "")
+	lines = append(lines, "")
 	write, cancel := keyName(keys.Write), keyName(keys.Cancel)
 	if len(r.problems) > 0 {
 		for _, p := range r.problems {

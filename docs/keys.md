@@ -38,14 +38,9 @@
 | `P`, `v`, `c` | Events | Next pool, minimum severity, class |
 | `f`, `F` | Events | Next saved filter; follow the newest event |
 | `p`, `w`, `u`, `d` | Config, General tab | Review the change as a diff, write it, revert to the previous file, discard |
-| `t` | Config, Notifications tab | Send a test message to the selected channel |
-| `a`, `enter`, `d` | Config, Notifications tab | Add a channel, edit the selected one, remove it (press twice) |
-| `s` | Config, Notifications tab | Set up sending: open the Schedules tab on `fstui watch`, its change ready |
 | `a`, `enter`, `d` | Config, Hosts tab | Add a host, change the selected one, remove it (press twice) |
-| `space`, `t` | Config, Hosts tab | Send notifications about the selected machine or not; test its connection |
-| `space`, `enter` | Config, Alerts tab | Turn the selected alert on or off; change its pools, channels and thresholds |
-| `a`, `d` | Config, Alerts tab | Add your own alert; remove your own (press twice) |
-| `p`, `w` | Config, Notifications and Alerts tabs | Review the changes as a diff, write them |
+| `space`, `t` | Config, Hosts tab | Check the selected machine with `fstui check` or not; test its connection |
+| `p`, `w` | Config, Hosts tab | Review the changes as a diff, write them |
 | `a`, `r` | Config, Schedules tab | Change the selected schedule (write mode); read the schedules again |
 
 In the send size window, `c`, `w` and `I` switch compressed, raw and intermediate snapshots, and `t` sets a capacity.
@@ -191,5 +186,5 @@ The changes the findings point to, when there are any: `r` sets a dataset's `rec
 | Key | Change |
 |---|---|
 | `w`, `m`, `o` | A scrub or trim weekly, monthly, off |
-| `n`, `o` | `fstui check` or `fstui watch` on, off |
+| `n`, `o` | `fstui check` on, off; `fstui watch`, left from before 0.12, off |
 

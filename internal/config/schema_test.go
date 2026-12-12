@@ -107,7 +107,6 @@ func schema() obj {
 		"description": "Dashboard panels, in order. A list in a later file replaces this one.",
 		"type":        "array", "items": obj{"enum": DashboardPanels},
 	}
-	str := obj{"type": "string"}
 	root["properties"].(obj)["hosts"] = obj{ //nolint:forcetypeassert // built here
 		"description": "Remote hosts fstui reaches over SSH, by name. A list in a later file replaces this one.",
 		"type":        "array",
@@ -120,77 +119,9 @@ func schema() obj {
 			},
 		},
 	}
-	section("notifications")["hosts"] = obj{
-		"description": "Hosts fstui check and fstui watch look at, by name from hosts:; local is this machine. Unset: this machine only.",
+	section("check")["hosts"] = obj{
+		"description": "Machines fstui check looks at, by name from hosts:; local is this machine. Unset: this machine only.",
 		"oneOf":       []any{obj{"type": "string", "pattern": hostLabel.String()}, obj{"type": "array", "uniqueItems": true, "items": obj{"type": "string", "pattern": hostLabel.String()}}},
-	}
-	section("notifications")["channels"] = obj{
-		"description": "Where fstui check and watch send. Secrets go in secrets.yaml. A list in a later file replaces this one.",
-		"type":        "array",
-		"items": obj{
-			"type": "object", "additionalProperties": false, "required": []string{"name", "type"},
-			"properties": obj{
-				"name":          obj{"type": "string", "pattern": channelName.String()},
-				"type":          obj{"enum": ChannelTypes},
-				"url":           str,
-				"topic":         str,
-				"chat_id":       str,
-				"room":          str,
-				"user_key":      str,
-				"host":          str,
-				"port":          obj{"type": "integer", "minimum": 1, "maximum": 65535},
-				"from":          str,
-				"to":            obj{"oneOf": []any{str, obj{"type": "array", "items": str}}},
-				"user":          str,
-				"ca_file":       str,
-				"secret_file":   str,
-				"insecure_http": obj{"type": "boolean"},
-				"min_severity":  obj{"enum": ProblemSeverities},
-			},
-		},
-	}
-	metrics := make([]string, len(Metrics))
-	for i, m := range Metrics {
-		metrics[i] = m.Name
-	}
-	text := obj{"type": "string", "maxLength": textMax}
-	section("notifications")["templates"] = obj{
-		"description": "Your own alert templates, in the form of the built-in ones; one named like a built-in template replaces it. A list in a later file replaces this one.",
-		"type":        "array", "maxItems": templatesMax,
-		"items": obj{
-			"type": "object", "additionalProperties": false, "required": []string{"name", "metric", "value", "text"},
-			"properties": obj{
-				"name":          obj{"type": "string", "pattern": templateName.String()},
-				"description":   str,
-				"metric":        obj{"enum": metrics},
-				"op":            obj{"enum": Ops},
-				"value":         str,
-				"error_value":   str,
-				"severity":      obj{"enum": ProblemSeverities},
-				"text":          text,
-				"resolved_text": text,
-			},
-		},
-	}
-	names := obj{"oneOf": []any{str, obj{"type": "array", "items": str}}}
-	section("notifications")["alerts"] = obj{
-		"description": "What is sent: each alert turns a template on for some pools and channels, or all. None listed: the defaults, from the thresholds. A list in a later file replaces this one.",
-		"type":        "array", "maxItems": alertsMax,
-		"items": obj{
-			"type": "object", "additionalProperties": false, "required": []string{"template"},
-			"properties": obj{
-				"template":      str,
-				"pools":         names,
-				"channels":      names,
-				"value":         str,
-				"error_value":   str,
-				"severity":      obj{"enum": ProblemSeverities},
-				"text":          text,
-				"resolved_text": text,
-				"repeat":        str,
-				"resolved":      obj{"type": "boolean"},
-			},
-		},
 	}
 	return root
 }
@@ -247,16 +178,7 @@ events:
 dashboard: {panels: [health, events, io, arc]}
 keys: {select: [enter, space], left: h}
 colors: {accent: "#7C9CB4", warn: {dark: "#D2B26E", light: "#86651F"}}
-notifications:
-  repeat: 24h
-  hosts: [local, pve1]
-  channels:
-    - {name: phone, type: ntfy, url: "https://ntfy.example.org", topic: zfs, min_severity: warning}
-  templates:
-    - {name: tight, metric: free, op: "<", value: 500G, text: "{pool} has {value} left"}
-  alerts:
-    - {template: capacity, pools: [tank], channels: phone, value: "70", repeat: 12h, resolved: false}
-    - {template: tight}
+check: {hosts: [local, pve1], timeout: 10m}
 schedules: {check_every: 15m, cron_time: "03:00"}
 tune: {ghost_share: 0.25}
 remote: {connect_timeout: 5s}
@@ -274,11 +196,6 @@ hosts:
 		"mosue: true\n",
 		"thresholds: {capacity_warn: 120}\n",
 		"ui: {start_view: home}\n",
-		"notifications: {channels: [{name: Phone, type: ntfy}]}\n",
-		"notifications: {channels: [{name: p, type: pager}]}\n",
-		"notifications: {alerts: [{pools: [tank]}]}\n",
-		"notifications: {alerts: [{template: capacity, colour: red}]}\n",
-		"notifications: {templates: [{name: x, metric: bogus, value: \"1\", text: t}]}\n",
 		"schedules: {cron_time: \"25:00\"}\n",
 		"colors: {accent: blue}\n",
 		"dashboard: {panels: [clock]}\n",
@@ -287,7 +204,7 @@ hosts:
 		"hosts: [{name: X, destination: x}]\n",
 		"hosts: [{name: x, destination: x, port: 22}]\n",
 		"hosts: [{name: x, destination: x, identity_file: \"id key\"}]\n",
-		"notifications: {hosts: [PVE1]}\n",
+		"check: {hosts: [PVE1]}\n",
 	} {
 		_, problems := Parse("bad.yaml", []byte(bad))
 		errs := validate(schema(), yamlValue(t, bad), "")

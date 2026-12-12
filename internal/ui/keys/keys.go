@@ -56,8 +56,8 @@ const (
 	SendSize Action = "send_size"
 	// MeasureFiles measures compression per file in the Tune tab.
 	MeasureFiles Action = "measure_files"
-	// TestChannel sends a test message to a notification channel.
-	TestChannel Action = "test_channel"
+	// TestHost tests the connection to a host in the Hosts tab.
+	TestHost Action = "test_host"
 	// Delivery sets up what sends notifications (fstui watch as a service).
 	Delivery Action = "set_up_sending"
 	// Mark and ClearMarks mark items for one change to several.
@@ -114,7 +114,7 @@ var defaults = map[Action]def{
 	Diff:         {[]string{"="}, "what changed since this snapshot"},
 	SendSize:     {[]string{"e"}, "estimate the send size"},
 	MeasureFiles: {[]string{"c"}, "measure compression per file"},
-	TestChannel:  {[]string{"t"}, "send a test message"},
+	TestHost:     {[]string{"t"}, "test the connection"},
 	Delivery:     {[]string{"s"}, "set up sending notifications"},
 	Mark:         {[]string{"m"}, "mark for a change to several"},
 	ClearMarks:   {[]string{"M"}, "clear the marks"},

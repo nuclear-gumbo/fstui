@@ -91,12 +91,12 @@ func taskCron(t Task, period string, s config.Schedules) string {
 	return fmt.Sprintf("%d %d %s * %s root %s", m, h, dom, dow, cronCommand(t.Command))
 }
 
-// checkCron is the cron line running fstui check every interval. Its
-// output goes nowhere unless it fails: cron mails what a job prints.
+// checkCron is the cron line running fstui check --new every interval:
+// cron mails what a job prints, and --new prints only what changed.
 func checkCron(binary, every string) string {
 	when := map[string]string{
 		"5m": "*/5 * * * *", "10m": "*/10 * * * *", "15m": "*/15 * * * *", "30m": "*/30 * * * *",
 		"1h": "0 * * * *", "2h": "0 */2 * * *", "6h": "0 */6 * * *", "12h": "0 */12 * * *", "24h": "0 0 * * *",
 	}[every]
-	return when + " root " + cronCommand([]string{binary, "check"}) + " >/dev/null"
+	return when + " root " + cronCommand([]string{binary, "check", "--new"})
 }

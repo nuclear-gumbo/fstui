@@ -9,29 +9,25 @@ import (
 	"testing"
 )
 
-// An alert may name a channel another file lists, and the check of an
-// edited file reports only what the edit got wrong.
+// A rule that spans files is checked with the other files: a warning
+// level from a drop-in must stay below the error level the edited file
+// sets, and only what the edit got wrong is reported.
 func TestCheckAmong(t *testing.T) {
 	dir := t.TempDir()
 	user := filepath.Join(dir, "config.yaml")
-	dropIn := filepath.Join(dir, DropInDir, "channels.yaml")
+	dropIn := filepath.Join(dir, DropInDir, "thresholds.yaml")
 	if err := os.MkdirAll(filepath.Dir(dropIn), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(dropIn, []byte("notifications:\n  channels: [{name: phone, type: ntfy, url: \"https://n\", topic: z}]\n"), 0o600); err != nil {
+	if err := os.WriteFile(dropIn, []byte("thresholds: {capacity_warn: 85}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	tr := trust{euid: uint32(os.Geteuid()), top: dir} // uids are non-negative
 	files := []string{user, dropIn}
-	ok := []byte("notifications:\n  alerts: [{template: capacity, channels: [phone]}]\n")
-	if p := tr.checkAmong(files, user, ok); len(p) > 0 {
-		t.Errorf("a channel from the drop-in: %v", p)
+	if p := tr.checkAmong(files, user, []byte("thresholds: {capacity_error: 95}\n")); len(p) > 0 {
+		t.Errorf("an error level above the drop-in's warning: %v", p)
 	}
-	if p := Check(user, ok); len(p) == 0 {
-		t.Error("alone, the file should not know the channel")
-	}
-	bad := []byte("notifications:\n  alerts: [{template: capacity, channels: [ghost]}]\n")
-	if p := tr.checkAmong(files, user, bad); len(p) != 1 || !strings.Contains(p[0].Msg, `no channel named "ghost"`) {
-		t.Errorf("unknown channel: %v", p)
+	if p := tr.checkAmong(files, user, []byte("thresholds: {capacity_error: 80}\n")); len(p) != 1 || !strings.Contains(p[0].Msg, "capacity_warn (85) must be below capacity_error (80)") {
+		t.Errorf("an error level below the drop-in's warning: %v", p)
 	}
 }

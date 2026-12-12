@@ -68,21 +68,9 @@ Just before running, fstui reads the system again. Something the change depends 
 
 A configuration file, or a directory above it, can be written by someone other than you or root, so fstui does not read it. Fix the mode, for example `chmod 644 ~/.config/fstui/config.yaml` and `chmod 755` on its directories.
 
-## `no secret: add the channel to secrets.yaml, or set secret_file`
+## `notifications: is no longer read`
 
-The channel needs a password or token and fstui found none for its name. Add `name: the secret` to `secrets.yaml` next to your `config.yaml` (mode 0600), or point the channel's `secret_file` at a file of its own; the Notifications tab (Config, 9) does the first for you ([configuration.md](notifications.md#secrets)).
-
-## `can be read by group or others ... it must be 0600`
-
-`secrets.yaml`, or a channel's `secret_file`, must belong to the user fstui runs as and be readable by no one else: `chmod 600` it. Until then fstui ignores the file.
-
-## `not an https:// URL` and `the server redirected the request`
-
-fstui sends to `https://` addresses only, unless the channel sets `insecure_http: true`, and does not follow redirects, so credentials go only where the configuration says. Use the final `https://` address of the service.
-
-## `another fstui watch is running`
-
-Only one `fstui watch` runs per user; the message names the process that holds `watch.lock` in the state directory. Stop the other one, or its service (Config, 9, Schedules).
+fstui 0.12 sends no messages itself. Run `fstui check --new` from cron or a systemd timer instead (the Schedules tab sets that up), or from a monitoring system: [check.md](check.md). Move `notifications.hosts` to `check.hosts` and remove the rest of `notifications:`; `secrets.yaml` can go too.
 
 ## `fstui would run as root from a file others could replace`
 

@@ -88,7 +88,7 @@ func parseTheme(name, file string, data []byte) (theme.Theme, []Problem) {
 		k, v := m.Content[i], m.Content[i+1]
 		switch k.Value {
 		case "name", "source":
-			s, err := scalar(v, "!!str", "text")
+			s, err := scalar(v, "text")
 			if err != nil {
 				a.report(v, "%s: %v", k.Value, err)
 			} else if k.Value == "source" {

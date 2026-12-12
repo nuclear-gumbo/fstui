@@ -69,6 +69,35 @@
       },
       "type": "object"
     },
+    "check": {
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "description": "Machines fstui check looks at, by name from hosts:; local is this machine. Unset: this machine only.",
+          "oneOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "items": {
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          ]
+        },
+        "timeout": {
+          "default": "5m",
+          "description": "A check that takes longer is stopped and reported, 30s to 1h.",
+          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "colors": {
       "additionalProperties": false,
       "description": "Override single colours of the theme: one colour, or one for dark and one for light terminals.",
@@ -444,347 +473,6 @@
       "default": false,
       "description": "The wheel moves the content, as on a touchpad set to natural scrolling.",
       "type": "boolean"
-    },
-    "notifications": {
-      "additionalProperties": false,
-      "properties": {
-        "alerts": {
-          "description": "What is sent: each alert turns a template on for some pools and channels, or all. None listed: the defaults, from the thresholds. A list in a later file replaces this one.",
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "channels": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  }
-                ]
-              },
-              "error_value": {
-                "type": "string"
-              },
-              "pools": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  }
-                ]
-              },
-              "repeat": {
-                "type": "string"
-              },
-              "resolved": {
-                "type": "boolean"
-              },
-              "resolved_text": {
-                "maxLength": 300,
-                "type": "string"
-              },
-              "severity": {
-                "enum": [
-                  "info",
-                  "warning",
-                  "error"
-                ]
-              },
-              "template": {
-                "type": "string"
-              },
-              "text": {
-                "maxLength": 300,
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "template"
-            ],
-            "type": "object"
-          },
-          "maxItems": 128,
-          "type": "array"
-        },
-        "attempt_timeout": {
-          "default": "10s",
-          "description": "A try at sending that takes longer is given up, 1s to 5m.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        },
-        "channels": {
-          "description": "Where fstui check and watch send. Secrets go in secrets.yaml. A list in a later file replaces this one.",
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "ca_file": {
-                "type": "string"
-              },
-              "chat_id": {
-                "type": "string"
-              },
-              "from": {
-                "type": "string"
-              },
-              "host": {
-                "type": "string"
-              },
-              "insecure_http": {
-                "type": "boolean"
-              },
-              "min_severity": {
-                "enum": [
-                  "info",
-                  "warning",
-                  "error"
-                ]
-              },
-              "name": {
-                "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-                "type": "string"
-              },
-              "port": {
-                "maximum": 65535,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "room": {
-                "type": "string"
-              },
-              "secret_file": {
-                "type": "string"
-              },
-              "to": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  }
-                ]
-              },
-              "topic": {
-                "type": "string"
-              },
-              "type": {
-                "enum": [
-                  "ntfy",
-                  "webhook",
-                  "gotify",
-                  "pushover",
-                  "telegram",
-                  "discord",
-                  "slack",
-                  "matrix",
-                  "smtp"
-                ]
-              },
-              "url": {
-                "type": "string"
-              },
-              "user": {
-                "type": "string"
-              },
-              "user_key": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "type"
-            ],
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "check_timeout": {
-          "default": "5m",
-          "description": "A check of the pools that takes longer is stopped and reported, 30s to 1h.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        },
-        "events": {
-          "default": "auto",
-          "description": "Who sends ZFS kernel events, such as checksum errors: on, fstui; off, nobody; auto, ZED when it is set up to send them, else fstui.",
-          "enum": [
-            "auto",
-            "on",
-            "off"
-          ]
-        },
-        "events_min": {
-          "default": "error",
-          "description": "The least serious kernel event sent: info, notice, warn or error.",
-          "enum": [
-            "info",
-            "notice",
-            "warn",
-            "error"
-          ]
-        },
-        "heartbeat_url": {
-          "default": "",
-          "description": "Requested after every check, so a service outside this host (Healthchecks, an Uptime Kuma push monitor) warns you when the checks stop, as when the host is down; empty sends none.",
-          "pattern": "^(https://[^\\s]{1,500})?$",
-          "type": "string"
-        },
-        "host": {
-          "default": "",
-          "description": "What messages call this system; empty uses its host name.",
-          "pattern": "^[A-Za-z0-9._-]{0,64}$",
-          "type": "string"
-        },
-        "hosts": {
-          "description": "Hosts fstui check and fstui watch look at, by name from hosts:; local is this machine. Unset: this machine only.",
-          "oneOf": [
-            {
-              "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-              "type": "string"
-            },
-            {
-              "items": {
-                "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-                "type": "string"
-              },
-              "type": "array",
-              "uniqueItems": true
-            }
-          ]
-        },
-        "repeat": {
-          "default": "24h",
-          "description": "While a problem lasts, send it again after this long; 0 sends it once, 0 to 720h.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        },
-        "resolved": {
-          "default": true,
-          "description": "Send a message when a problem goes away.",
-          "type": "boolean"
-        },
-        "retries": {
-          "default": 3,
-          "description": "How many more times a message is tried after a network or server error.",
-          "maximum": 10,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "send_timeout": {
-          "default": "30s",
-          "description": "All the tries of one message together take no longer than this, 5s to 30m.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        },
-        "templates": {
-          "description": "Your own alert templates, in the form of the built-in ones; one named like a built-in template replaces it. A list in a later file replaces this one.",
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "description": {
-                "type": "string"
-              },
-              "error_value": {
-                "type": "string"
-              },
-              "metric": {
-                "enum": [
-                  "capacity",
-                  "free",
-                  "fragmentation",
-                  "health",
-                  "devices_down",
-                  "device_errors",
-                  "data_errors",
-                  "scrub_age",
-                  "resilvering",
-                  "checkpoint_age",
-                  "read_wait",
-                  "write_wait",
-                  "versions_differ",
-                  "btrfs_missing",
-                  "btrfs_device_errors",
-                  "btrfs_metadata_room",
-                  "btrfs_parity_metadata",
-                  "btrfs_scrub_errors",
-                  "btrfs_scrub_age",
-                  "btrfs_profiles",
-                  "events"
-                ]
-              },
-              "name": {
-                "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-                "type": "string"
-              },
-              "op": {
-                "enum": [
-                  "\u003e",
-                  "\u003e=",
-                  "\u003c",
-                  "\u003c=",
-                  "==",
-                  "!="
-                ]
-              },
-              "resolved_text": {
-                "maxLength": 300,
-                "type": "string"
-              },
-              "severity": {
-                "enum": [
-                  "info",
-                  "warning",
-                  "error"
-                ]
-              },
-              "text": {
-                "maxLength": 300,
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "metric",
-              "value",
-              "text"
-            ],
-            "type": "object"
-          },
-          "maxItems": 64,
-          "type": "array"
-        },
-        "watch_events": {
-          "default": "15s",
-          "description": "How often the service looks for new kernel events between checks, so they go out at once; 0 only at checks, 0 to 1h.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        },
-        "watch_interval": {
-          "default": "5m",
-          "description": "How often the notification service (fstui watch) checks every pool, 30s to 24h.",
-          "pattern": "^(0|([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+)$",
-          "type": "string"
-        }
-      },
-      "type": "object"
     },
     "refresh": {
       "additionalProperties": false,

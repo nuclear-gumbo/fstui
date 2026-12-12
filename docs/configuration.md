@@ -19,7 +19,7 @@ Drop-ins in `config.d` take priority over the `config.yaml` beside them. Use the
 ├── config.yaml
 └── config.d/
     ├── 10-ui.yaml             # theme, mouse, ui:, dashboard:
-    ├── 20-notifications.yaml  # notifications:
+    ├── 20-hosts.yaml          # hosts:, check:
     └── 30-tune.yaml           # tune:
 ```
 
@@ -29,7 +29,7 @@ How values combine across files:
 
 - A setting from the reference is replaced by each later file that sets it.
 - `keys:` and `colors:` combine by action and by colour: a later file rebinds only the actions it names.
-- Lists replace: a later file's `events.filters`, `dashboard.panels` or `notifications.channels` replaces the whole list from earlier files.
+- Lists replace: a later file's `events.filters`, `dashboard.panels`, `hosts` or `check.hosts` replaces the whole list from earlier files.
 
 A file is read only if it and every directory above it are owned by you or root and writable by no one else. fstui usually runs as root, and another local user must not be able to steer that session, for example by rebinding the confirm key. An ignored file is named in the UI with the reason.
 
@@ -43,7 +43,7 @@ A mistake in a file is shown with file and line; the setting keeps its previous 
 
 ## Config view
 
-View 9 edits your own files, in five tabs: General (the settings below), Notifications (where messages go, and what sends them), Alerts (what is sent, [notifications.md](notifications.md#alerts)), Schedules, and Hosts (other machines, [remote.md](remote.md)). In General, `enter` opens a group and `enter` or `space` changes the selected setting. A change is written to the file that sets it now: one of your drop-ins if one does, else `config.yaml`. The box under the list says which file the selected value comes from. Changes stay pending until you review them with `p`, which writes the new file to a private temporary file, checks it, and shows the diff. `w` writes it, `n` or `esc` keeps the old file, and `d` discards the pending changes. The previous file is kept with `.bak` added, and `u` reverts to it.
+View 9 edits your own files, in three tabs: General (the settings below), Schedules, and Hosts (other machines, and which of them `fstui check` looks at, [remote.md](remote.md)). In General, `enter` opens a group and `enter` or `space` changes the selected setting. A change is written to the file that sets it now: one of your drop-ins if one does, else `config.yaml`. The box under the list says which file the selected value comes from. Changes stay pending until you review them with `p`, which writes the new file to a private temporary file, checks it, and shows the diff. `w` writes it, `n` or `esc` keeps the old file, and `d` discards the pending changes. The previous file is kept with `.bak` added, and `u` reverts to it.
 
 Saved settings apply at once, except the few marked "applies after a restart". `keys:` and `colors:` are edited in the file.
 
@@ -202,22 +202,11 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `dashboard.two_columns_from` | `120` | 80 to 1000 | With columns 0, two columns from this terminal width |
 | `dashboard.three_columns_from` | `200` | 80 to 2000 | With columns 0, three columns from this terminal width |
 
-#### `notifications:`
+#### `check:`
 
 | Setting | Default | Accepts | Meaning |
 |---|---|---|---|
-| `notifications.repeat` | `24h` | 0 to 720h | While a problem lasts, send it again after this long; 0 sends it once |
-| `notifications.resolved` | `true` | `true`, `false` | Send a message when a problem goes away |
-| `notifications.events` | `auto` | `auto`, `on`, `off` | Who sends ZFS kernel events, such as checksum errors: on, fstui; off, nobody; auto, ZED when it is set up to send them, else fstui |
-| `notifications.events_min` | `error` | `info`, `notice`, `warn`, `error` | The least serious kernel event sent: info, notice, warn or error |
-| `notifications.host` | empty | up to 64 letters, digits, ., - and _ | What messages call this system; empty uses its host name |
-| `notifications.heartbeat_url` | empty | an https:// URL | Requested after every check, so a service outside this host (Healthchecks, an Uptime Kuma push monitor) warns you when the checks stop, as when the host is down; empty sends none |
-| `notifications.attempt_timeout` | `10s` | 1s to 5m | A try at sending that takes longer is given up |
-| `notifications.send_timeout` | `30s` | 5s to 30m | All the tries of one message together take no longer than this |
-| `notifications.retries` | `3` | 0 to 10 | How many more times a message is tried after a network or server error |
-| `notifications.check_timeout` | `5m` | 30s to 1h | A check of the pools that takes longer is stopped and reported |
-| `notifications.watch_interval` | `5m` | 30s to 24h | How often the notification service (fstui watch) checks every pool |
-| `notifications.watch_events` | `15s` | 0 to 1h | How often the service looks for new kernel events between checks, so they go out at once; 0 only at checks |
+| `check.timeout` | `5m` | 30s to 1h | A check that takes longer is stopped and reported |
 
 #### `schedules:`
 
@@ -261,9 +250,9 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 
 <!-- end of settings reference -->
 
-## Notifications
+## Checks
 
-Channels, alerts, how messages are sent and where secrets go: [notifications.md](notifications.md). The settings that tune sending (repeat, timeouts, retries, the service's intervals) are in the [reference](#reference) under `notifications.`.
+What `fstui check` reports, its exit status, and running it from cron, systemd or a monitoring system: [check.md](check.md). It uses the thresholds above, and `check.hosts` and `check.timeout`.
 
 ## Schedules
 
@@ -272,14 +261,13 @@ The Schedules tab of view 9 shows and, in write mode, changes what runs on a sch
 | | systemd | cron, without systemd | OpenRC |
 |---|---|---|---|
 | Scrub, trim | OpenZFS's own timers, `zfs-scrub-weekly@POOL.timer` and the like: `systemctl enable --now`; no file is written | `/etc/cron.d/fstui` | through cron |
-| `fstui check` | `fstui-check.timer` and `.service` in `/etc/systemd/system`, every `schedules.check_every` | `/etc/cron.d/fstui` | through cron |
-| `fstui watch` | `fstui-watch.service` | not offered | `/etc/init.d/fstui-watch` under `supervise-daemon`, in the default runlevel |
+| `fstui check --new` | `fstui-check.timer` and `.service` in `/etc/systemd/system`, every `schedules.check_every` | `/etc/cron.d/fstui` | through cron |
 
 - OpenZFS's timers catch up a run they missed, so turning a weekly scrub on can start a scrub at once. They run weekly (Monday 00:00) or monthly, with up to an hour's random delay; cron uses `schedules.cron_time` and the day settings instead.
 - fstui writes `/etc/cron.d/fstui` whole and keeps only the entries under its `# fstui:` lines.
-- `fstui check` on a schedule and `fstui watch` send the same messages, so only one of them can be on.
-- The units, the cron line and the script name the fstui that wrote them, and run it as root, so fstui refuses unless that file and its directories are owned by root and writable by no one else: install fstui under `/usr`, not in a home directory. The units run it with `ProtectSystem=strict`, writing only `/var/lib/fstui`.
-- Turning a schedule off stops and disables it, and leaves fstui's unit files and init script in place.
+- A `fstui watch` service from before 0.12 (`fstui-watch.service`, or `/etc/init.d/fstui-watch`) is listed while it is on, to be turned off: fstui watch is gone.
+- The units and the cron line name the fstui that wrote them, and run it as root, so fstui refuses unless that file and its directories are owned by root and writable by no one else: install fstui under `/usr`, not in a home directory. The units run it with `ProtectSystem=strict`, writing only `/var/lib/fstui`.
+- Turning a schedule off stops and disables it, and leaves fstui's unit files in place.
 
 ## Keys
 
@@ -309,7 +297,7 @@ The Schedules tab of view 9 shows and, in write mode, changes what runs on a sch
 | `diff` | `=` | what changed since the snapshot |
 | `send_size` | `e` | estimate the size of a `zfs send` |
 | `measure_files` | `c` | Tune tab: measure compression per file |
-| `test_channel` | `t` | Config, Notifications tab: send a test message |
+| `test_host` | `t` | Config, Hosts tab: test the connection |
 | `mark`, `clear_marks` | `m`, `M` | mark items; clear the marks |
 | `filter` | `/` | filter by text |
 | `filter_pool`, `filter_severity`, `filter_class` | `P`, `v`, `c` | Events: next pool, minimum severity, class |
