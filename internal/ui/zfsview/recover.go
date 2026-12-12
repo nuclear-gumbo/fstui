@@ -68,7 +68,8 @@ type recoverWindow struct {
 	deleted  bool // deleted entries only
 	versions *snapfiles.Entry
 	vcursor  int
-	firstRow int // the line the first row is drawn on
+	firstRow int    // the line the first row is drawn on
+	stamp    string // how times are written, shorter in a narrow window
 }
 
 type recoverOpenMsg struct {
@@ -396,9 +397,9 @@ func (w *recoverWindow) hint() string {
 	case w.versions != nil:
 		return "esc back to the folder"
 	}
-	h := "enter opens · backspace up a folder · . temporary files · d deleted only · esc closes"
+	h := "enter opens · . temporary files · d deleted only · esc back"
 	if w.opts.CanRestore {
-		h = "enter opens · a restores · backspace up a folder · . temporary files · d deleted only · esc closes"
+		h = "enter opens · a restores · . temporary files · d deleted only · esc back"
 	}
 	return h
 }
@@ -445,8 +446,12 @@ func (w *recoverWindow) rowLines(d ui.Display, iw, ih int) []string {
 	if w.cursor >= w.top+shown {
 		w.top = w.cursor - shown + 1
 	}
-	nameCol := max(min(iw-46, 48), 12)
-	out := []string{muted.Render(fmt.Sprintf("  %-8s %-*s %10s  %-16s  %s", "STATE", nameCol, "NAME", "SIZE", "MODIFIED", "SNAPSHOT"))}
+	w.stamp = "2006-01-02 15:04"
+	if iw < 100 { // the year gives way to the name and the snapshot
+		w.stamp = "01-02 15:04"
+	}
+	nameCol := max(min(iw-36-len(w.stamp)-16, 48), 12)
+	out := []string{muted.Render(fmt.Sprintf("  %-8s %-*s %9s  %-*s  %s", "STATE", nameCol, "NAME", "SIZE", len(w.stamp), "MODIFIED", "SNAPSHOT"))}
 	w.firstRow = 3 // the path, the summary and the header
 	for i := w.top; i < len(w.rows) && i < w.top+shown; i++ {
 		mark := "  "
@@ -482,12 +487,12 @@ func (w *recoverWindow) row(d ui.Display, e snapfiles.Entry, nameCol int) string
 	}
 	size, mod := "", ""
 	if info != nil {
-		mod = info.ModTime.Format("2006-01-02 15:04")
+		mod = info.ModTime.Format(w.stamp)
 		if !info.Dir {
 			size = format.Size(uint64(max(info.Size, 0)), d.Exact)
 		}
 	}
-	return fmt.Sprintf("%s %-*s %10s  %-16s  %s", state, nameCol, ansi.Truncate(n, nameCol, "…"), size, mod, termtext.New(where).Display())
+	return fmt.Sprintf("%s %-*s %9s  %-*s  %s", state, nameCol, ansi.Truncate(n, nameCol, "…"), size, len(w.stamp), mod, termtext.New(where).Display())
 }
 
 // versionLines list a file's versions in the snapshots, newest first.

@@ -97,7 +97,7 @@ func newReader(run zfs.Commands, cfg config.Config) *zfs.Reader {
 	return r
 }
 
-// checkStateDir is where fstui check keeps the last kernel event it saw.
+// checkStateDir is where fstui check keeps what it found last.
 func checkStateDir(dir string) string { return dir }
 
 // zfsWrite gives the write module the ZFS changes: none, unless

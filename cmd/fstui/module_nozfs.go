@@ -22,7 +22,7 @@ func zfsScreens(config.Config) (opened, error) { return opened{}, nil }
 // checkSource has no pools to look at in builds without the ZFS backend.
 func checkSource(config.Config) (check.Source, error) { return nil, nil }
 
-// checkStateDir is where fstui check keeps the last kernel event it saw.
+// checkStateDir is where fstui check keeps what it found last.
 func checkStateDir(dir string) string { return dir }
 
 // remoteZFS shows no pools of another host without the ZFS backend.
