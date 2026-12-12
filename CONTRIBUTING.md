@@ -153,7 +153,7 @@ A release is published by pushing a tag `vX.Y.Z` whose commit has a dated `CHANG
 
 ### Comments
 
-Comments explain what the code does and any constraint a reader would not see from it: a limit taken from a man page or OpenZFS source, an ordering that matters, a check that must happen first. Do not narrate history, rejected alternatives, review findings or "why we don't do X"; git and the changelog hold that. If a comment is longer than the code it describes, cut it down.
+Comments say what the code cannot: a limit and where it comes from (a man page, OpenZFS source), an order that matters, a check that must come first, why the obvious way would be wrong. Write about the code as it is. History, review findings and how it came to be this way belong in git and the changelog. Cut what only repeats the code.
 
 ### Interface text
 
