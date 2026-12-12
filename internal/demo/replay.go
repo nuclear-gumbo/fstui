@@ -95,6 +95,8 @@ type Commands struct {
 	poolSt map[string]*poolState
 	arc    *ARC       // the model the ARC view reads (UseARC)
 	sched  *Schedules // the demo's systemd, for list-timers (UseSchedules)
+	// filesRoot holds the files of the demo's filesystems (UseFiles).
+	filesRoot string
 	// made are pools created or imported in the demo, in order; away the
 	// exported ones, whose datasets wait in stashed.
 	made        []string
@@ -112,6 +114,13 @@ type Commands struct {
 // UseSchedules makes the demo answer systemctl list-timers from s, its
 // own systemd, so the Pools view and the Schedules tab agree.
 func (c *Commands) UseSchedules(s *Schedules) { c.sched = s }
+
+// UseFiles gives the demo the folder its file recovery reads, as its
+// filesystems' files (MakeFiles).
+func (c *Commands) UseFiles(root string) { c.filesRoot = root }
+
+// FilesRoot is the folder UseFiles gave; "" for none.
+func (c *Commands) FilesRoot() string { return c.filesRoot }
 
 // New returns the demo's commands.
 func New() *Commands { return &Commands{cache: map[string][]byte{}} }

@@ -23,6 +23,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/plan"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/snapfiles"
 )
 
 func init() { zfsWrite = zfsChanges }
@@ -41,7 +42,7 @@ func zfsChanges(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHoo
 	if b.Unprivileged {
 		b.Permits = permits(r, currentUser)
 	}
-	b.CopyVersion = copyVersion(tools)
+	b.CopyVersion = copyVersion(execute.NewRunner(tools))
 	h := writeHooks{tools: tools, offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, hosts: peers.remote}
 	if b.Unprivileged {
 		h.perms = delegated(r, currentUser)
@@ -108,7 +109,10 @@ func init() { remoteWrite = remoteChanges }
 func remoteChanges(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name string, cfg config.Config) writeHooks {
 	as := func() (string, []string, error) { return p.User, p.Groups, nil }
 	peers := newPeerHosts(cfg, name)
-	b := plan.Builder{R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices, Hosts: peers.reader}
+	b := plan.Builder{
+		R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices, Hosts: peers.reader,
+		Files: snapfiles.Remote{Run: rem}, CopyVersion: copyVersion(rem),
+	}
 	if b.Unprivileged {
 		b.Permits = permits(r, as)
 	}
@@ -133,9 +137,9 @@ func remoteLock(uid int) string {
 	return fmt.Sprintf("/run/user/%d/fstui.lock", uid)
 }
 
-// copyVersion reads cp --version once, when a restore first asks, for
-// whether cp refuses to replace a file.
-func copyVersion(tools *execute.Tools) func(context.Context) (bool, string) {
+// copyVersion reads cp --version once, here or on a host, when a
+// restore first asks, for whether cp refuses to replace a file.
+func copyVersion(run snapfiles.Reader) func(context.Context) (bool, string) {
 	var (
 		once    sync.Once
 		ok      bool
@@ -143,12 +147,8 @@ func copyVersion(tools *execute.Tools) func(context.Context) (bool, string) {
 	)
 	return func(ctx context.Context) (bool, string) {
 		once.Do(func() {
-			if _, found := tools.Path(execute.Cp); !found {
-				return
-			}
-			res, err := execute.NewRunner(tools).Read(ctx, execute.Argv{Tool: execute.Cp, Options: []string{"--version"}})
+			res, err := run.Read(ctx, execute.Argv{Tool: execute.Cp, Options: []string{"--version"}})
 			if err != nil {
-				version = "a cp that did not say its version"
 				return
 			}
 			ok, version = plan.CopyNoClobber(res.Stdout)

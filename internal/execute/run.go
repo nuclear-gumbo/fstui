@@ -85,7 +85,7 @@ type Argv struct {
 	// As, if set, runs the step as this user and group, with that
 	// user's supplementary groups, through setpriv: a copy into a
 	// directory someone else owns, so it can write only where they
-	// could. This machine only.
+	// could.
 	As *Identity
 }
 

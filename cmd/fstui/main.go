@@ -100,7 +100,7 @@ type opened struct {
 	// notices are said in the status bar: a backend that is not shown.
 	notices []string
 	write   writeHooks
-	// poolNames lists the pools, for the Alerts tab's hints.
+	// poolNames lists the pools.
 	poolNames func() []string
 	// scheduleTasks lists the backend's periodic work for the Schedules
 	// tab. scheduleHost and scheduleRun replace this system and its

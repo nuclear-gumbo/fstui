@@ -25,6 +25,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/snapfiles"
 )
 
 // Reader is what plans read: zfs.Reader implements it.
@@ -73,6 +74,8 @@ type Builder struct {
 	// FileRoot, if set, is where files are read for a restore instead of
 	// /: the demo's. The commands still name the real paths.
 	FileRoot string
+	// Files reads files for a restore: nil reads this machine's.
+	Files snapfiles.FS
 	// CopyVersion reports whether cp refuses to replace a file (see
 	// CopyNoClobber), and its version; nil does not check.
 	CopyVersion func(ctx context.Context) (bool, string)

@@ -25,18 +25,24 @@ func init() { demoWrite = demoChanges }
 // host over ssh has them: its disks are not listed, its schedules not
 // changed.
 func demoChanges(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules, node, dest string) writeHooks {
+	files := demo.Files{Root: cmds.FilesRoot()}
 	if node != "" {
-		b := plan.Builder{R: r, NoDevices: remoteNoDevices}
+		b := plan.Builder{R: r, NoDevices: remoteNoDevices, FileRoot: cmds.FilesRoot()}
+		simulate := func(a execute.Argv, stdin []byte) (execute.Result, error) {
+			if files.Handles(a) {
+				return files.Apply(a, stdin)
+			}
+			return cmds.Apply(a, stdin)
+		}
 		return writeHooks{
-			offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: cmds.Apply,
+			offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, simulate: simulate,
 			host: viaSSH(node, dest), simulatedOn: dest,
 		}
 	}
 	// Pool creation lists the demo's made-up disks; it plans and previews
 	// a new pool, and the demo does not carry it out.
 	src := disks.Source{Run: cmds, PoolDevices: r.PoolDevices}
-	b := plan.Builder{R: r, Devices: src.Devices, FileRoot: sched.Root}
-	files := demo.Files{Root: sched.Root}
+	b := plan.Builder{R: r, Devices: src.Devices, FileRoot: cmds.FilesRoot()}
 	simulate := func(a execute.Argv, stdin []byte) (execute.Result, error) {
 		if sched.Handles(a) {
 			return sched.Apply(a, stdin)

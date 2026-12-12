@@ -138,6 +138,7 @@ The demo runs fstui on output recorded from OpenZFS 2.3.9 pools, with simulated 
 - In write mode every change is carried out on the demo's copy of the pools, in memory: snapshots, filesystems and volumes; scrubs, device states and checkpoints; creating, importing, exporting and upgrading pools; adding, attaching, replacing, detaching and removing devices; rewinding to a checkpoint; the ARC limits.
 - `B` shows four Btrfs filesystems, from sysfs recorded on Linux 6.12: `home` (RAID1), `photos` (RAID1 with a device missing), `bulk` (RAID5, metadata too) and `system`. Their subvolumes, snapshots, device sizes and scrub history are made up. Scrubs and balances run for a minute or so and end; they can be cancelled, paused and resumed.
 - The Tune tab measures kernel statistics replayed from a real pool under known workloads.
+- Recovery (`6`) browses made-up files of `tank/home` and its snapshots, in a temporary directory; restores copy files there. On a node of the demo's cluster, its first filesystem gets two snapshots and the same files.
 - The Schedules tab changes schedules in a systemd of the demo's own, in a temporary directory removed when fstui exits.
 - `fstui check` looks at the demo's pools and Btrfs filesystems, keeping its state apart from a real check's.
 

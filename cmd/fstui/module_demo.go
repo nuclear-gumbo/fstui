@@ -5,6 +5,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/demo"
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
@@ -66,9 +68,10 @@ func zfsScreens(cfg config.Config) (opened, error) {
 	reader.CronFile = ""            // the host's cron file is not part of the demo
 	reader.ReadFile = cmds.ReadFile // nor its module parameters or modprobe.d
 	reader.ReadDir = cmds.ReadDir   // nor its kstat directories
-	if err := demoFiles(reader, sched.Root); err != nil {
+	if err := demoFiles(cmds, reader, sched.Root); err != nil {
 		return opened{}, err
 	}
+	cmds.UseFiles(sched.Root)
 	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, arc: arc.Read, hosts: hostLister(config.LocalHost), fileRoot: sched.Root}) // the recordings include pool history
 	o.write, o.scheduleHost, o.scheduleRun = demoWrite(cmds, reader, sched, "", ""), &host, sched
 	o.scheduleTasks = func(ctx context.Context) ([]schedule.Task, []schedule.Job, error) {
@@ -102,30 +105,59 @@ func checkStateDir(string) string {
 // module_demo_write.go, built with the write module, sets it.
 var demoWrite = func(*demo.Commands, *zfs.Reader, *demo.Schedules, string, string) writeHooks { return writeHooks{} }
 
-// demoHome is the filesystem the demo gives files to recover.
+// demoHome is the filesystem the demo gives files to recover, where it
+// has one; else the first filesystem with snapshots.
 const demoHome = "tank/home"
 
-// demoFiles makes demoHome's files, now and in its recorded snapshots,
-// under root, where file recovery reads them in the demo.
-func demoFiles(r *zfs.Reader, root string) error {
+// demoFiles makes a filesystem's files, now and in its recorded
+// snapshots, under root, where file recovery reads them in the demo.
+// With no filesystem that has snapshots, as on the cluster's nodes, the
+// first mounted one gets two, taken as write mode takes them.
+func demoFiles(cmds *demo.Commands, r *zfs.Reader, root string) error {
 	ctx := context.Background()
-	props, err := r.Get(ctx, []string{demoHome}, []string{"mountpoint"})
+	all, err := r.Datasets(ctx)
 	if err != nil {
 		return fmt.Errorf("demo files: %w", err)
 	}
-	ds, err := name.ParseDataset(demoHome)
-	if err != nil {
-		return fmt.Errorf("demo files: %w", err)
+	var first string                           // the first mounted filesystem, to take snapshots of
+	for _, want := range []bool{true, false} { // demoHome first, then any
+		for _, d := range all {
+			mnt := d.Properties["mountpoint"].Text.Raw()
+			if d.Type != zfs.Filesystem || want && d.Name != demoHome || !filepath.IsAbs(mnt) {
+				continue
+			}
+			first = cmp.Or(first, d.Name)
+			if short := demoSnapshots(ctx, r, d.Name); len(short) > 0 {
+				_, err = demo.MakeFiles(root, mnt, short)
+				return err
+			}
+		}
 	}
-	snaps, err := r.DatasetSnapshots(ctx, ds)
+	if first == "" {
+		return nil // nothing mounted: nothing to recover
+	}
+	for _, s := range []string{"daily-1", "daily-2"} {
+		if _, err := cmds.Apply(execute.Argv{Tool: execute.ZFS, Options: []string{"snapshot"}, Operands: []string{first + "@" + s}}, nil); err != nil {
+			return fmt.Errorf("demo files: %w", err)
+		}
+	}
+	return demoFiles(cmds, r, root)
+}
+
+// demoSnapshots are the short names of ds's snapshots, oldest first.
+func demoSnapshots(ctx context.Context, r *zfs.Reader, ds string) []string {
+	n, err := name.ParseDataset(ds)
 	if err != nil {
-		return fmt.Errorf("demo files: %w", err)
+		return nil
+	}
+	snaps, err := r.DatasetSnapshots(ctx, n)
+	if err != nil {
+		return nil
 	}
 	var short []string
 	for _, s := range snaps {
-		_, n, _ := strings.Cut(s.Name, "@")
-		short = append(short, n)
+		_, sn, _ := strings.Cut(s.Name, "@")
+		short = append(short, sn)
 	}
-	_, err = demo.MakeFiles(root, props[demoHome]["mountpoint"], short)
-	return err
+	return short
 }

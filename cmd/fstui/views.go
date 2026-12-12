@@ -18,6 +18,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/ui/zfsview"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/snapfiles"
 )
 
 // zfsSource is what the ZFS views read: the local machine's tools and
@@ -32,6 +33,8 @@ type zfsSource struct {
 	// fileRoot, if set, is where the filesystems' files are instead of
 	// /: the demo's.
 	fileRoot string
+	// files reads the filesystems' files: nil here, else over ssh.
+	files snapfiles.FS
 }
 
 // zfsViews are the ZFS views over src, the dashboard first in the view
@@ -44,7 +47,7 @@ func zfsViews(cfg config.Config, src zfsSource) opened {
 		Version: src.version, Root: src.root, Remote: src.remote, Now: time.Now, Settings: settings,
 	})
 	recoverOpts := &zfsview.RecoveryOptions{
-		Source: reader, Remote: src.remote, Limit: cfg.Recovery.Snapshots, Hide: cfg.Recovery.Hide,
+		Source: reader, Files: src.files, Limit: cfg.Recovery.Snapshots, Hide: cfg.Recovery.Hide,
 		CanRestore: writeBuilt, FileRoot: src.fileRoot,
 	}
 	datasets := zfsview.NewDatasets(reader, zfsview.DatasetsOptions{

@@ -31,7 +31,7 @@ Before it reads a host, fstui checks that:
 - `zfs`, `zpool` and `env` are in `/usr/sbin`, `/usr/bin`, `/sbin` or `/bin`, owned by root and writable by no one else, as fstui requires locally;
 - the OpenZFS release is 2.3 or newer.
 
-Write mode there also needs `flock`, `logger` and `cat` in those directories, owned the same way: every Linux distribution has them (util-linux and coreutils).
+Write mode there also needs `flock`, `logger` and `cat` in those directories, owned the same way: every Linux distribution has them (util-linux and coreutils). File recovery reads with `ls` and restores with `cp` and `setpriv` ([recovery.md](recovery.md)).
 
 Every command then runs by that absolute path with a fixed environment, and names are quoted so the host's shell cannot read them as anything else. fstui's SSH sessions forward nothing to the host (no agent, X display or ports, whatever your `~/.ssh/config` sets for interactive logins) and run no `LocalCommand`. A host whose key is unknown or has changed is refused, not added.
 

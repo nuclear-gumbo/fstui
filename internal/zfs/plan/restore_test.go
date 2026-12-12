@@ -126,14 +126,14 @@ func TestRestoreBlocked(t *testing.T) {
 // directory on the way can be changed by anyone else: /tmp can.
 func TestRestoreAsRoot(t *testing.T) {
 	p := &mutate.Plan{}
-	if id := (Builder{}).restoreAs(p, "/tmp", ""); id != nil {
+	if id := (Builder{}).restoreAs(context.Background(), p, "/tmp", ""); id != nil {
 		t.Fatalf("copies into /tmp as %+v", id)
 	}
 	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "/tmp is writable by users other than root") {
 		t.Errorf("blocked: %q", p.Blocked)
 	}
 	p = &mutate.Plan{}
-	if id := (Builder{Unprivileged: true}).restoreAs(p, "/tmp", ""); id != nil || len(p.Blocked) > 0 {
+	if id := (Builder{Unprivileged: true}).restoreAs(context.Background(), p, "/tmp", ""); id != nil || len(p.Blocked) > 0 {
 		t.Errorf("unprivileged: %+v, %q", id, p.Blocked)
 	}
 }

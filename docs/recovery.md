@@ -48,6 +48,8 @@ A symbolic link never leads the browser out of the filesystem.
 - **Restore** puts it back at its own path when nothing is there now, and otherwise beside it as `NAME.restored-SNAPSHOT`. Confirmed with `y`.
 - **Restore Replacing the Current** first moves what is there now aside as `NAME.before-restore-YYYYMMDD-HHMMSS`, in the same folder, then restores in its place. Nothing is deleted. Confirmed with `y`, then `enter`.
 
+On another host, fstui reads the folders with `ls` over SSH and restores with that host's `cp` and `setpriv`, under the same rules. The host needs GNU `ls` and `cp`.
+
 A folder is restored whole, with everything in it. A file in a deleted folder is restored once the folder is: fstui says so.
 
 The restore is a copy, shown in full before you confirm and recorded in the audit log:
@@ -67,6 +69,5 @@ The browser says why, in place of the list:
 - The filesystem is not mounted, or its key is not loaded.
 - Its `snapdir` property is `disabled`, which closes `.zfs/snapshot`. Set it to `hidden`, the default, in its Properties.
 - It has no snapshots.
-- fstui shows another host. File recovery reads the files themselves, so it works only on the machine fstui runs on.
 
 The read-only build (`fstui_nowrite`) browses but does not restore.

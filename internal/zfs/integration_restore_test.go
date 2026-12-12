@@ -5,6 +5,7 @@
 package zfs_test
 
 import (
+	"errors"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -131,6 +132,48 @@ func TestIntegrationRestoreFile(t *testing.T) {
 	p = restore("etc/app.conf", false)
 	if len(p.Blocked) == 0 || !strings.Contains(strings.Join(p.Blocked, "\n"), "/var/tmp is writable by users other than root") {
 		t.Errorf("root through /var/tmp: blocked %q", p.Blocked)
+	}
+}
+
+// Over ssh, to this machine as root: the remote reader finds what the
+// local one does, and a restore into a folder nobody owns runs there as
+// nobody, through setpriv by the host's own path.
+func TestIntegrationRestoreRemote(t *testing.T) {
+	rem := remoteTo(t, "FSTUI_TEST_SSH_HOST")
+	p, err := rem.Probe(t.Context())
+	if err != nil || p.UID != 0 {
+		t.Fatalf("probe: uid %d, %v", p.UID, err)
+	}
+	if err := p.Require(execute.Ls, execute.Cp, execute.Setpriv); err != nil {
+		t.Skip(err)
+	}
+	mnt, uid, _ := restoreFixture(t)
+	snaps := []snapfiles.Snapshot{{Name: "s1"}}
+	ctx := t.Context()
+	local, err1 := snapfiles.Tree{Mountpoint: mnt, Snapshots: snaps}.Read(ctx, "alice")
+	remote, err2 := snapfiles.Tree{Mountpoint: mnt, Snapshots: snaps, FS: snapfiles.Remote{Run: rem}}.Read(ctx, "alice")
+	if err := errors.Join(err1, err2); err != nil || len(remote.Entries) != 1 || remote.Entries[0].State() != snapfiles.Deleted || len(local.Entries) != 1 {
+		t.Fatalf("remote %+v, local %+v, %v", remote, local, err)
+	}
+	version, err := rem.Read(ctx, execute.Argv{Tool: execute.Cp, Options: []string{"--version"}})
+	if ok, v := plan.CopyNoClobber(version.Stdout); err != nil || !ok {
+		t.Skipf("cp %s, %v", v, err)
+	}
+	mode := new(execute.Switch)
+	mode.Set(execute.Write)
+	pl := &mutate.Pipeline{Mode: mode, Mutator: execute.NewRemoteMutator(rem, mode, discard{})}
+	b := plan.Builder{R: zfs.NewReader(rem), Files: snapfiles.Remote{Run: rem}}
+	pn, err := b.RestoreFile(ctx, plan.FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "alice/report.txt"}, time.Now())
+	if err != nil || len(pn.Blocked) > 0 || pn.Steps[0].As == nil || int(pn.Steps[0].As.UID) != uid {
+		t.Fatalf("plan: %+v, %v", pn, err)
+	}
+	if _, err := pl.Run(ctx, pn); err != nil {
+		t.Fatal(err)
+	}
+	f := filepath.Join(mnt, "alice/report.txt")
+	fi, err := os.Lstat(f)
+	if body, _ := os.ReadFile(f); err != nil || string(body) != "first" || int(fi.Sys().(*syscall.Stat_t).Uid) != uid { //nolint:forcetypeassert // Linux
+		t.Errorf("restored %q, %v", body, err)
 	}
 }
 

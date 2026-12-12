@@ -24,6 +24,13 @@ import (
 // demoUI starts the demo at 120x40.
 func demoUI(t *testing.T) *drive.Driver {
 	t.Helper()
+	return demoUIOn(t, ui.HostEntry{})
+}
+
+// demoUIOn starts the demo showing host, a node of its cluster, or this
+// machine.
+func demoUIOn(t *testing.T, host ui.HostEntry) *drive.Driver {
+	t.Helper()
 	home := t.TempDir()
 	for _, dir := range []string{"config", "state", "run"} {
 		if err := os.Mkdir(filepath.Join(home, dir), 0o700); err != nil {
@@ -35,7 +42,7 @@ func demoUI(t *testing.T) *drive.Driver {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, "state"))
 	t.Setenv("XDG_RUNTIME_DIR", filepath.Join(home, "run"))
 	wf := addWriteFlags(pflag.NewFlagSet("test", pflag.ContinueOnError))
-	m, _, cleanup, err := build(launch{}, ui.HostEntry{}, wf, nil)
+	m, _, cleanup, err := build(launch{}, host, wf, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,6 +278,18 @@ func TestUIRecoverFromMenus(t *testing.T) {
 	choose(d, "f  Recover Deleted or Changed Files")
 	d.Shows("╭─tank/home")
 	d.Key("6").Key("esc").Key("enter").Shows("deleted  downloads/") // from the list itself
+}
+
+// File recovery on a node of the demo's cluster, as on a host over ssh:
+// browse, restore, and the folder read again.
+func TestUIRecoverOnNode(t *testing.T) {
+	d := demoUIOn(t, ui.HostEntry{Name: "pve2"})
+	writeMode(d)
+	d.Key("6").Shows("╭─Filesystems").Key("enter").Shows("deleted  downloads/")
+	d.Click("documents/").Click("documents/").Shows("deleted  report.odt")
+	d.Click("report.odt").Key("a")
+	choose(d, "r  Restore")
+	d.Shows("cp --archive").Key("y").Key("enter").Lacks("deleted  report.odt").Shows("0 deleted, 1 changed")
 }
 
 // Snapshots marked with m get one change for all of them.

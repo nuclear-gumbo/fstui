@@ -6,6 +6,9 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/spf13/pflag"
 
@@ -52,7 +55,17 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	}
 	cmds.UseARC(arc)
 	reader := demoReader(cmds)
-	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, remote: true, arc: arc.Read, hosts: hostLister(choice.Name)})
+	// Each node's files, made again on every visit, in one place per
+	// node: a switch between hosts leaves nothing behind.
+	files := filepath.Join(os.TempDir(), fmt.Sprintf("fstui-demo-%d", os.Geteuid()), "files", choice.Name)
+	if err := os.RemoveAll(files); err != nil {
+		return remoteHost{}, fmt.Errorf("demo files: %w", err)
+	}
+	if err := demoFiles(cmds, reader, files); err != nil {
+		return remoteHost{}, err
+	}
+	cmds.UseFiles(files)
+	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, remote: true, arc: arc.Read, hosts: hostLister(choice.Name), fileRoot: files})
 	o.write = demoWrite(cmds, reader, nil, choice.Name, nodeDestination(choice))
 	return remoteHost{opened: o, name: choice.Name, privilege: remotePrivilege(0)}, nil
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/registry"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/snapfiles"
 )
 
 func registerZFS(r *registry.Registry) {
@@ -118,7 +119,7 @@ func remoteZFS(ctx context.Context, rem *execute.Remote, p execute.Probe, host s
 		return opened{}, err
 	}
 	reader := remoteReader(rem, cfg)
-	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(host)})
+	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: p.UID == 0, remote: true, arc: reader.ARCStats, hosts: hostLister(host), files: snapfiles.Remote{Run: rem}})
 	o.write = remoteWrite(reader, rem, p, host, cfg)
 	o.hasZFS = len(o.poolNames()) > 0
 	return o, nil

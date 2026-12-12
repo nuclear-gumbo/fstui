@@ -16,7 +16,6 @@ import (
 	"io/fs"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -127,6 +126,16 @@ type Tree struct {
 	Hide []string
 	// MaxEntries bounds the names kept per directory; 0 is DefaultMaxEntries.
 	MaxEntries int
+	// FS reads the files; nil reads this machine's.
+	FS FS
+}
+
+// files is t's FS.
+func (t Tree) files() FS {
+	if t.FS == nil {
+		return Local{}
+	}
+	return t.FS
 }
 
 // DefaultMaxEntries bounds the names kept for one directory.
@@ -147,7 +156,7 @@ func Clean(rel string) (string, error) {
 
 // SnapshotRoot is the directory holding snapshot s of the filesystem.
 func (t Tree) SnapshotRoot(s string) string {
-	return filepath.Join(t.Mountpoint, SnapDir, s)
+	return path.Join(t.Mountpoint, SnapDir, s)
 }
 
 // Read reads directory rel now and in the snapshots.
@@ -157,7 +166,7 @@ func (t Tree) Read(ctx context.Context, rel string) (Dir, error) {
 		return Dir{}, err
 	}
 	c := collector{d: Dir{Rel: rel}, byName: map[string]*Entry{}, limit: cmp.Or(t.MaxEntries, DefaultMaxEntries)}
-	now, err := list(t.Mountpoint, rel)
+	now, err := t.files().List(ctx, t.Mountpoint, rel)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) { // not here: a deleted directory
 		return Dir{}, err
 	}
@@ -175,7 +184,7 @@ func (t Tree) Read(ctx context.Context, rel string) (Dir, error) {
 		if err := ctx.Err(); err != nil {
 			return Dir{}, fmt.Errorf("reading %s: %w", rel, err)
 		}
-		if err := c.snapshot(t.SnapshotRoot(s.Name), s.Name); err != nil {
+		if err := c.snapshot(ctx, t.files(), t.SnapshotRoot(s.Name), s.Name); err != nil {
 			return Dir{}, err
 		}
 	}
@@ -204,8 +213,8 @@ func (c *collector) add(name string) *Entry {
 }
 
 // snapshot adds what snapshot snap, at root, holds of the directory.
-func (c *collector) snapshot(root, snap string) error {
-	held, err := list(root, c.d.Rel)
+func (c *collector) snapshot(ctx context.Context, files FS, root, snap string) error {
+	held, err := files.List(ctx, root, c.d.Rel)
 	switch {
 	case errors.Is(err, fs.ErrPermission):
 		c.d.Unreadable++

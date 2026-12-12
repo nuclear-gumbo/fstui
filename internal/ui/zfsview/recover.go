@@ -34,9 +34,8 @@ type RecoverSource interface {
 // RecoveryOptions set up file recovery.
 type RecoveryOptions struct {
 	Source RecoverSource
-	// Remote is set when the pools are on another host: the window reads
-	// files directly, so it works only here.
-	Remote bool
+	// Files reads the files: nil on this machine, else over ssh.
+	Files snapfiles.FS
 	// Limit bounds the snapshots read per folder (recovery.snapshots);
 	// Hide are the noise patterns (recovery.hide).
 	Limit int
@@ -96,9 +95,6 @@ func recoverFiles(ds string) tea.Cmd {
 // start checks the filesystem can be browsed and finds its snapshots.
 func (w *recoverWindow) start() tea.Msg {
 	ds := termtext.New(w.ds).Display()
-	if w.opts.Remote {
-		return recoverOpenMsg{w: w, problem: "File recovery is not supported on remote hosts."}
-	}
 	ctx := context.Background()
 	n, err := name.ParseDataset(w.ds)
 	if err != nil {
@@ -126,7 +122,7 @@ func (w *recoverWindow) start() tea.Msg {
 	if len(rows) == 0 {
 		return recoverOpenMsg{w: w, problem: ds + " has no snapshots."}
 	}
-	tree := snapfiles.Tree{Mountpoint: filepath.Join(cmp.Or(w.opts.FileRoot, "/"), p["mountpoint"]), Limit: w.opts.Limit, Hide: w.opts.Hide}
+	tree := snapfiles.Tree{Mountpoint: filepath.Join(cmp.Or(w.opts.FileRoot, "/"), p["mountpoint"]), Limit: w.opts.Limit, Hide: w.opts.Hide, FS: w.opts.Files}
 	for _, r := range slices.Backward(rows) { // newest first
 		_, short, _ := strings.Cut(r.Name, "@")
 		tree.Snapshots = append(tree.Snapshots, snapfiles.Snapshot{Name: short, Created: format.Unix(r.Creation)})
