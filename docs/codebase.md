@@ -36,6 +36,7 @@ internal/
   ui/                 the root model, shared components, the Config view
     keys/             the keymap
     view/             what every backend's views share: the poller, the list cursor
+    drive/            drives the interface with keys, clicks and the wheel, for tests only
     zfsview/          views of ZFS concepts
     btrfsview/        views of Btrfs concepts
     actions/          the write module's interface, the same for every backend: menus, forms, confirmation, Plans and Audit

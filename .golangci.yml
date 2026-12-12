@@ -69,6 +69,8 @@ linters:
               desc: only tests may use the pool harness
             - pkg: github.com/nuclear-gumbo/fstui/internal/testfs
               desc: only tests may use the filesystem harness
+            - pkg: github.com/nuclear-gumbo/fstui/internal/ui/drive
+              desc: only tests may use the interface driver
     forbidigo:
       analyze-types: true
       forbid:

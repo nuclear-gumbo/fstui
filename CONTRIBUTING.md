@@ -45,6 +45,7 @@ The demo image: `make build-demo`, then `podman build -f Containerfile.demo -t f
 
 - Unit tests check behaviour against the man pages and the recordings in `testdata/zfs/`.
 - Recordings come from real commands (`scripts/capture-golden.sh`). Do not write or edit them by hand.
+- The interface is tested as a person uses it: `cmd/fstui/ui_demo_test.go` builds the demo exactly as fstui starts and drives it with keys, clicks and the wheel through `internal/ui/drive`, then checks what the screen shows. A change to a view, window, form or review comes with a scenario there that uses it with the mouse as well as the keyboard. `make check` runs them, under the race detector.
 - Integration tests create real pools and run as root. Build them unprivileged:
 
   ```sh
