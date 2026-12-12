@@ -110,7 +110,12 @@ func (s *Schedules) Update(msg tea.Msg) tea.Cmd {
 	case ScrollMsg:
 		s.cursor = max(min(s.cursor+msg.Delta, len(s.jobs)-1), 0)
 	case ClickMsg:
+		// A click selects a schedule; one on the selected schedule opens
+		// its changes, as the change key does.
 		if i := msg.Y - s.top(); i >= 0 && i < len(s.jobs) {
+			if i == s.cursor {
+				return pressAction(keys.Actions)
+			}
 			s.cursor = i
 		}
 	case tea.KeyPressMsg:

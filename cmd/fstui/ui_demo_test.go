@@ -225,6 +225,20 @@ func TestUIMenus(t *testing.T) {
 	d.Shows("See What It Does").Click(" Cancel ").Lacks("See What It Does")
 }
 
+// fstui check is put on a schedule with the mouse alone: a click selects
+// it, a second opens its changes, and the unit runs check --new. The
+// Config view has no Notifications or Alerts tab.
+func TestUICheckSchedule(t *testing.T) {
+	d := demoUI(t)
+	writeMode(d)
+	d.Key("9").Lacks("Notifications").Lacks("Alerts").Click("Schedules")
+	d.Click("fstui check    off").Click("fstui check    off").Shows("Changes: fstui check")
+	d.Click("n  On").Shows("ExecStart=/usr/bin/fstui check --new").Wait(2 * time.Second).Key("y").Key("enter")
+	d.Shows("esc closes").Key("esc").Shows("fstui check    every 15m")
+	choose(d.Click("fstui check    every").Shows("Changes: fstui check"), "o  Off")
+	d.Wait(2 * time.Second).Key("y").Key("enter").Shows("esc closes").Key("esc").Shows("fstui check    off")
+}
+
 // Snapshots marked with m get one change for all of them.
 func TestUIMarkedSnapshots(t *testing.T) {
 	d := demoUI(t)

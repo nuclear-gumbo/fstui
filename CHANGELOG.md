@@ -7,6 +7,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 ### Added
 
 - `fstui check --new` prints only the problems that are new or cleared since the last run. When nothing changed it prints nothing, so cron mails a problem once.
+- In the Schedules tab, a click on the selected schedule opens its changes, as `a` does.
 
 ### Changed
 

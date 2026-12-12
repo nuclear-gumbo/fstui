@@ -5,6 +5,7 @@ package ui
 import (
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nuclear-gumbo/fstui/internal/theme"
@@ -24,6 +25,17 @@ const (
 
 // keyName is the first key bound to a, marked as a key.
 func keyName(a keys.Action) string { return keyMark(keys.Get(a).Keys()[0]) }
+
+// pressAction is a command pressing the first key bound to a that is one
+// character, for a click that stands for it; nil if none is.
+func pressAction(a keys.Action) tea.Cmd {
+	for _, k := range keys.Get(a).Keys() {
+		if r := []rune(k); len(r) == 1 {
+			return func() tea.Msg { return tea.KeyPressMsg{Code: r[0], Text: k} }
+		}
+	}
+	return nil
+}
 
 // keyMark marks k as a key.
 func keyMark(k string) string { return keyOpen + k + keyClose }
