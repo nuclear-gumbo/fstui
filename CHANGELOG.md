@@ -4,6 +4,24 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+
+- Creating a filesystem with a mountpoint, quota or reservation asks `y` then `enter`, as setting one does.
+
+### Fixed
+
+- A restore into a folder owned by another user ran with the folder's group. It now runs with that user's own groups.
+- Applying a saved plan while the list moved could apply a different one, or crash.
+- A change with no form fields whose check failed crashed fstui at the next key.
+- A recursive destroy now stops if anything was created below its target after the preview.
+- A transfer now stops when write mode ends on the host shown.
+- The events view could show a pool or history name a user had put in a property value. It shows the kernel's.
+- A mountpoint or hold tag with a line break could add rows that a change relied on. They are refused.
+- A Btrfs mount point with a no-break space in its name could break the Btrfs views or forge a mount.
+- Recovery, the Btrfs views and the key picker no longer hang on a FIFO put where a folder or file was.
+- The key picker lists the keys in the home directory ssh uses, not `$HOME`.
+- Pools larger than 184 PB showed a wrong fill level.
+
 ## [0.12.0] - 2026-12-12
 
 fstui recovers deleted and changed files from ZFS snapshots, here and on hosts over SSH. It no longer sends notifications: `fstui check` reports problems for cron, systemd or a monitoring system instead.
