@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 )
@@ -152,5 +153,32 @@ func TestRunStreamsNeedPeers(t *testing.T) {
 	}
 	if _, err := dry.Run(context.Background(), p); err != nil || drec.n != 8 || rec.n != 0 {
 		t.Errorf("dry run: %v, %d records", err, drec.n)
+	}
+}
+
+// Write mode ending here while a stream runs (its lock lost) closes the
+// channel that stops the stream: another fstui could take the lock and
+// change the pool.
+func TestModeLeft(t *testing.T) {
+	sw := new(execute.Switch)
+	sw.Set(execute.Write)
+	pl := &Pipeline{Mode: sw}
+	w := pl.modeLeft(execute.Write)
+	defer w.done()
+	sw.Set(execute.ReadOnly)
+	select {
+	case <-w.c:
+	case <-time.After(5 * time.Second):
+		t.Fatal("leaving write mode was not seen")
+	}
+	if idle := pl.modeLeft(execute.Write); idle.c != nil {
+		t.Error("watching a mode the session is not in")
+	}
+	sw.Set(execute.Write)
+	w = pl.modeLeft(execute.Write)
+	w.done()
+	w.done()
+	if closed(w.c) {
+		t.Error("ending the watch closed its channel")
 	}
 }

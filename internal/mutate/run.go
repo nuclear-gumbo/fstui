@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
 )
@@ -134,6 +136,11 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 		recv, lost = peer.Mutator, peer.Lost
 		stop = either(ctx.Done(), lost)
 	}
+	// Write mode here ending (its lock lost, or switched off) stops the
+	// stream too: another fstui may take the lock and change the pool.
+	left := pl.modeLeft(execute.Write)
+	defer left.done()
+	stop = either(stop, left.c)
 	step := len(p.Steps) + 1
 	for i, s := range p.Streams {
 		prog.Stream.Store(int32(i))
@@ -149,8 +156,11 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 			return rep, rep.Err
 		}
 		send, recvd := pr.Send, pr.Receive
-		if pr.Stopped && closed(lost) {
+		switch {
+		case pr.Stopped && closed(lost):
 			pr.Err = fmt.Errorf("%w: the write-mode lock on %s was lost, so another fstui could change it", execute.ErrStopped, p.ReceiveHost)
+		case pr.Stopped && closed(left.c):
+			pr.Err = fmt.Errorf("%w: write mode ended here", execute.ErrStopped)
 		}
 		if pr.Err != nil {
 			rep.Ran = append(rep.Ran, send)
@@ -167,6 +177,41 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 	rep.Failed, rep.NotRun, rep.Err = after.Failed, after.NotRun, after.Err
 	return rep, rep.Err
 }
+
+// modeWatch is closed (c) once the session leaves a mode; done ends the
+// watch.
+type modeWatch struct {
+	c    <-chan struct{}
+	done func()
+}
+
+// modeLeft watches the session leave mode, or does nothing when it is
+// not in it.
+func (pl *Pipeline) modeLeft(mode execute.Mode) modeWatch {
+	if pl.Mode == nil || pl.Mode.Get() != mode {
+		return modeWatch{done: func() {}}
+	}
+	c, end := make(chan struct{}), make(chan struct{})
+	go func() {
+		t := time.NewTicker(modePoll)
+		defer t.Stop()
+		for {
+			select {
+			case <-end:
+				return
+			case <-t.C:
+				if pl.Mode.Get() != mode {
+					close(c)
+					return
+				}
+			}
+		}
+	}()
+	return modeWatch{c: c, done: sync.OnceFunc(func() { close(end) })}
+}
+
+// modePoll is how often a running stream checks the session's mode.
+const modePoll = 500 * time.Millisecond
 
 // either closes when a or b does (a nil channel never does).
 func either(a, b <-chan struct{}) <-chan struct{} {
