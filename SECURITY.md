@@ -28,3 +28,7 @@ In scope, for example:
 - fstui opening a network connection itself: it reaches other hosts only through `ssh`.
 - A schedule, unit, cron line or init script that runs as root something other than a root-owned fstui, or that another user can change.
 - The demo build or its container reaching a real pool.
+
+## Known limits
+
+- `zpool history` prints commands and property values as they were given, line breaks included, and has no other output format. A user allowed to set a property can make the pool's History tab show lines that look like further entries. fstui shows the history as text only and acts on none of it. The Events view does not have this limit: it tells the kernel's fields apart from such lines.
