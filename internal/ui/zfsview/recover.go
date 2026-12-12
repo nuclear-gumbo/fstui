@@ -413,6 +413,9 @@ func (w *recoverWindow) summary(iw int) string {
 		}
 	}
 	parts := []string{fmt.Sprintf("%d deleted, %d changed", counts[snapfiles.Deleted], counts[snapfiles.Changed])}
+	if w.loading {
+		parts = []string{"reading…"}
+	}
 	if w.dir.Hidden > 0 && !w.all {
 		parts = append(parts, fmt.Sprintf("%d temporary %s hidden", w.dir.Hidden, format.Plural(w.dir.Hidden, "file", "files")))
 	}
