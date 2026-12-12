@@ -86,7 +86,10 @@ func (r Remote) List(ctx context.Context, root, rel string, limit int) (map[stri
 		return nil, lsError(dir, err)
 	}
 	out := map[string]Info{}
-	for _, line := range bytes.Split(res.Stdout, []byte("\n")) {
+	// Line by line: a host may print millions of lines.
+	for rest := res.Stdout; len(rest) > 0; {
+		var line []byte
+		line, rest, _ = bytes.Cut(rest, []byte("\n"))
 		name, st, ok := parseLs(string(line))
 		if !ok || !oneName(name) || rel == "" && name == ".zfs" {
 			continue

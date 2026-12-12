@@ -37,7 +37,8 @@ var ne = binary.NativeEndian // ioctl structs are in the host's order
 // offset 16 of struct btrfs_ioctl_fs_info_args (BTRFS_IOC_FS_INFO, which
 // asks for no privilege).
 func openMount(mount, uuid string) (*os.File, error) {
-	f, err := os.Open(mount) //nolint:gosec // a mount point from /proc/self/mountinfo, checked below
+	// O_DIRECTORY and O_NONBLOCK: a FIFO put in its place would block.
+	f, err := os.OpenFile(mount, os.O_RDONLY|unix.O_DIRECTORY|unix.O_NONBLOCK, 0) //nolint:gosec // a mount point from /proc/self/mountinfo, checked below
 	if err != nil {
 		return nil, fmt.Errorf("opening %s: %w", mount, err)
 	}

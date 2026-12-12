@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -195,5 +196,27 @@ func TestFileNowFolderBefore(t *testing.T) {
 	d, err = big.Read(context.Background(), "")
 	if err != nil || !d.Truncated || len(d.Entries) != 10 {
 		t.Errorf("big: truncated %v, %d entries, %v", d.Truncated, len(d.Entries), err)
+	}
+}
+
+// A FIFO where a folder was is not a folder now; reading it does not
+// wait for a writer.
+func TestFIFONotFolder(t *testing.T) {
+	tr := tree(t, map[string]string{}, map[string]string{"docs/a": "a"})
+	if err := syscall.Mkfifo(filepath.Join(tr.Mountpoint, "docs"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := tr.Read(context.Background(), "docs")
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("read: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("reading a FIFO blocked")
 	}
 }

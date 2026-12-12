@@ -283,7 +283,8 @@ func list(root, rel string, limit int) (map[string]Info, error) {
 	if rel != "" {
 		dir = rel
 	}
-	f, err := r.Open(dir)
+	// O_DIRECTORY and O_NONBLOCK: a FIFO put in its place would block.
+	f, err := r.OpenFile(dir, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NONBLOCK, 0)
 	if errors.Is(err, syscall.ENOTDIR) {
 		err = fs.ErrNotExist
 	}
