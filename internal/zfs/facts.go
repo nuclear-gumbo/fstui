@@ -6,10 +6,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
+	"github.com/nuclear-gumbo/fstui/internal/termtext"
 )
 
 // These reads serve change previews: what a destroy would remove, what
@@ -47,7 +49,14 @@ func (r *Reader) Get(ctx context.Context, names, props []string) (map[string]map
 	if err != nil {
 		return nil, err
 	}
+	// Each name and property asked for has one row. A value with a line
+	// break (a mountpoint, say) can print more: a row for something not
+	// asked for, or a second one, refused rather than believed.
 	for _, f := range rows {
+		_, seen := out[f[0]][f[1]]
+		if seen || !slices.Contains(names, f[0]) || !slices.Contains(props, f[1]) {
+			return nil, fmt.Errorf("zfs get: unexpected line for %s %s", termtext.New(f[0]).Display(), termtext.New(f[1]).Display())
+		}
 		if out[f[0]] == nil {
 			out[f[0]] = map[string]string{}
 		}
@@ -71,6 +80,9 @@ func (r *Reader) Holds(ctx context.Context, snaps []string) (map[string][]string
 		return nil, err
 	}
 	for _, f := range rows {
+		if !slices.Contains(snaps, f[0]) { // a tag with a line break
+			return nil, fmt.Errorf("zfs holds: unexpected line for %s", termtext.New(f[0]).Display())
+		}
 		out[f[0]] = append(out[f[0]], f[1])
 	}
 	return out, nil

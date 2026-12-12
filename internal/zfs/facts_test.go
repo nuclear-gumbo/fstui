@@ -2,16 +2,47 @@
 
 package zfs
 
-import "testing"
+import (
+	"context"
+	"testing"
 
-func TestParseDestroyDryRun(t *testing.T) {
-	p, err := ParseDestroyDryRun([]byte("destroy\ttank/a@1\ndestroy\ttank/a/b@1\nreclaim\t4096\n"))
-	if err != nil || len(p.Destroys) != 2 || p.Destroys[1] != "tank/a/b@1" || p.Reclaim != 4096 {
-		t.Fatalf("parse = %+v, %v", p, err)
+	"github.com/nuclear-gumbo/fstui/internal/execute"
+)
+
+// printing answers every command with out.
+type printing string
+
+func (p printing) Read(context.Context, execute.Argv) (execute.Result, error) {
+	return execute.Result{Stdout: []byte(p)}, nil
+}
+
+func (printing) Stream(context.Context, execute.Argv, func([]byte)) error { return nil }
+
+// A value or hold tag with a line break prints rows of its own: a second
+// row for a name and property, or one for something not asked for. They
+// are refused, not believed.
+func TestGetAndHoldsRefuseForgedRows(t *testing.T) {
+	ctx := context.Background()
+	names, props := []string{"tank/a", "tank/b"}, []string{"mountpoint", "mounted"}
+	real := "tank/a\tmountpoint\t/a\ntank/a\tmounted\tyes\ntank/b\tmountpoint\t/b\ntank/b\tmounted\tyes\n"
+	got, err := NewReader(printing(real)).Get(ctx, names, props)
+	if err != nil || got["tank/b"]["mounted"] != "yes" {
+		t.Fatalf("%v, %v", got, err)
 	}
-	for _, bad := range []string{"destroy tank/a@1\n", "reclaim\tlots\n", "frobnicate\tx\n"} {
-		if _, err := ParseDestroyDryRun([]byte(bad)); err == nil {
-			t.Errorf("%q parsed", bad)
+	for _, forged := range []string{
+		"tank/b\tmounted\tno\n" + real,
+		real + "tank/c\tmounted\tno\n",
+		real + "tank/a\tkeylocation\tprompt\n",
+	} {
+		if got, err := NewReader(printing(forged)).Get(ctx, names, props); err == nil {
+			t.Errorf("believed %q: %v", forged, got)
 		}
+	}
+	snaps := []string{"tank/a@s"}
+	if h, err := NewReader(printing("tank/a@s\tkeep\t1\n")).Holds(ctx, snaps); err != nil || len(h["tank/a@s"]) != 1 {
+		t.Errorf("holds: %v, %v", h, err)
+	}
+	if h, err := NewReader(printing("tank/a@s\tx\t1\ntank/b@s\tfake\t1\n")).Holds(ctx, snaps); err == nil {
+		t.Errorf("believed a forged hold: %v", h)
 	}
 }
