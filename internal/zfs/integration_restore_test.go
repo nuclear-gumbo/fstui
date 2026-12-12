@@ -5,6 +5,7 @@
 package zfs_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/user"
@@ -41,7 +42,9 @@ func restoreFixture(t *testing.T) (mnt string, uid, gid int) {
 	reachable(t, testpool.Dir, filepath.Join(testpool.Dir, "mnt"), filepath.Join(testpool.Dir, "mnt", tp.Name), mnt)
 	writeOwned(t, filepath.Join(mnt, "alice/report.txt"), "first", uid, gid)
 	writeOwned(t, filepath.Join(mnt, "etc/app.conf"), "a=1", 0, gid)
-	if err := os.Chown(filepath.Join(mnt, "alice"), uid, gid); err != nil {
+	// The folder's group is root's, not its owner's: a restore must run
+	// with the owner's own group.
+	if err := os.Chown(filepath.Join(mnt, "alice"), uid, 0); err != nil {
 		t.Fatal(err)
 	}
 	tp.Snapshot("home", "s1")
@@ -107,7 +110,7 @@ func TestIntegrationRestoreFile(t *testing.T) {
 	}
 
 	p := restore("alice/report.txt", false)
-	if len(p.Blocked) > 0 || p.Steps[0].As == nil || int(p.Steps[0].As.UID) != uid {
+	if len(p.Blocked) > 0 || p.Steps[0].As == nil || int(p.Steps[0].As.UID) != uid || int(p.Steps[0].As.GID) != gid {
 		t.Fatalf("plan: blocked %q, steps %+v", p.Blocked, p.Steps)
 	}
 	if _, err := pl.Run(t.Context(), p); err != nil {
@@ -147,7 +150,7 @@ func TestIntegrationRestoreRemote(t *testing.T) {
 	if err := p.Require(execute.Ls, execute.Cp, execute.Setpriv); err != nil {
 		t.Skip(err)
 	}
-	mnt, uid, _ := restoreFixture(t)
+	mnt, uid, gid := restoreFixture(t)
 	snaps := []snapfiles.Snapshot{{Name: "s1"}}
 	ctx := t.Context()
 	local, err1 := snapfiles.Tree{Mountpoint: mnt, Snapshots: snaps}.Read(ctx, "alice")
@@ -162,9 +165,12 @@ func TestIntegrationRestoreRemote(t *testing.T) {
 	mode := new(execute.Switch)
 	mode.Set(execute.Write)
 	pl := &mutate.Pipeline{Mode: mode, Mutator: execute.NewRemoteMutator(rem, mode, discard{})}
-	b := plan.Builder{R: zfs.NewReader(rem), Files: snapfiles.Remote{Run: rem}}
+	b := plan.Builder{
+		R: zfs.NewReader(rem), Files: snapfiles.Remote{Run: rem},
+		Passwd: func(context.Context) ([]byte, error) { return rem.ReadFile("/etc/passwd") },
+	}
 	pn, err := b.RestoreFile(ctx, plan.FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "alice/report.txt"}, time.Now())
-	if err != nil || len(pn.Blocked) > 0 || pn.Steps[0].As == nil || int(pn.Steps[0].As.UID) != uid {
+	if err != nil || len(pn.Blocked) > 0 || pn.Steps[0].As == nil || int(pn.Steps[0].As.UID) != uid || int(pn.Steps[0].As.GID) != gid {
 		t.Fatalf("plan: %+v, %v", pn, err)
 	}
 	if _, err := pl.Run(ctx, pn); err != nil {
