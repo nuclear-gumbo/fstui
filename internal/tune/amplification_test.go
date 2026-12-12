@@ -94,3 +94,24 @@ func TestAmplificationCauseLogDevice(t *testing.T) {
 
 // dt is the default tune settings the tests judge by.
 var dt = config.Default().Tune
+
+// A sparse trickle of writes amplified past the mismatch level, with no
+// cause standing out, is ZFS's own bookkeeping: worth a look, not a
+// mismatch. Busy or not, it is never blamed on record sizes.
+func TestAmplificationSparseWrites(t *testing.T) {
+	const mib = 1 << 20
+	for _, c := range []struct {
+		name               string
+		written, diskWrite float64
+		verdict            Verdict
+		want               string
+	}{
+		{"sparse", 31 * mib, 229 * mib, WorthALook, "bookkeeping every few seconds"},
+		{"busy", 400 * mib, 3000 * mib, Mismatch, "indirect blocks"},
+	} {
+		f := amplified(t, c.written, 0, c.diskWrite, 0)
+		if f.Verdict != c.verdict || !strings.Contains(f.Points, c.want) || strings.Contains(f.Points, "record size") {
+			t.Errorf("%s: %s, %q", c.name, f.Verdict.Word(), f.Points)
+		}
+	}
+}

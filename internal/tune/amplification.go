@@ -113,6 +113,13 @@ func WriteAmplification(w *Window, l Layout, compress float64, size func(uint64)
 		f.Verdict = Mismatch
 	}
 	f.Points = amplificationCause(l, logical, logicalRead, zilNormal, zilSlog, diskRead)
+	if rate := float64(logical) / w.Seconds / (1 << 20); f.Points == bookkeeping && rate < t.BusyWriteMiB {
+		// Every transaction group writes the uberblocks and the changed
+		// metadata whatever the data (zfs_txg_timeout, vdev_uberblock_sync):
+		// at a low rate that alone can make the ratio large.
+		f.Verdict = WorthALook
+		f.Points = fmt.Sprintf("applications wrote only %.1f MiB/s: ZFS commits its own bookkeeping every few seconds whatever the amount of data, which outweighs data this sparse; measure while the pool is busier", rate)
+	}
 	return f
 }
 
@@ -129,8 +136,12 @@ func amplificationCause(l Layout, logical, logicalRead, zilNormal, zilSlog uint6
 	case l.Raidz:
 		return "raidz pads small blocks and gives each its own parity; larger records, or a mirror for small-block data, cost less"
 	}
-	return "metadata and small writes into large records cost more than the data; see record size against request size"
+	return bookkeeping
 }
+
+// bookkeeping is the cause left when no other part of the excess stands
+// out: what ZFS writes besides the data, not the record sizes.
+const bookkeeping = "the excess is metadata: each scattered write also rewrites the indirect blocks above it, and each transaction group its own bookkeeping"
 
 // objset is a dataset's counter growth, 0 when it cannot be told.
 func objset(w *Window, ds, field string) uint64 {

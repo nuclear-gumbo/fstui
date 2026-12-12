@@ -30,6 +30,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 - A setting or host saved in the Config view to a file fstui does not read, such as one in a home directory others can write to, was reported as saved and then had no effect. Now the save says the file is not read, and why. For a directory of yours, the reason names the fix: `chmod go-w` on it.
 - A key file ending in `.pub`, the public key, is refused with a message, for `remote.identity_file` and for a host. ssh cannot log in with it.
 - `fstui check` checking only other hosts said ZFS was not checked on a machine without ZFS, and printed a single host's report without its name, as if it were this machine's.
+- Tune's Write amplification could blame record sizes while Record size said they fit. With no clearer cause it now names the metadata ZFS writes besides the data. When applications write little (`tune.busy_write_mib`, 2 MiB/s), it says that ZFS's own bookkeeping outweighs the data, and is not called a mismatch.
 - In a host's form, the key file listed the keys in `~/.ssh` only on `space`, which nothing pointed to. Now `enter` or a click lists them too, with Type a Path, as in the General tab.
 - The demo showed fstui check's next run days away; it now follows the timer's interval.
 

@@ -134,6 +134,7 @@ var labels = map[string]string{
 
 	"tune.min_window":             "Measure at Least",
 	"tune.min_written_mib":        "Written Before Judging Amplification (MiB)",
+	"tune.busy_write_mib":         "Busy From, for Amplification (MiB/s)",
 	"tune.min_requests":           "Requests Before Judging Record Size",
 	"tune.min_moved_mib":          "Moved Before Judging Record Size (MiB)",
 	"tune.min_lookups":            "ARC Lookups Before Judging Memory",

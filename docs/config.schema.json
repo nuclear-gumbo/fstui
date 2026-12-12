@@ -764,6 +764,13 @@
           "minimum": 1,
           "type": "number"
         },
+        "busy_write_mib": {
+          "default": 2,
+          "description": "MiB per second applications write below which ZFS's own bookkeeping can outweigh the data, so amplification is not called a mismatch.",
+          "maximum": 1048576,
+          "minimum": 0,
+          "type": "number"
+        },
         "compression_gib": {
           "default": 1,
           "description": "GiB a dataset holds before its compression is judged.",

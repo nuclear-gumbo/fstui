@@ -9,6 +9,7 @@ import "time"
 type Tune struct {
 	MinWindow             time.Duration // streamed I/O needed for the amplification and saturation questions
 	MinWrittenMiB         int           // written by applications, for amplification
+	BusyWriteMiB          float64       // MiB/s written below which ZFS's own bookkeeping can outweigh the data
 	MinRequests           int           // per dataset, for the size question
 	MinMovedMiB           int           // per dataset, for the size question
 	MinLookups            int           // ARC lookups, for the memory question
@@ -35,7 +36,7 @@ type Tune struct {
 
 func defaultTune() Tune {
 	return Tune{
-		MinWindow: time.Minute, MinWrittenMiB: 16, MinRequests: 50, MinMovedMiB: 1, MinLookups: 10000, MinOperations: 1000,
+		MinWindow: time.Minute, MinWrittenMiB: 16, BusyWriteMiB: 2, MinRequests: 50, MinMovedMiB: 1, MinLookups: 10000, MinOperations: 1000,
 		MinPrefetch: 1000, CompressionGiB: 1, WalkFiles: 200000, WalkTime: time.Minute, SlowTXG: 5 * time.Second,
 		SmallRatio: 8, LargeRatio: 4, L2HeadersMiB: 64,
 		AmplificationFits: 1.5, AmplificationMismatch: 3, GhostShare: 0.25, PrefetchUse: 0.25, MetadataMiss: 0.1,
