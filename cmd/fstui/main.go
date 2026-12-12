@@ -255,6 +255,22 @@ func runHosts(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags) i
 // host chosen in the host list, if any, or why the host could not be
 // opened (the caller reports it or goes back).
 func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (int, *ui.HostEntry, error) {
+	m, profile, cleanup, err := build(l, choice, wf, carried)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer cleanup()
+	next, err := runProgram(m, profile)
+	if err != nil {
+		return report(stderr, exitFailed, "fstui: %v\n", err), nil, nil
+	}
+	return 0, next, nil
+}
+
+// build makes the interface as a session starts it: the settings, the
+// backends of the chosen host, write mode and every view. cleanup is
+// for when the session ends.
+func build(l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (m ui.Model, profile colorprofile.Profile, cleanup func(), err error) {
 	notices := carried
 	user, err := config.UserFile()
 	if err != nil {
@@ -266,7 +282,7 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 	notices = append(append(notices, settingNotices...), hostNotices(cfg)...)
 	backends, host, priv, err := openBackends(cfg, choice)
 	if err != nil {
-		return 0, nil, withNotices(err, notices)
+		return ui.Model{}, profile, nil, withNotices(err, notices)
 	}
 	notices = append(notices, backends.notices...)
 	hosts := hostLister(choice.Name)
@@ -277,12 +293,14 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 	if empty && hosts == nil {
 		notices = append(notices, "Nothing to show on this machine: it has neither ZFS nor a mounted Btrfs.")
 	}
-	if backends.cleanup != nil {
-		defer backends.cleanup()
-	}
 	schedules := newSchedules(files, cfg, &backends)
 	actions, writeScreens, mode, closeWrite, writeNotices := startWrite(wf, backends.write, cfg.Limits.AuditEntries)
-	defer closeWrite()
+	cleanup = func() {
+		closeWrite()
+		if backends.cleanup != nil {
+			backends.cleanup()
+		}
+	}
 	notices = append(notices, writeNotices...)
 	general := ui.NewSettings(user, files, cfg, config.ThemeNames(config.ThemeDirs()...), config.Load,
 		func(name string) (theme.Theme, []config.Problem) {
@@ -304,17 +322,13 @@ func start(stderr io.Writer, l launch, choice ui.HostEntry, wf *writeFlags, carr
 	screens, sets, firstSet := viewSets(backends, cfg.UI.Storage, append(writeScreens, settingsView))
 
 	session := ui.Session{Host: termtext.New(host), Privilege: priv, Label: buildLabel, Mode: mode, Expert: cfg.Expert, Notices: notices}
-	profile := colorProfile()
-	m := ui.New(session, screens, ui.Options{
+	profile = colorProfile()
+	m = ui.New(session, screens, ui.Options{
 		Theme: th, Profile: profile, Overrides: cfg.Colors, Exact: cfg.Units == config.Exact,
 		ASCII: cfg.UseASCII(os.Getenv("TERM")), Mouse: cfg.Mouse, Natural: cfg.NaturalScrolling, Now: time.Now, StartView: start, NoBlink: !cfg.UI.CursorBlink,
 		Actions: actions, Hosts: hosts, Config: cfg, Sets: sets, StartSet: firstSet, StartHosts: empty,
 	})
-	next, err := runProgram(m, profile)
-	if err != nil {
-		return report(stderr, exitFailed, "fstui: %v\n", err), nil, nil
-	}
-	return 0, next, nil
+	return m, profile, cleanup, nil
 }
 
 // runProgram runs the interface until it ends, and returns the host the
