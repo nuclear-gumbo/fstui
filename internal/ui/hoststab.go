@@ -220,9 +220,9 @@ func (h *Hosts) openForm(x config.Host) {
 
 func hostFields(map[string]string) []formField {
 	return []formField{
-		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _: pve1"},
+		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _, such as pve1"},
 		{key: "destination", label: "Destination", group: "Host", hint: "user@host or an ~/.ssh/config alias; logs in without a password"},
-		{key: "identity_file", label: "Key file", group: "Host", placeholder: "default", hint: "Private key for this host. enter lists the keys in ~/.ssh."},
+		{key: "identity_file", label: "Key File", group: "Host", placeholder: "default", hint: "Private key for this host. enter lists the keys in ~/.ssh."},
 	}
 }
 

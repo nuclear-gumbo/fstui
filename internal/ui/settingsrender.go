@@ -48,7 +48,7 @@ func (s *Settings) groups(d Display, width int) []string {
 	for _, g := range config.Sections {
 		titleCol = max(titleCol, len(g.Title))
 	}
-	out := []string{pal.Style(theme.Muted).Render("Settings by group; " + keyName(keys.Select) + " opens one."), ""}
+	out := []string{lipgloss.NewStyle().Bold(true).Render("Groups"), ""}
 	for i, g := range config.Sections {
 		marker, title := "  ", pad(titleCol, g.Title)
 		if i == s.group {
@@ -91,7 +91,7 @@ func (s *Settings) groupSettings(d Display, width, height int) []string {
 	at := slices.Index(it, s.cursor)
 	s.top = min(max(s.top, at-rows+1), at, max(len(it)-rows, 0))
 	s.top = max(s.top, 0)
-	title := lipgloss.NewStyle().Bold(true).Render(g.Title) + pal.Style(theme.Muted).Render("  "+keyName(keys.Back)+" returns to the groups")
+	title := lipgloss.NewStyle().Bold(true).Render(g.Title)
 	if s.top > 0 {
 		title += pal.Style(theme.Muted).Render(fmt.Sprintf("; %d more above", s.top))
 	}

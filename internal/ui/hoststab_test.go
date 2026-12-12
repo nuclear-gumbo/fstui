@@ -77,7 +77,7 @@ func TestHostsTabAdd(t *testing.T) {
 	h.Update(k("a"))
 	typeHost(t, h, "Name", "pve1")
 	typeHost(t, h, "Destination", "root@pve1")
-	typeHost(t, h, "Key file", "~/.ssh/fstui_ed25519")
+	typeHost(t, h, "Key File", "~/.ssh/fstui_ed25519")
 	h.Update(k("ctrl+enter"))
 	if out := ansi.Strip(h.Render(asciiDisplay(false), 100, 30)); !strings.Contains(out, "+ hosts:") || !strings.Contains(out, "root@pve1") {
 		t.Fatalf("review:\n%s", out)

@@ -203,7 +203,7 @@ func TestSettingsLayout(t *testing.T) {
 		t.Errorf("status bar: %q", got)
 	}
 	out := ansi.Strip(s.Render(m.display, 100, 20))
-	for _, want := range []string{"Display", "Warnings", "Tune", "enter opens one"} {
+	for _, want := range []string{"Groups", "Display", "Warnings", "Tune"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("groups lack %q:\n%s", want, out)
 		}
