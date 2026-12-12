@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -78,7 +79,34 @@ func (b Builder) SnapshotDestroy(ctx context.Context, snaps []string, recursive 
 	if err := b.blockHeldOrCloned(ctx, p, all); err != nil {
 		return nil, err
 	}
+	if recursive {
+		return p, b.watchWith(ctx, p, all, b.destroyList(dry, snaps))
+	}
 	return p, b.watch(ctx, p, all)
+}
+
+// destroyList reads again what zfs destroy -nvp with opts lists for
+// targets: a recursive destroy takes what is below its target when it
+// runs, a snapshot taken since the preview too.
+func (b Builder) destroyList(opts, targets []string) func(context.Context) (mutate.Fingerprint, error) {
+	return func(ctx context.Context) (mutate.Fingerprint, error) {
+		f := mutate.Fingerprint{}
+		for _, t := range targets {
+			pv, err := b.R.DestroyDryRun(ctx, opts, t)
+			var refused *execute.CommandError
+			switch {
+			case errors.As(err, &refused):
+				f["destroys "+t] = "refused: " + refused.Stderr.FirstLine().Raw()
+			case err != nil:
+				return nil, err
+			default:
+				names := slices.Clone(pv.Destroys)
+				slices.Sort(names)
+				f["destroys "+t] = strings.Join(names, " ")
+			}
+		}
+		return f, nil
+	}
 }
 
 // blockHeldOrCloned blocks the plan for snapshots with holds or clones,

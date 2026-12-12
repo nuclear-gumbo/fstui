@@ -143,6 +143,9 @@ func (b Builder) DatasetDestroy(ctx context.Context, ds string, recursive bool) 
 	if err := b.blockHeldOrCloned(ctx, p, snapshotsIn(all)); err != nil {
 		return nil, err
 	}
+	if recursive {
+		return p, b.watchWith(ctx, p, all, b.destroyList(dry, []string{ds}))
+	}
 	return p, b.watch(ctx, p, all)
 }
 

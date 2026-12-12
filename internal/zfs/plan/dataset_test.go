@@ -129,6 +129,14 @@ func TestDatasetDestroy(t *testing.T) {
 	if p, _ := b.DatasetDestroy(t.Context(), "tank", true); len(p.Blocked) == 0 {
 		t.Error("destroying a pool's root dataset was not blocked")
 	}
+	// A snapshot taken below since the preview would be destroyed too:
+	// the re-check sees it.
+	r := b.R.(*fakeReader)
+	r.dry["-r tank/a"] = zfs.DestroyPreview{Destroys: []string{"tank/a/x", "tank/a/x@auto", "tank/a@2", "tank/a"}}
+	now, err := p.Recheck(t.Context())
+	if err != nil || len(p.Baseline.Diff(now)) == 0 {
+		t.Errorf("the re-check missed a new snapshot: %v", err)
+	}
 }
 
 func TestCreateRenameMount(t *testing.T) {
