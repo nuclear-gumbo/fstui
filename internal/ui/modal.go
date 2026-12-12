@@ -218,7 +218,7 @@ func (m Model) changeHints() []key.Binding {
 		return nil
 	}
 	hints := []key.Binding{keys.As(keys.Actions, "changes")}
-	if t, ok := m.selection(); !ok || m.opts.Actions.CanSnapshot(t) {
+	if t, ok := m.selection(); ok && m.opts.Actions.CanSnapshot(t) {
 		hints = append(hints, keys.Get(keys.NewSnapshot))
 	}
 	return hints
