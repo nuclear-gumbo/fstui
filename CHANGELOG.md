@@ -4,6 +4,8 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
 fstui recovers deleted and changed files from ZFS snapshots, here and on hosts over SSH. It no longer sends notifications: `fstui check` reports problems for cron, systemd or a monitoring system instead.
 
 ### Added
@@ -503,7 +505,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.4...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.4...v0.12.0
 [0.11.4]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.1...v0.11.2
