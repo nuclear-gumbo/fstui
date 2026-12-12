@@ -6,6 +6,7 @@ package actions
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -145,5 +146,22 @@ func TestEnterStopsAtEveryFieldAndCtrlEnterSkips(t *testing.T) {
 		if _, cmd := f.Update(skip); cmd == nil {
 			t.Fatalf("%s did not skip to the change", skip)
 		}
+	}
+}
+
+// A form without fields whose build failed shows why; keys do not crash
+// it, and esc closes it.
+func TestFieldlessFormAfterAFailedBuild(t *testing.T) {
+	f := NewForm("Mount", nil, func(context.Context, map[string]string) (*mutate.Plan, error) {
+		return nil, errors.New("not mounted")
+	}, func(*mutate.Plan, Rebuild) ui.Modal { return nil })
+	f.Update(builtMsg{form: f, err: errors.New("cannot read tank")})
+	for _, k := range []tea.KeyPressMsg{{Code: 'x', Text: "x"}, {Code: tea.KeyEnter}, {Code: tea.KeyTab}, {Code: tea.KeyBackspace}} {
+		if m, _ := f.Update(k); m != f {
+			t.Errorf("%s closed the form", k)
+		}
+	}
+	if m, _ := f.Update(tea.KeyPressMsg{Code: tea.KeyEscape}); m != nil {
+		t.Errorf("esc left %T", m)
 	}
 }

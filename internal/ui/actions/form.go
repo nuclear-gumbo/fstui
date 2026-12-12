@@ -249,6 +249,15 @@ func (f *Form) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 	if f.busy {
 		return f, nil
 	}
+	if len(f.fields) == 0 { // an offer without fields whose build failed
+		if msg.String() == "esc" {
+			if f.back != nil {
+				return f.back()
+			}
+			return nil, nil
+		}
+		return f, nil
+	}
 	fl := f.fields[f.focus]
 	switch k := msg.String(); {
 	case k == "esc":
