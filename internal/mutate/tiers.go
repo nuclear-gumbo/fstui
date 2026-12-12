@@ -98,6 +98,10 @@ const (
 	BtrfsBalancePause
 	BtrfsBalanceResume
 	BtrfsBalanceCancel
+	// Files restored from a snapshot: beside what is there, or in its
+	// place once it is moved aside.
+	FileRestore
+	FileRestoreReplace
 	opEnd // not an operation: one past the last
 )
 
@@ -229,6 +233,10 @@ var table = map[Op]row{
 	BtrfsBalancePause:  {name: "btrfs-balance-pause", base: Low},
 	BtrfsBalanceResume: {name: "btrfs-balance-resume", base: Medium},
 	BtrfsBalanceCancel: {name: "btrfs-balance-cancel", base: Medium},
+	// A restore creates a name and replaces nothing; replacing moves
+	// what is there aside first, which the user then has to find.
+	FileRestore:        {name: "file-restore", base: Low},
+	FileRestoreReplace: {name: "file-restore-replace", base: Medium},
 	PoolAdd: {name: "pool-add", base: Medium, refine: func(p *Plan) Tier {
 		if p.Params["data"] != "" || p.Params["special"] != "" {
 			return High

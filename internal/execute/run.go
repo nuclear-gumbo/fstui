@@ -82,6 +82,19 @@ type Argv struct {
 	// a session of its own, output to a file; it fails only if it exits
 	// non-zero within backgroundGrace. This machine only.
 	Background bool
+	// As, if set, runs the step as this user and group, with that
+	// user's supplementary groups, through setpriv: a copy into a
+	// directory someone else owns, so it can write only where they
+	// could. This machine only.
+	As *Identity
+}
+
+// Identity is a user and group to run a step as.
+type Identity struct{ UID, GID uint32 }
+
+// asOptions are setpriv's options for running as id.
+func (id Identity) asOptions() []string {
+	return []string{fmt.Sprintf("--reuid=%d", id.UID), fmt.Sprintf("--regid=%d", id.GID), "--init-groups"}
 }
 
 // Args returns the arguments after the program name.
@@ -123,7 +136,7 @@ func (a Argv) String() string {
 		// options would only bury it.
 		return termtext.New("ssh " + a.Operands[0]).Display()
 	}
-	parts := []string{string(a.Tool)}
+	parts := a.prefix()
 	for _, s := range a.Args() {
 		if s == "" || strings.ContainsAny(s, " '\"") {
 			s = fmt.Sprintf("%q", s)
@@ -139,11 +152,20 @@ func (a Argv) String() string {
 // reopened (quote, backslash, quote, quote).
 // String is for showing a command; Shell is for running it by hand.
 func (a Argv) Shell() string {
-	parts := []string{string(a.Tool)}
+	parts := a.prefix()
 	for _, s := range a.Args() {
 		parts = append(parts, shellQuote(s))
 	}
 	return strings.Join(parts, " ")
+}
+
+// prefix is the program, after setpriv and its options for a step run
+// as another user.
+func (a Argv) prefix() []string {
+	if a.As == nil {
+		return []string{string(a.Tool)}
+	}
+	return append(append([]string{string(Setpriv)}, a.As.asOptions()...), "--", string(a.Tool))
 }
 
 // shellSafe are the characters a POSIX shell gives no meaning to in a

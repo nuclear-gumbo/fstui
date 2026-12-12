@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/user"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/config"
@@ -40,6 +41,7 @@ func zfsChanges(r *zfs.Reader, tools *execute.Tools, cfg config.Config) writeHoo
 	if b.Unprivileged {
 		b.Permits = permits(r, currentUser)
 	}
+	b.CopyVersion = copyVersion(tools)
 	h := writeHooks{tools: tools, offers: zfsactions.ZFSOffers(b, time.Now), rebuild: b.Build, hosts: peers.remote}
 	if b.Unprivileged {
 		h.perms = delegated(r, currentUser)
@@ -129,4 +131,28 @@ func remoteLock(uid int) string {
 		return "/run/fstui.lock"
 	}
 	return fmt.Sprintf("/run/user/%d/fstui.lock", uid)
+}
+
+// copyVersion reads cp --version once, when a restore first asks, for
+// whether cp refuses to replace a file.
+func copyVersion(tools *execute.Tools) func(context.Context) (bool, string) {
+	var (
+		once    sync.Once
+		ok      bool
+		version = "no cp"
+	)
+	return func(ctx context.Context) (bool, string) {
+		once.Do(func() {
+			if _, found := tools.Path(execute.Cp); !found {
+				return
+			}
+			res, err := execute.NewRunner(tools).Read(ctx, execute.Argv{Tool: execute.Cp, Options: []string{"--version"}})
+			if err != nil {
+				version = "a cp that did not say its version"
+				return
+			}
+			ok, version = plan.CopyNoClobber(res.Stdout)
+		})
+		return ok, version
+	}
 }

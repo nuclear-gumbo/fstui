@@ -70,6 +70,9 @@ type Builder struct {
 	Devices func(ctx context.Context) ([]disks.Device, error)
 	// NoDevices, if set, is why Devices is nil other than lsblk.
 	NoDevices string
+	// CopyVersion reports whether cp refuses to replace a file (see
+	// CopyNoClobber), and its version; nil does not check.
+	CopyVersion func(ctx context.Context) (bool, string)
 	// Hosts reads another host, by its name under hosts:, as the
 	// receiving side of a transfer; nil reaches none.
 	Hosts func(ctx context.Context, name string) (zfs.TransferTarget, error)

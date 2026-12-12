@@ -28,17 +28,20 @@ const (
 	// since not every system runs systemd.
 	Systemctl Tool = "systemctl"
 	// Tee, Cp, Chmod and Mv write module parameters, /etc/modprobe.d
-	// and schedule files; optional, like systemctl.
+	// and schedule files, and restore files from snapshots; optional,
+	// like systemctl.
 	Tee   Tool = "tee"
 	Cp    Tool = "cp"
 	Chmod Tool = "chmod"
 	Mv    Tool = "mv"
 	// Lsblk lists block devices for pool creation, read only; optional.
 	Lsblk Tool = "lsblk"
-	// RcUpdate and RcService enable and start fstui watch under OpenRC;
-	// optional, present only there.
+	// RcUpdate and RcService turn off a fstui watch service left under
+	// OpenRC; optional, present only there.
 	RcUpdate  Tool = "rc-update"
 	RcService Tool = "rc-service"
+	// Setpriv runs a step as another user (Argv.As); optional.
+	Setpriv Tool = "setpriv"
 	// Btrfs reads scrub and balance status and runs their changes; the
 	// Btrfs views themselves read sysfs and the kernel's ioctls.
 	Btrfs Tool = "btrfs"

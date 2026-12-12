@@ -183,6 +183,9 @@ func (m *Mutator) Unresolved(steps []Argv) []Tool {
 		if !ok && !slices.Contains(out, a.Tool) {
 			out = append(out, a.Tool)
 		}
+		if _, ok := m.tools.Path(Setpriv); a.As != nil && !ok && !slices.Contains(out, Setpriv) {
+			out = append(out, Setpriv)
+		}
 	}
 	return out
 }
@@ -266,8 +269,20 @@ func (m *Mutator) command(a Argv) (Argv, error) {
 	if m.remote != nil && (a.Detached || a.Background) {
 		return Argv{}, fmt.Errorf("%s: a command that keeps running in the background runs only on this machine", a.Tool)
 	}
+	if m.remote != nil && a.As != nil {
+		return Argv{}, fmt.Errorf("%s: a command run as another user runs only on this machine", a.Tool)
+	}
 	if m.remote != nil {
 		return m.remote.host.Wrap(a)
+	}
+	if a.As != nil {
+		path, ok := m.tools.Path(a.Tool)
+		if !ok {
+			return Argv{}, fmt.Errorf("%s: %w", a.Tool, ErrNotResolved)
+		}
+		inner := a
+		inner.As = nil
+		return Argv{Tool: Setpriv, Options: a.As.asOptions(), Operands: append([]string{path}, inner.Args()...)}, nil
 	}
 	return a, nil
 }
