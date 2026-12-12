@@ -31,6 +31,8 @@ type Driver struct {
 const (
 	settle  = 150 * time.Millisecond
 	maxWait = 5 * time.Second
+	// steadyFor is how long the screen must stay the same before a click.
+	steadyFor = 300 * time.Millisecond
 )
 
 // New starts m on a terminal of width x height and waits for its first
@@ -77,16 +79,71 @@ func (d *Driver) update(msg tea.Msg) {
 		d.quit = true
 		return
 	}
-	// Batches and sequences hold commands, not something for the model.
+	// Batches and sequences hold commands, not something for the model:
+	// a batch's run at once, a sequence's one after another, each message
+	// given before the next command starts, as Bubble Tea runs them.
 	if v := reflect.ValueOf(msg); v.Kind() == reflect.Slice && v.Type().Elem() == cmdType {
-		for i := range v.Len() {
-			d.run(v.Index(i).Interface().(tea.Cmd)) //nolint:forcetypeassert // the element type was checked
+		cmds := make([]tea.Cmd, v.Len())
+		for i := range cmds {
+			cmds[i] = v.Index(i).Interface().(tea.Cmd) //nolint:forcetypeassert // the element type was checked
 		}
+		if _, batch := msg.(tea.BatchMsg); batch {
+			for _, c := range cmds {
+				d.run(c)
+			}
+			return
+		}
+		go func() {
+			for _, c := range cmds {
+				if c == nil {
+					continue
+				}
+				if m := c(); m != nil {
+					d.msgs <- m
+				}
+			}
+		}()
 		return
 	}
 	next, cmd := d.m.Update(msg)
 	d.m = next.(ui.Model) //nolint:forcetypeassert // the root model returns itself
 	d.run(cmd)
+}
+
+// until takes the program's messages until ok holds or maxWait has
+// passed, and reports whether ok held: what a check waits for may still
+// be on its way, more so in a slow build (the race detector).
+func (d *Driver) until(ok func() bool) bool {
+	end := time.Now().Add(maxWait)
+	for !ok() {
+		if time.Now().After(end) || d.quit {
+			return ok()
+		}
+		select {
+		case m := <-d.msgs:
+			d.update(m)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	return true
+}
+
+// steady takes the program's messages until the screen has not changed
+// for steadyFor, or maxWait has passed: a window whose rows still move
+// would take a click on the wrong one.
+func (d *Driver) steady() {
+	end := time.Now().Add(maxWait)
+	last, since := d.Screen(), time.Now()
+	for time.Since(since) < steadyFor && time.Now().Before(end) && !d.quit {
+		select {
+		case m := <-d.msgs:
+			d.update(m)
+		case <-time.After(20 * time.Millisecond):
+		}
+		if s := d.Screen(); s != last {
+			last, since = s, time.Now()
+		}
+	}
 }
 
 // Wait lets the program run for dur, as a person pausing does: what
@@ -150,8 +207,9 @@ func press(name string) tea.KeyPressMsg {
 // first character; it fails the test if there is no such place.
 func (d *Driver) Click(text string, nth ...int) *Driver {
 	d.t.Helper()
-	x, y, ok := d.find(text, nth...)
-	if !ok {
+	d.steady()
+	var x, y int
+	if !d.until(func() bool { var ok bool; x, y, ok = d.find(text, nth...); return ok }) {
 		d.t.Fatalf("no %q on the screen to click:\n%s", text, d.Screen())
 	}
 	return d.ClickAt(x, y)
@@ -198,10 +256,20 @@ func (d *Driver) find(text string, nth ...int) (x, y int, ok bool) {
 // Shows fails the test unless the screen shows every text.
 func (d *Driver) Shows(texts ...string) *Driver {
 	d.t.Helper()
-	s := d.Screen()
-	for _, text := range texts {
-		if !strings.Contains(s, text) {
-			d.t.Errorf("the screen lacks %q:\n%s", text, s)
+	all := func() bool {
+		for _, text := range texts {
+			if !strings.Contains(d.Screen(), text) {
+				return false
+			}
+		}
+		return true
+	}
+	if !d.until(all) {
+		s := d.Screen()
+		for _, text := range texts {
+			if !strings.Contains(s, text) {
+				d.t.Errorf("the screen lacks %q:\n%s", text, s)
+			}
 		}
 	}
 	return d
@@ -210,10 +278,20 @@ func (d *Driver) Shows(texts ...string) *Driver {
 // Lacks fails the test if the screen shows any of texts.
 func (d *Driver) Lacks(texts ...string) *Driver {
 	d.t.Helper()
-	s := d.Screen()
-	for _, text := range texts {
-		if strings.Contains(s, text) {
-			d.t.Errorf("the screen shows %q:\n%s", text, s)
+	none := func() bool {
+		for _, text := range texts {
+			if strings.Contains(d.Screen(), text) {
+				return false
+			}
+		}
+		return true
+	}
+	if !d.until(none) {
+		s := d.Screen()
+		for _, text := range texts {
+			if strings.Contains(s, text) {
+				d.t.Errorf("the screen shows %q:\n%s", text, s)
+			}
 		}
 	}
 	return d
