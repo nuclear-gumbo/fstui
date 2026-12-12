@@ -67,6 +67,7 @@ type recoverWindow struct {
 	deleted  bool // deleted entries only
 	versions *snapfiles.Entry
 	vcursor  int
+	vtop     int    // the first version shown
 	firstRow int    // the line the first row is drawn on
 	blur     bool   // drawn without the focus
 	stamp    string // how times are written, shorter in a narrow window
@@ -278,8 +279,8 @@ func (w *recoverWindow) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 func (w *recoverWindow) click(msg ui.ClickMsg) (ui.Modal, tea.Cmd) {
 	i := msg.Y - w.firstRow
 	if w.versions != nil {
-		i += 0
-		if i < 0 || i >= len(w.versions.Versions) {
+		i += w.vtop
+		if i < w.vtop || i >= len(w.versions.Versions) {
 			return w, nil
 		}
 		if i == w.vcursor {
@@ -319,7 +320,7 @@ func (w *recoverWindow) open() tea.Cmd {
 		w.note = "No other version in the snapshots."
 		return nil
 	}
-	w.versions, w.vcursor = &e, 0
+	w.versions, w.vcursor, w.vtop = &e, 0, 0
 	return nil
 }
 
@@ -515,7 +516,15 @@ func (w *recoverWindow) versionLines(d ui.Display, iw, ih int) []string {
 		muted.Render(fmt.Sprintf("  %-28s %-16s %10s  %s", "SNAPSHOT", "MODIFIED", "SIZE", "HELD BY")),
 	}
 	w.firstRow = 3
-	for i, v := range e.Versions[:min(len(e.Versions), max(ih-6, 3))] {
+	shown := max(ih-6, 3)
+	if w.vcursor < w.vtop {
+		w.vtop = w.vcursor
+	}
+	if w.vcursor >= w.vtop+shown {
+		w.vtop = w.vcursor - shown + 1
+	}
+	for i := w.vtop; i < len(e.Versions) && i < w.vtop+shown; i++ {
+		v := e.Versions[i]
 		mark := "  "
 		if i == w.vcursor {
 			mark = accent.Render(">") + " "
@@ -523,6 +532,9 @@ func (w *recoverWindow) versionLines(d ui.Display, iw, ih int) []string {
 		row := fmt.Sprintf("%-28s %-16s %10s  %d %s", ansi.Truncate("@"+termtext.New(v.Snapshot).Display(), 28, "…"), v.ModTime.Format("2006-01-02 15:04"),
 			format.Size(uint64(max(v.Size, 0)), d.Exact), v.Held, format.Plural(v.Held, "snapshot", "snapshots"))
 		out = append(out, ansi.Truncate(mark+row, iw, "…"))
+	}
+	if more := len(e.Versions) - (w.vtop + shown); more > 0 {
+		out = append(out, muted.Render(fmt.Sprintf("  … %d more", more)))
 	}
 	return out
 }

@@ -34,22 +34,12 @@ type Modal interface {
 // OpenModalMsg shows a modal over the active screen.
 type OpenModalMsg struct{ Modal Modal }
 
-// OpenMenuMsg opens the change menu for Target from a window, which Back
-// opens again once the menu, or the change chosen in it, closes.
-type OpenMenuMsg struct {
-	Target Target
-	Back   func() (Modal, tea.Cmd)
-}
+// OpenMenuMsg opens the change menu for Target, as a on a selection does.
+type OpenMenuMsg struct{ Target Target }
 
 // RecoverFilesMsg opens a filesystem in the Recovery view, which
 // switches to itself.
 type RecoverFilesMsg struct{ Dataset string }
-
-// Returner is implemented by a modal that can return to the window it
-// was opened from when it closes.
-type Returner interface {
-	ReturnTo(back func() (Modal, tea.Cmd))
-}
 
 // ModeMsg changes the mode word in the status bar, e.g. "WRITE".
 type ModeMsg struct{ Mode string }

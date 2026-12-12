@@ -743,8 +743,8 @@ func (m Model) repaint() Model {
 	return m
 }
 
-// openMenu opens the change menu a window asked for, which returns to
-// that window when it closes; not while a change runs.
+// openMenu opens the change menu a screen asked for; not while a change
+// runs.
 func (m Model) openMenu(msg OpenMenuMsg) (tea.Model, tea.Cmd) {
 	if m.opts.Actions == nil || m.modal != nil && m.modal.Busy() {
 		return m, nil
@@ -752,9 +752,6 @@ func (m Model) openMenu(msg OpenMenuMsg) (tea.Model, tea.Cmd) {
 	md, cmd := m.opts.Actions.Menu(msg.Target)
 	if md == nil {
 		return m, nil
-	}
-	if r, ok := md.(Returner); ok && msg.Back != nil {
-		r.ReturnTo(msg.Back)
 	}
 	m.modal = md
 	return m, cmd
