@@ -195,6 +195,9 @@ func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 // keyPress sends a key to the detail when it has the focus, otherwise to
 // the tree, whose selection the detail follows in the split layout.
 func (v *Datasets) keyPress(k tea.KeyPressMsg) tea.Cmd {
+	if key.Matches(k, keys.Get(keys.RecoverFiles)) && v.opts.Recovery != nil && v.detail != nil && v.focus {
+		return openRecover(v.opts.Recovery.Source, v.detail.ds.String(), *v.opts.Recovery) // the dataset the detail shows
+	}
 	if v.focus {
 		if key.Matches(k, keys.As(keys.Back, "back")) {
 			v.focus = false

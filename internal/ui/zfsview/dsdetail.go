@@ -134,6 +134,9 @@ func (d *dsDetail) bindings() []key.Binding {
 	if d.tab == dsTabSnapshots {
 		bs = append([]key.Binding{keys.Get(keys.Sort), keys.Get(keys.Reverse)}, bs...)
 	}
+	if d.recovery && d.typ == zfs.Filesystem {
+		bs = append([]key.Binding{keys.Get(keys.RecoverFiles)}, bs...)
+	}
 	return bs
 }
 
