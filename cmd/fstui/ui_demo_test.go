@@ -162,6 +162,7 @@ func TestUIConfig(t *testing.T) {
 	d.Key("d").Key("esc").Click("Remote Hosts").Click("Key File").Click("Key File").Shows("Type a Path")
 	d.Click("Type a Path").Click("Type a Path").Lacks("Type a Path").Key("esc")
 	d.Click("Hosts").Key("a").Click("Name").Type("lab").Click("Destination").Type("root@lab")
+	d.Click("Key file").Shows("Type a Path").Click("Type a Path").Click("Type a Path").Lacks("Type a Path")
 	d.Click(" Done ").Shows("+ hosts:").Click(" Write ").Shows("Saved ")
 	// The test's home is under a directory others can write to, so fstui
 	// rightly does not read the file back; what was written is checked.

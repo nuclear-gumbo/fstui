@@ -128,7 +128,7 @@ func (h *Hosts) Update(msg tea.Msg) tea.Cmd {
 		h.cfg = msg.Config
 		h.cursor = min(h.cursor, len(h.names())-1)
 	case hostKeyPickedMsg:
-		if h.form != nil && msg.form == h.form {
+		if h.form != nil && msg.form == h.form && !msg.typing {
 			h.form.values["identity_file"] = msg.value
 		}
 	case hostTestMsg:
@@ -144,8 +144,8 @@ func (h *Hosts) Update(msg tea.Msg) tea.Cmd {
 		case h.form != nil:
 			if done, keep := h.form.clickButton(msg.X, msg.Y); done {
 				h.closeForm(keep)
-			} else {
-				h.form.click(msg.Y)
+			} else if h.form.click(msg.Y) && h.onKeyFile() {
+				return h.pickKey()
 			}
 		case i >= 0 && i < len(h.names()):
 			h.cursor = i
@@ -167,7 +167,7 @@ func (h *Hosts) key(msg tea.KeyPressMsg) tea.Cmd {
 			h.review = nil
 		}
 		return cmd
-	case h.form != nil && msg.String() == "space" && h.form.fields()[h.form.cursor].key == "identity_file":
+	case h.form != nil && (msg.String() == "space" || msg.String() == "enter") && h.onKeyFile():
 		return h.pickKey()
 	case h.form != nil:
 		if done, keep := h.form.key(msg); done {
@@ -222,7 +222,7 @@ func hostFields(map[string]string) []formField {
 	return []formField{
 		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _, as --host and the host list show it: pve1"},
 		{key: "destination", label: "Destination", group: "Host", hint: "An alias from ~/.ssh/config, or user@host: root@pve1. ssh HOST must log in without a password prompt"},
-		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone: ~/.ssh/fstui_ed25519. space lists the keys in ~/.ssh"},
+		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone. enter or a click lists the keys in ~/.ssh; you can also type a path."},
 	}
 }
 
@@ -424,10 +424,17 @@ func (h *Hosts) render(d Display, width, height int) string {
 	return strings.Join(lines, "\n")
 }
 
-// hostKeyPickedMsg is the key chosen for the host form open then.
+// hostKeyPickedMsg is the key chosen for the host form open then;
+// typing leaves the field to type a path in.
 type hostKeyPickedMsg struct {
-	form  *hostForm
-	value string
+	form   *hostForm
+	value  string
+	typing bool
+}
+
+// onKeyFile reports whether the host form's key file field is selected.
+func (h *Hosts) onKeyFile() bool {
+	return h.form != nil && h.form.fields()[h.form.cursor].key == "identity_file"
 }
 
 // pickKey lists the keys in ~/.ssh for the host's key file, and none
@@ -438,9 +445,11 @@ func (h *Hosts) pickKey() tea.Cmd {
 	for _, k := range config.PrivateKeys(home) {
 		opts = append(opts, PickOption{Label: k, Value: k})
 	}
+	typing := PickOption{Label: "Type a Path…", Value: "\x00type"}
+	opts = append(opts, typing)
 	f := h.form
 	p := NewPicker("Key File", opts, f.values["identity_file"], func(o PickOption) tea.Msg {
-		return hostKeyPickedMsg{form: f, value: o.Value}
+		return hostKeyPickedMsg{form: f, value: o.Value, typing: o == typing}
 	})
 	return func() tea.Msg { return OpenModalMsg{Modal: p} }
 }

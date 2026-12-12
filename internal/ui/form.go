@@ -58,11 +58,14 @@ func (f *fieldForm) clickButton(x, y int) (done, keep bool) {
 	return false, false
 }
 
-// click focuses the field drawn on line y.
-func (f *fieldForm) click(y int) {
+// click focuses the field drawn on line y, and reports whether there
+// is one.
+func (f *fieldForm) click(y int) bool {
 	if y >= 0 && y < len(f.lineField) && f.lineField[y] >= 0 {
 		f.cursor = f.lineField[y]
+		return true
 	}
+	return false
 }
 
 // key handles a key; done reports that the user left the form, and keep
