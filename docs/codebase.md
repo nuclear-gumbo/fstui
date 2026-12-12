@@ -15,8 +15,9 @@ internal/
   events/             backend-neutral kernel events
   zfs/                the OpenZFS backend: readers and parsers of zfs and zpool output
     name/             validated pool, dataset and snapshot names
-    health/           ZFS pool warnings, and the measures alerts compare
+    health/           ZFS pool warnings, and the measures fstui check compares
     plan/             ZFS changes as plans
+    snapfiles/        a directory as now and as the snapshots hold it, for file recovery
   btrfs/              the Btrfs backend: sysfs, the mount table, the kernel's ioctls, btrfs status output
     plan/             Btrfs changes (scrub, balance) as plans
     btrfstest/        the recorded filesystems, for tests
