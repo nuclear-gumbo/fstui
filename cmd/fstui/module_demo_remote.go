@@ -16,6 +16,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/config"
 	"github.com/nuclear-gumbo/fstui/internal/demo"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
+	"github.com/nuclear-gumbo/fstui/internal/statedir"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
 )
@@ -57,7 +58,16 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 	reader := demoReader(cmds)
 	// Each node's files, made again on every visit, in one place per
 	// node: a switch between hosts leaves nothing behind.
-	files := filepath.Join(os.TempDir(), fmt.Sprintf("fstui-demo-%d", os.Geteuid()), "files", choice.Name)
+	// /tmp is shared: the folders on the way must be this user's own and
+	// private, or another user's symlink could lead the removal below
+	// into this user's files.
+	base := filepath.Join(os.TempDir(), fmt.Sprintf("fstui-demo-%d", os.Geteuid()))
+	for _, d := range []string{base, filepath.Join(base, "files")} {
+		if err := statedir.Private(d); err != nil {
+			return remoteHost{}, fmt.Errorf("demo files: %w", err)
+		}
+	}
+	files := filepath.Join(base, "files", choice.Name)
 	if err := os.RemoveAll(files); err != nil {
 		return remoteHost{}, fmt.Errorf("demo files: %w", err)
 	}
