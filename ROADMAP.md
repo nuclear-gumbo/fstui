@@ -17,13 +17,12 @@ Feature requests are welcome. Open an [issue](https://github.com/nuclear-gumbo/f
 - 0.9.5: a security review of all code to that point, with the findings fixed.
 - 0.10: sending snapshots, locally and to other hosts, resumable; a manual page and a Gentoo ebuild.
 - 0.11: Btrfs: filesystems, subvolumes, snapshots, devices and space, what is wrong with them, alerts, and scrub and balance.
+- 0.12: file recovery from ZFS snapshots, here and on hosts over SSH, without replacing anything; `fstui check` for cron, systemd and monitoring systems in place of notifications; every view, window and form tested with the keyboard and the mouse.
 
 ## Milestones
 
 | Version | Milestone | Scope |
 |---|---|---|
-| 0.11.5 | UI tests | Every view, window and form tested with the keyboard and the mouse, in CI, and what those tests find fixed. |
-| 0.12 | File recovery | Browse what was deleted or changed in a ZFS dataset since its snapshots, and restore files and directories from a snapshot into the dataset. Temporary files and other noise filtered out; nothing shown or restored that the user could not read. The built-in notification senders are removed: `fstui check` stays, for cron mail or a systemd unit. |
 | 0.13 | Btrfs changes | Subvolumes and snapshots: create, rename, delete, read-only and default subvolume. |
 | 0.14 | Repair | Each filesystem's own checks first, then the repairs its tools run safely on their own: Btrfs `check` (read-only) and scrub, and guided steps for ZFS. |
 | 0.15 | Stabilisation | Hardening and polish of ZFS and Btrfs. |

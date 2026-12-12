@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
-.TH FSTUI 1 2026-12-11 fstui "User Commands"
+.TH FSTUI 1 2026-12-12 fstui "User Commands"
 .SH NAME
 fstui \- terminal UI for ZFS pools and Btrfs filesystems
 .SH SYNOPSIS
@@ -13,6 +13,8 @@ fstui \- terminal UI for ZFS pools and Btrfs filesystems
 shows the ZFS pools of the machine it runs on, or of another host over SSH:
 their health, topology, I/O and capacity, datasets and their properties,
 snapshots, volumes, the ARC and the kernel's events.
+It finds files deleted or changed since a filesystem's snapshots and
+restores them, here or on another host.
 With Btrfs, it shows the mounted filesystems, their subvolumes and
 snapshots, devices and space, from the kernel's own records.
 It reads with

@@ -4,37 +4,45 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+fstui recovers deleted and changed files from ZFS snapshots, here and on hosts over SSH. It no longer sends notifications: `fstui check` reports problems for cron, systemd or a monitoring system instead.
+
 ### Added
 
-- The version is shown at the right of the status line when there is room.
-- File recovery, in a view of its own, Recovery (`6`), also opened by `R` on a filesystem in Datasets or Recover Deleted or Changed Files (`f`) in the changes of a filesystem or a snapshot. It shows what was deleted or changed since its snapshots, with each file's versions, and restores them. A restore never replaces anything, and temporary files are hidden until `.` shows them. Run as another user than root, it shows only what that user may read. It works on hosts over SSH too ([docs/recovery.md](docs/recovery.md)).
-- `recovery.snapshots` and `recovery.hide` set how many snapshots are read for each folder and which files count as temporary.
-- `fstui check --new` prints only the problems that are new or cleared since the last run. When nothing changed it prints nothing, so cron mails a problem once.
-- In the Schedules tab, a click on the selected schedule opens its changes, as `a` does.
+- Recovery (`6`) lists your filesystems. Open one to see what was deleted or changed since its snapshots, and each file's versions.
+- A file or folder is restored from any of its versions. A restore never replaces anything: it goes beside the current file, or the current file is moved aside first.
+- Temporary files, such as editor swap files and partial downloads, are hidden until `.` shows them. `recovery.hide` sets the patterns.
+- Run as a user other than root, Recovery shows only what that user may read.
+- Recovery works on hosts over SSH. It needs GNU `ls` and `cp` there, and coreutils 9.5 or later to restore.
+- `R` in Datasets, or Recover Deleted or Changed Files (`f`) in the changes of a filesystem or snapshot, opens it in Recovery.
+- `fstui check --new` prints only what is new or cleared since the last run. Cron then mails a problem once.
+- A click on the selected schedule in the Schedules tab opens its changes.
+- The version is shown at the right of the status line.
 
 ### Changed
 
-- ARC and I/O are now tabs of one view, Performance (`5`); view `6` is Recovery. `ui.start_view` takes `performance` and `recovery` instead of `arc` and `io`.
-- Messages, hints and empty states are shorter. They state the fact or the action, without explanations, and no longer repeat the key bar.
-- `fstui check` reports problems and exits with the status monitoring systems expect: 0 nothing wrong, 1 a warning, 2 an error, 3 something could not be read.
-- The Schedules tab runs `fstui check --new` and keeps its output. Cron mails it, and the systemd unit fails while a problem is open.
+- ARC and I/O are now the two tabs of Performance (`5`). `ui.start_view` takes `performance` and `recovery` instead of `arc` and `io`.
+- `fstui check` exits 0 when nothing is wrong, 1 for a warning, 2 for an error and 3 when something could not be read.
+- The Schedules tab runs `fstui check --new` and keeps its output. Cron mails it. The systemd unit fails while a problem is open.
 - `notifications.hosts` is now `check.hosts`. The key action `test_channel` is now `test_host`.
+- Messages, hints and empty states are shorter. They no longer repeat the key bar.
 
 ### Removed
 
-- fstui no longer sends notifications. Channels, alerts, templates, `secrets.yaml`, the heartbeat and `fstui watch` are gone, and so are the Notifications and Alerts tabs. A `notifications:` section is reported once and otherwise ignored. A `fstui watch` service still on shows in the Schedules tab, to be turned off.
+- fstui no longer sends notifications. Channels, alerts, templates, `secrets.yaml`, the heartbeat and `fstui watch` are gone, with the Notifications and Alerts tabs.
+- A `notifications:` section is reported once and otherwise ignored.
+- A `fstui watch` service that is still on shows in the Schedules tab, to be turned off.
 - fstui opens no network connections of its own.
 
 ### Fixed
 
-- Cancelling a scrub or a balance asked with two buttons both named Cancel. The one that closes the window is now Go Back.
+- A setting or host saved to a file fstui does not read was reported as saved. The save now says the file is ignored, and why. For a folder of yours it names the fix.
+- A key file ending in `.pub` is refused. ssh cannot log in with a public key.
+- `fstui check` with only other hosts no longer warns that this machine has no ZFS. A single host's report is headed with its name.
+- Tune's Write amplification no longer blames record sizes that Record size says fit. When applications write little (`tune.busy_write_mib`), it is not called a mismatch.
+- In a host's form, `enter` or a click on Key File lists the keys in `~/.ssh`.
+- Cancelling a scrub or balance had two buttons named Cancel. The one that closes the window is now Go Back.
 - In the Config view, a click on another tab did nothing while a group of settings was open.
-- A setting or host saved in the Config view to a file fstui does not read, such as one in a home directory others can write to, was reported as saved and then had no effect. Now the save says the file is not read, and why. For a directory of yours, the reason names the fix: `chmod go-w` on it.
-- A key file ending in `.pub`, the public key, is refused with a message, for `remote.identity_file` and for a host. ssh cannot log in with it.
-- `fstui check` checking only other hosts said ZFS was not checked on a machine without ZFS, and printed a single host's report without its name, as if it were this machine's.
-- Tune's Write amplification could blame record sizes while Record size said they fit. With no clearer cause it now names the metadata ZFS writes besides the data. When applications write little (`tune.busy_write_mib`, 2 MiB/s), it says that ZFS's own bookkeeping outweighs the data, and is not called a mismatch.
-- In a host's form, the key file listed the keys in `~/.ssh` only on `space`, which nothing pointed to. Now `enter` or a click lists them too, with Type a Path, as in the General tab.
-- The demo showed fstui check's next run days away; it now follows the timer's interval.
+- The demo showed the next run of `fstui check` days away.
 
 ## [0.11.4] - 2026-12-11
 
