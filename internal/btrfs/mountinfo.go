@@ -33,9 +33,17 @@ func ParseMountinfo(data string) ([]Mount, error) {
 		if line == "" {
 			continue
 		}
-		f := strings.Fields(line)
-		sep := slices.Index(f, "-")
-		if len(f) < 7 || sep < 6 || len(f) < sep+4 {
+		// Single spaces only: the kernel escapes space, tab, newline and
+		// backslash in paths, not other whitespace (proc_namespace.c,
+		// show_mountinfo), which strings.Fields would split on.
+		f := strings.Split(line, " ")
+		sep := -1
+		if len(f) >= 7 {
+			if i := slices.Index(f[6:], "-"); i >= 0 {
+				sep = 6 + i
+			}
+		}
+		if sep < 0 || len(f) < sep+4 {
 			return nil, fmt.Errorf("mountinfo line %d: unexpected format", n+1)
 		}
 		if f[sep+1] != "btrfs" {

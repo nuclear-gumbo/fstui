@@ -195,6 +195,14 @@ func TestParseMountinfo(t *testing.T) {
 	if _, err := ParseMountinfo("garbage\n"); err == nil {
 		t.Error("garbage accepted")
 	}
+	// A label with no-break spaces, which the kernel does not escape,
+	// stays one path: neither a separator nor a forged btrfs mount.
+	nb := "\u00a0"
+	forged := "42 1 0:35 / /run/media/u/x" + nb + "-" + nb + "btrfs" + nb + "/dev/sdb" + nb + "rw,degraded rw shared:3 - vfat /dev/sdc1 rw\n"
+	ms, err = ParseMountinfo(line + forged)
+	if err != nil || len(ms) != 1 || ms[0].Point.Raw() != "/srv/a b" {
+		t.Errorf("forged: %+v, %v", ms, err)
+	}
 }
 
 // A host's sysfs as grep -rs ” prints it reads as the recording does.
