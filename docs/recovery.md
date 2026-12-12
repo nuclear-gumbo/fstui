@@ -2,6 +2,8 @@
 
 fstui finds files deleted or changed since a ZFS filesystem's snapshots, shows their versions, and restores them into the filesystem. It never replaces anything to do so.
 
+![The Recovery view, a folder with a deleted and a changed file](images/recovery.png)
+
 ## Browsing
 
 The Recovery view (`6`) lists the filesystems; `enter` browses one. `R` on a filesystem in Datasets (`2`), or **Recover Deleted or Changed Files** (`f`) in the changes of a filesystem or a snapshot, opens it there too. The browser starts at the filesystem's top folder and lists what is there now and what its snapshots hold:

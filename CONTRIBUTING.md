@@ -82,6 +82,18 @@ Then `sudo FSTUI_TEST_SSH_HOST=fstui-test-localhost FSTUI_TEST_SSH_BADKEY=fstui-
 
 Schedules under OpenRC and cron run in throwaway rootless containers (Gentoo with OpenRC, Debian with cron), since a development machine usually has only one of them: `sh scripts/test-schedules-container.sh`, as your own user, with Podman. These tests change the system they run on; never run them outside a container.
 
+## Screenshots
+
+The images in `docs/images` are frames of the demo, written by a test and drawn by [freeze](https://github.com/charmbracelet/freeze):
+
+```
+FSTUI_VERSION=v0.12.0 FSTUI_SCREENSHOTS=/tmp/shots go test -tags fstui_demo -run TestScreenshots ./cmd/fstui
+freeze --language ansi --window=false --background "#1d1f24" --padding 14 --font.size 14 --line-height 1.3 -o pools.svg /tmp/shots/pools.ansi
+rsvg-convert -o docs/images/pools.png pools.svg
+```
+
+Do the same for `recovery`. A change to a view in an image updates the image in the same change.
+
 ## Measuring memory
 
 A build with the tag `fstui_profile` writes a heap profile every 5 seconds to `$FSTUI_HEAPPROFILE`. Release builds do not have it.
