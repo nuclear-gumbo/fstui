@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -45,7 +44,7 @@ func fileOffers(b plan.Builder, t ui.Target, now func() time.Time) (string, []ac
 				if err != nil {
 					return err.Error()
 				}
-				if _, err := os.Lstat(filepath.Join(mnt, t.Path)); err != nil {
+				if !b.Present(ctx, mnt, t.Path) {
 					return "nothing is there now to replace"
 				}
 				return ""

@@ -13,11 +13,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -166,7 +168,7 @@ func (t Tree) Read(ctx context.Context, rel string) (Dir, error) {
 		return Dir{}, err
 	}
 	c := collector{d: Dir{Rel: rel}, byName: map[string]*Entry{}, limit: cmp.Or(t.MaxEntries, DefaultMaxEntries)}
-	now, err := t.files().List(ctx, t.Mountpoint, rel)
+	now, err := t.files().List(ctx, t.Mountpoint, rel, c.limit+1)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) { // not here: a deleted directory
 		return Dir{}, err
 	}
@@ -184,7 +186,7 @@ func (t Tree) Read(ctx context.Context, rel string) (Dir, error) {
 		if err := ctx.Err(); err != nil {
 			return Dir{}, fmt.Errorf("reading %s: %w", rel, err)
 		}
-		if err := c.snapshot(ctx, t.files(), t.SnapshotRoot(s.Name), s.Name); err != nil {
+		if err := c.snapshot(ctx, t.files(), t.SnapshotRoot(s.Name), s.Name, c.limit+1); err != nil {
 			return Dir{}, err
 		}
 	}
@@ -213,8 +215,8 @@ func (c *collector) add(name string) *Entry {
 }
 
 // snapshot adds what snapshot snap, at root, holds of the directory.
-func (c *collector) snapshot(ctx context.Context, files FS, root, snap string) error {
-	held, err := files.List(ctx, root, c.d.Rel)
+func (c *collector) snapshot(ctx context.Context, files FS, root, snap string, limit int) error {
+	held, err := files.List(ctx, root, c.d.Rel, limit)
 	switch {
 	case errors.Is(err, fs.ErrPermission):
 		c.d.Unreadable++
@@ -269,8 +271,9 @@ func (e *Entry) addVersion(snap string, info Info) {
 }
 
 // list reads directory rel below root, without following a symlink out
-// of root: name to what it is.
-func list(root, rel string) (map[string]Info, error) {
+// of root: name to what it is, at most limit names. A path that is not
+// a directory now is fs.ErrNotExist: not here as a directory.
+func list(root, rel string, limit int) (map[string]Info, error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return nil, fmt.Errorf("opening %s: %w", root, err)
@@ -281,24 +284,43 @@ func list(root, rel string) (map[string]Info, error) {
 		dir = rel
 	}
 	f, err := r.Open(dir)
+	if errors.Is(err, syscall.ENOTDIR) {
+		err = fs.ErrNotExist
+	}
 	if err != nil {
 		return nil, fmt.Errorf("opening %s in %s: %w", dir, root, err)
 	}
 	defer func() { _ = f.Close() }() // read only
-	des, err := f.ReadDir(-1)
+	out, err := names(f, rel == "", limit)
 	if err != nil {
 		return nil, fmt.Errorf("listing %s in %s: %w", dir, root, err)
 	}
-	out := make(map[string]Info, len(des))
-	for _, de := range des {
-		if rel == "" && de.Name() == ".zfs" {
-			continue // the snapshot directory, listed with snapdir=visible
+	return out, nil
+}
+
+// names reads the open directory f in batches, so a directory of
+// millions of names costs no more than limit of them.
+func names(f *os.File, top bool, limit int) (map[string]Info, error) {
+	out := map[string]Info{}
+	for len(out) < limit {
+		des, err := f.ReadDir(1024)
+		if errors.Is(err, syscall.ENOTDIR) {
+			return nil, fs.ErrNotExist
 		}
-		fi, err := de.Info()
+		for _, de := range des {
+			if top && de.Name() == ".zfs" {
+				continue // the snapshot directory, listed with snapdir=visible
+			}
+			if fi, err := de.Info(); err == nil { // else gone since the listing
+				out[de.Name()] = Info{Dir: fi.IsDir(), Mode: fi.Mode(), Size: fi.Size(), ModTime: fi.ModTime()}
+			}
+		}
+		if errors.Is(err, io.EOF) || len(des) == 0 {
+			return out, nil
+		}
 		if err != nil {
-			continue // gone since the listing
+			return nil, fmt.Errorf("reading the directory: %w", err)
 		}
-		out[de.Name()] = Info{Dir: fi.IsDir(), Mode: fi.Mode(), Size: fi.Size(), ModTime: fi.ModTime()}
 	}
 	return out, nil
 }

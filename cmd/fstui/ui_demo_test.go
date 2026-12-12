@@ -290,6 +290,10 @@ func TestUIRecoverOnNode(t *testing.T) {
 	d.Click("report.odt").Key("a")
 	choose(d, "r  Restore")
 	d.Shows("cp --archive").Key("y").Key("enter").Lacks("deleted  report.odt").Shows("0 deleted, 1 changed")
+	// Replacing: what is there now is moved aside, then restored over.
+	d.Click("plan.odt").Key("a").Shows("p  Restore Replacing the Current").Lacks("nothing to replace")
+	choose(d, "p  Restore Replacing the Current")
+	d.Shows("before-restore-").Wait(2 * time.Second).Key("y").Key("enter").Shows("plan.odt.before-restore-")
 }
 
 // Snapshots marked with m get one change for all of them.

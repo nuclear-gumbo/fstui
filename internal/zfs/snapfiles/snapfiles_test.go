@@ -5,6 +5,7 @@ package snapfiles
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -174,5 +175,25 @@ func TestUnreadableSnapshot(t *testing.T) {
 	d, err := tr.Read(context.Background(), "private")
 	if err != nil || d.Unreadable != 1 || len(d.Entries) != 0 {
 		t.Errorf("private: %+v, %v", d, err)
+	}
+}
+
+// A folder that is a file now is read from the snapshots that hold it
+// as a folder; a folder of many names costs at most the limit.
+func TestFileNowFolderBefore(t *testing.T) {
+	tr := tree(t, map[string]string{"docs": "a file now"}, map[string]string{"docs/a": "a"})
+	d, err := tr.Read(context.Background(), "docs")
+	if err != nil || len(d.Entries) != 1 || entry(t, d, "a").State() != Deleted {
+		t.Fatalf("docs: %+v, %v", d, err)
+	}
+	many := map[string]string{}
+	for i := range 3000 {
+		many[fmt.Sprintf("f%04d", i)] = "x"
+	}
+	big := tree(t, many)
+	big.MaxEntries = 10
+	d, err = big.Read(context.Background(), "")
+	if err != nil || !d.Truncated || len(d.Entries) != 10 {
+		t.Errorf("big: truncated %v, %d entries, %v", d.Truncated, len(d.Entries), err)
 	}
 }

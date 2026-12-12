@@ -66,9 +66,9 @@ func CopyNoClobber(version []byte) (bool, string) {
 // NAME.restored-SNAPSHOT, or, with r.Replace, in its place once what is
 // there is moved aside as NAME.before-restore-TIME.
 func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) (*mutate.Plan, error) {
-	rel, err := snapfiles.Clean(r.Rel)
-	if err != nil || rel == "" {
-		return nil, fmt.Errorf("%s: %w", termtext.New(r.Rel).Display(), snapfiles.ErrBadPath)
+	rel, err := r.check()
+	if err != nil {
+		return nil, err
 	}
 	// Files are looked at under fsMnt; the commands name r.Mountpoint.
 	fsMnt := filepath.Join(cmp.Or(b.FileRoot, "/"), r.Mountpoint)
@@ -105,7 +105,8 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 	}
 	p.Preview.Affects = append(p.Preview.Affects, termtext.New("creates "+abs(dest)))
 	b.restoreBlocks(ctx, p, fsMnt, dir)
-	id := b.restoreAs(ctx, p, fsMnt, dir)
+	top := cmp.Or(b.FileRoot, "/") // the demo's folder stands for /
+	id := b.restoreAs(ctx, p, top, fsMnt, dir)
 	if id != nil {
 		for i := range p.Steps {
 			p.Steps[i].As = id
@@ -120,19 +121,43 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 	if aside != "" {
 		created = aside
 	}
-	restoreRecheck(ctx, p, files, fsMnt, dir, rel, created)
-	if p.Baseline["name "+created] != "absent" {
+	restoreRecheck(ctx, p, files, top, fsMnt, dir, rel, created)
+	switch v := p.Baseline["name "+created]; {
+	case strings.HasPrefix(v, "unknown: "):
+		p.Blocked = append(p.Blocked, "cannot tell whether "+termtext.New(abs(created)).Display()+" exists: "+strings.TrimPrefix(v, "unknown: "))
+	case v != "absent":
 		p.Blocked = append(p.Blocked, termtext.New(abs(created)).Display()+" already exists")
 	}
 	return p, nil
 }
 
-// restoreRecheck sets what p depends on, and how to read it again.
-func restoreRecheck(ctx context.Context, p *mutate.Plan, files snapfiles.FS, mountpoint, dir, rel, created string) {
-	p.Recheck = func(ctx context.Context) (mutate.Fingerprint, error) {
-		return restoreFingerprint(ctx, files, mountpoint, dir, rel, []string{created}), nil
+// check returns r's path cleaned, or why no path may be made of r: the
+// mountpoint is not absolute, the path leaves it, or the snapshot is
+// not one name.
+func (r FileRestore) check() (string, error) {
+	rel, err := snapfiles.Clean(r.Rel)
+	if err != nil || rel == "" || !path.IsAbs(r.Mountpoint) {
+		return "", fmt.Errorf("%s: %w", termtext.New(r.Rel).Display(), snapfiles.ErrBadPath)
 	}
-	p.Baseline = restoreFingerprint(ctx, files, mountpoint, dir, rel, []string{created})
+	if r.Snapshot == "" || r.Snapshot == "." || r.Snapshot == ".." || strings.ContainsAny(r.Snapshot, "/\x00") {
+		return "", fmt.Errorf("snapshot %s: %w", termtext.New(r.Snapshot).Display(), snapfiles.ErrBadPath)
+	}
+	return rel, nil
+}
+
+// restoreRecheck sets what p depends on, and how to read it again.
+func restoreRecheck(ctx context.Context, p *mutate.Plan, files snapfiles.FS, top, mountpoint, dir, rel, created string) {
+	p.Recheck = func(ctx context.Context) (mutate.Fingerprint, error) {
+		return restoreFingerprint(ctx, files, top, mountpoint, dir, rel, []string{created}), nil
+	}
+	p.Baseline = restoreFingerprint(ctx, files, top, mountpoint, dir, rel, []string{created})
+}
+
+// Present reports whether rel is there now below mountpoint, where the
+// filesystem's files are: on its host, or in the demo's folder.
+func (b Builder) Present(ctx context.Context, mountpoint, rel string) bool {
+	_, err := b.files().Stat(ctx, path.Join(cmp.Or(b.FileRoot, "/"), mountpoint, rel))
+	return err == nil
 }
 
 // files is what restores read files with: b.Files, or this machine's.
@@ -162,7 +187,7 @@ func (b Builder) restoreBlocks(ctx context.Context, p *mutate.Plan, mountpoint, 
 // owns it. As root, every directory from / down must then be root's and
 // writable by no one else, or p is blocked: cp opens the path by name,
 // and a directory someone else can change could lead it elsewhere.
-func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, mountpoint, dir string) *execute.Identity {
+func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, top, mountpoint, dir string) *execute.Identity {
 	if b.Unprivileged {
 		return nil
 	}
@@ -191,7 +216,7 @@ func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, mountpoint, dir 
 		case st.UID != 0 || st.Mode.Perm()&0o022 != 0:
 			p.Blocked = append(p.Blocked, termtext.New(d).Display()+" is writable by users other than root; restore refused")
 		}
-		if d == "/" || d == "." {
+		if d == top || d == "/" || d == "." {
 			return nil
 		}
 	}
@@ -200,7 +225,7 @@ func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, mountpoint, dir 
 // restoreFingerprint is what a restore depends on: every directory from
 // / to the one restored into, by owner, mode and inode, and whether the
 // names it creates or moves are there.
-func restoreFingerprint(ctx context.Context, files snapfiles.FS, mountpoint, dir, rel string, names []string) mutate.Fingerprint {
+func restoreFingerprint(ctx context.Context, files snapfiles.FS, top, mountpoint, dir, rel string, names []string) mutate.Fingerprint {
 	f := mutate.Fingerprint{}
 	for d := path.Join(mountpoint, dir); ; d = path.Dir(d) {
 		st, err := files.Stat(ctx, d)
@@ -208,7 +233,7 @@ func restoreFingerprint(ctx context.Context, files snapfiles.FS, mountpoint, dir
 		if err == nil {
 			f["dir "+d] = fmt.Sprintf("%s uid %d gid %d ino %d", st.Mode, st.UID, st.GID, st.Ino)
 		}
-		if d == "/" || d == "." {
+		if d == top || d == "/" || d == "." {
 			break
 		}
 	}

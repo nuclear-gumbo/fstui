@@ -126,14 +126,14 @@ func TestRestoreBlocked(t *testing.T) {
 // directory on the way can be changed by anyone else: /tmp can.
 func TestRestoreAsRoot(t *testing.T) {
 	p := &mutate.Plan{}
-	if id := (Builder{}).restoreAs(context.Background(), p, "/tmp", ""); id != nil {
+	if id := (Builder{}).restoreAs(context.Background(), p, "/", "/tmp", ""); id != nil {
 		t.Fatalf("copies into /tmp as %+v", id)
 	}
 	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "/tmp is writable by users other than root") {
 		t.Errorf("blocked: %q", p.Blocked)
 	}
 	p = &mutate.Plan{}
-	if id := (Builder{Unprivileged: true}).restoreAs(context.Background(), p, "/tmp", ""); id != nil || len(p.Blocked) > 0 {
+	if id := (Builder{Unprivileged: true}).restoreAs(context.Background(), p, "/", "/tmp", ""); id != nil || len(p.Blocked) > 0 {
 		t.Errorf("unprivileged: %+v, %q", id, p.Blocked)
 	}
 }
@@ -148,6 +148,22 @@ func TestCopyNoClobber(t *testing.T) {
 	} {
 		if got, v := CopyNoClobber([]byte(out)); got != want {
 			t.Errorf("%q: %v (%s), want %v", out, got, v, want)
+		}
+	}
+}
+
+// Snapshot names that are not one name, and a relative mountpoint, are
+// refused before any path is made of them.
+func TestRestoreBadNames(t *testing.T) {
+	mnt := restoreTree(t)
+	for _, r := range []FileRestore{
+		{Mountpoint: mnt, Snapshot: "..", Rel: "docs/gone.txt"},
+		{Mountpoint: mnt, Snapshot: "s1/../..", Rel: "docs/gone.txt"},
+		{Mountpoint: mnt, Snapshot: "", Rel: "docs/gone.txt"},
+		{Mountpoint: "tank", Snapshot: "s1", Rel: "docs/gone.txt"},
+	} {
+		if _, err := (Builder{}).RestoreFile(context.Background(), r, restoreNow); err == nil {
+			t.Errorf("%+v was planned", r)
 		}
 	}
 }

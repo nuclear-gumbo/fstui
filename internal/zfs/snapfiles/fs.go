@@ -22,8 +22,9 @@ import (
 // another host over SSH (Remote).
 type FS interface {
 	// List reads folder rel below root, without following a symlink out
-	// of root where it can tell: name to what it is.
-	List(ctx context.Context, root, rel string) (map[string]Info, error)
+	// of root where it can tell: name to what it is, at most limit names.
+	// A path that is not a folder now is fs.ErrNotExist.
+	List(ctx context.Context, root, rel string, limit int) (map[string]Info, error)
 	// Stat describes p without following it, if it is a symlink.
 	Stat(ctx context.Context, p string) (Stat, error)
 }
@@ -40,8 +41,8 @@ type Stat struct {
 type Local struct{}
 
 // List implements FS through os.Root, which no symlink leaves.
-func (Local) List(_ context.Context, root, rel string) (map[string]Info, error) {
-	return list(root, rel)
+func (Local) List(_ context.Context, root, rel string, limit int) (map[string]Info, error) {
+	return list(root, rel, limit)
 }
 
 // Stat implements FS.
@@ -70,31 +71,66 @@ type Remote struct{ Run Reader }
 var lsOptions = []string{"-lnb", "--time-style=+%s.%N"}
 
 // List implements FS. A snapshot cannot change, but the live tree can:
-// a folder of it is listed only while it is a folder, not a symlink.
-func (r Remote) List(ctx context.Context, root, rel string) (map[string]Info, error) {
+// each folder on the way is checked to be a folder, not a symlink, which
+// would lead ls elsewhere.
+func (r Remote) List(ctx context.Context, root, rel string, limit int) (map[string]Info, error) {
 	dir := path.Join(root, rel)
-	if !strings.Contains(root, "/"+SnapDir+"/") {
-		st, err := r.Stat(ctx, dir)
-		if err != nil {
+	if !isSnapshotRoot(root) {
+		if err := r.folders(ctx, root, rel); err != nil {
 			return nil, err
 		}
-		if !st.Dir {
-			return nil, fmt.Errorf("%s: %w", dir, ErrBadPath)
-		}
 	}
-	res, err := r.Run.Read(ctx, execute.Argv{Tool: execute.Ls, Options: append([]string{"-a"}, lsOptions...), Operands: []string{dir}})
+	// The trailing slash makes ls refuse a file rather than describe it.
+	res, err := r.Run.Read(ctx, execute.Argv{Tool: execute.Ls, Options: append([]string{"-a"}, lsOptions...), Operands: []string{dir + "/"}})
 	if err != nil {
 		return nil, lsError(dir, err)
 	}
 	out := map[string]Info{}
 	for _, line := range bytes.Split(res.Stdout, []byte("\n")) {
 		name, st, ok := parseLs(string(line))
-		if !ok || name == "." || name == ".." || rel == "" && name == ".zfs" {
+		if !ok || !oneName(name) || rel == "" && name == ".zfs" {
 			continue
+		}
+		if len(out) == limit {
+			break
 		}
 		out[name] = st.Info
 	}
 	return out, nil
+}
+
+// folders checks every folder from root down to rel is one, not a
+// symlink: a symlink is ErrBadPath, anything else fs.ErrNotExist.
+func (r Remote) folders(ctx context.Context, root, rel string) error {
+	p := root
+	for _, part := range append([]string{""}, strings.Split(rel, "/")...) {
+		p = path.Join(p, part)
+		st, err := r.Stat(ctx, p)
+		switch {
+		case err != nil:
+			return err
+		case st.Mode&fs.ModeSymlink != 0:
+			return fmt.Errorf("%s: %w", p, ErrBadPath)
+		case !st.Dir:
+			return fmt.Errorf("%s: %w", p, fs.ErrNotExist)
+		}
+		if rel == "" {
+			break
+		}
+	}
+	return nil
+}
+
+// oneName reports whether name, as a host sent it, is one name in a
+// folder: not empty, . or .., and without a slash or NUL, so no path is
+// made of it that leads elsewhere.
+func oneName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\x00")
+}
+
+// isSnapshotRoot reports whether root is MOUNTPOINT/.zfs/snapshot/NAME.
+func isSnapshotRoot(root string) bool {
+	return path.Base(path.Dir(root)) == "snapshot" && path.Base(path.Dir(path.Dir(root))) == ".zfs"
 }
 
 // Stat implements FS with ls -d, which describes a symlink, not where it
@@ -120,7 +156,7 @@ func lsError(p string, err error) error {
 	var ce *execute.CommandError
 	if errors.As(err, &ce) {
 		switch msg := ce.Stderr.Raw(); {
-		case strings.Contains(msg, "No such file or directory"):
+		case strings.Contains(msg, "No such file or directory"), strings.Contains(msg, "Not a directory"):
 			return fmt.Errorf("%s: %w", p, fs.ErrNotExist)
 		case strings.Contains(msg, "Permission denied"):
 			return fmt.Errorf("%s: %w", p, fs.ErrPermission)
