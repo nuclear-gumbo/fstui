@@ -79,7 +79,7 @@ func poolProblems(o zfs.Overview, opt Options) []problem.Problem {
 	if c := o.Status.Checkpoint; c != nil && opt.Now.Sub(c.Taken) > th.CheckpointAge {
 		ps = append(ps, problem.Problem{
 			Key: "checkpoint:" + name, State: c.Taken.String(), Severity: problem.Warning, Advisory: true,
-			Text: fmt.Sprintf("%s has held a checkpoint for %s (%s); remove, attach, detach, split and reguid are blocked until it is discarded",
+			Text: fmt.Sprintf("%s has held a checkpoint for %s (%s); device changes are blocked until it is discarded",
 				name, format.Age(opt.Now.Sub(c.Taken)), format.Size(c.Space, false)),
 		})
 	}

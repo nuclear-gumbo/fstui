@@ -222,8 +222,8 @@ func (r *Recovery) listPanel(d ui.Display, width, height int, focused bool) stri
 	case len(fs) == 0:
 		lines = []string{"No filesystems."}
 	default:
-		nameCol := max(iw-14, 10)
-		lines = append(lines, muted.Render(fmt.Sprintf("  %-*s %10s", nameCol, "NAME", "SNAPSHOTS")))
+		nameCol := max(iw-18, 10)
+		lines = append(lines, muted.Render(fmt.Sprintf("  %-*s %14s", nameCol, "NAME", "SNAPSHOT SPACE")))
 		first := max(r.cursor-(ih-2), 0)
 		for i := first; i < len(fs) && len(lines) < ih; i++ {
 			mark := "  "
@@ -232,7 +232,7 @@ func (r *Recovery) listPanel(d ui.Display, width, height int, focused bool) stri
 			}
 			n, _ := fs[i].Properties.Number("usedbysnapshots")
 			held := format.Size(n, d.Exact)
-			lines = append(lines, mark+fmt.Sprintf("%-*s %10s", nameCol, ansi.Truncate(termtext.New(fs[i].Name).Display(), nameCol, "…"), held))
+			lines = append(lines, mark+fmt.Sprintf("%-*s %14s", nameCol, ansi.Truncate(termtext.New(fs[i].Name).Display(), nameCol, "…"), held))
 		}
 	}
 	return ui.Panel{Title: "Filesystems", Focused: focused}.Render(d, strings.Join(lines, "\n"), width, height)

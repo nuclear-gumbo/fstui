@@ -220,7 +220,7 @@ func TestScrubOverdueAndCheckpoint(t *testing.T) {
 	for _, want := range []string{
 		"fstuitest_g_cksum was last scrubbed 7d ago (overdue after 1 days)",
 		// The checkpoint was taken at 17:00 UTC on 13 November: 6d 19h before now.
-		"fstuitest_g_ckpt has held a checkpoint for 6d (32.1 MiB); remove, attach, detach, split and reguid are blocked",
+		"fstuitest_g_ckpt has held a checkpoint for 6d (32.1 MiB); device changes are blocked",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("warnings lack %q:\n%s", want, got)

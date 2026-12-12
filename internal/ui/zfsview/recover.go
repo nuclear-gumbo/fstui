@@ -420,7 +420,7 @@ func (w *recoverWindow) summary(iw int) string {
 	if w.deleted {
 		parts = append(parts, "deleted only")
 	}
-	parts = append(parts, fmt.Sprintf("%d of %d snapshots read", w.dir.Read, len(w.tree.Snapshots)))
+	parts = append(parts, fmt.Sprintf("%d of %d snapshots", w.dir.Read, len(w.tree.Snapshots)))
 	if w.dir.Unreadable > 0 {
 		parts = append(parts, fmt.Sprintf("%d you may not open", w.dir.Unreadable))
 	}
