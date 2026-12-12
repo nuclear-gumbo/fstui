@@ -32,6 +32,7 @@ func (r *Remote) Probe(ctx context.Context) (Probe, error) {
 	if err != nil {
 		return Probe{}, err
 	}
+	a.MaxOutput = maxProbeOutput
 	res, err := r.run.Read(ctx, a)
 	if err != nil {
 		return Probe{}, r.named(Argv{Tool: SSH}, err)

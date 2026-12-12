@@ -251,6 +251,33 @@ func TestReadRefusesADashOperandWithoutSeparator(t *testing.T) {
 	}
 }
 
+// A read never runs as another user: here, on a host, streamed or not.
+func TestReadRefusesAs(t *testing.T) {
+	r := fakeRunner(t)
+	a := Argv{Tool: fake, Options: []string{"json"}, As: &Identity{UID: 1000, GID: 1000}}
+	if _, err := r.Read(t.Context(), a); !errors.Is(err, ErrReadAs) {
+		t.Errorf("Read: %v", err)
+	}
+	if err := r.ReadTo(t.Context(), a, func(io.Reader) error { return nil }); !errors.Is(err, ErrReadAs) {
+		t.Errorf("ReadTo: %v", err)
+	}
+	if err := r.Stream(t.Context(), a, func([]byte) {}); !errors.Is(err, ErrReadAs) {
+		t.Errorf("Stream: %v", err)
+	}
+	if _, err := (Host{}).Wrap(a); !errors.Is(err, ErrReadAs) {
+		t.Errorf("Wrap: %v", err)
+	}
+}
+
+// ReadTo keeps to a smaller MaxOutput, as Read does.
+func TestReadToMaxOutput(t *testing.T) {
+	r := fakeRunner(t)
+	err := r.ReadTo(t.Context(), Argv{Tool: fake, Options: []string{"json"}, MaxOutput: 3}, func(rd io.Reader) error { _, err := io.ReadAll(rd); return err })
+	if !errors.Is(err, ErrOutputTooLarge) {
+		t.Errorf("err = %v", err)
+	}
+}
+
 // Shell output runs as shown: names with spaces, quotes or shell
 // characters are single-quoted, and nothing else is.
 func TestArgvShell(t *testing.T) {

@@ -91,6 +91,11 @@ var probeScript = func() string {
 // tool's argv, both built from constants and quoted paths.
 func (h Host) ProbeArgv() (Argv, error) { return h.script(probeScript) }
 
+// maxProbeOutput bounds what the probe and the lock script may print,
+// with whatever a login's start files print first; a probe prints about
+// a hundred lines.
+const maxProbeOutput = 1 << 20
+
 // script is ssh running s in the login shell of the host.
 func (h Host) script(s string) (Argv, error) {
 	opts, err := h.options()

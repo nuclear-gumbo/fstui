@@ -167,6 +167,7 @@ func (r *Remote) privateLockFile(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
+	a.MaxOutput = maxProbeOutput
 	if _, err := r.run.Read(ctx, a); err != nil {
 		return r.named(Argv{Tool: SSH}, err)
 	}

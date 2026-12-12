@@ -72,7 +72,7 @@ func TestWrapCommandLine(t *testing.T) {
 	want := []string{
 		"-T", "-e", "none", "-a", "-x", "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
 		"-o", "ClearAllForwardings=yes", "-o", "PermitLocalCommand=no",
-		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
 		"-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ControlMaster=auto",
 		"-o", "ControlPath=/run/user/1000/fstui/ssh/%C", "-o", "ControlPersist=60",
 		"--", "root@pve1",

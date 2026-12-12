@@ -114,6 +114,18 @@ func (a Argv) Args() []string {
 // as an option.
 var ErrOperandOption = errors.New("operand begins with - and the command takes no --")
 
+// ErrReadAs is returned for a read given another user to run as: only
+// changes run as another user.
+var ErrReadAs = errors.New("a read cannot run as another user")
+
+// readable checks a for a read: Check, and no As.
+func (a Argv) readable() error {
+	if a.As != nil {
+		return fmt.Errorf("%s: %w", a, ErrReadAs)
+	}
+	return a.Check()
+}
+
 // Check refuses an argv whose operands could be read as options.
 func (a Argv) Check() error {
 	if !a.NoSeparator {
@@ -247,7 +259,7 @@ func NewRunner(tools *Tools) *Runner { return &Runner{tools: tools} }
 // Read runs a command that does not change state. It may be cancelled
 // through ctx, and is given DefaultReadTimeout if ctx has no deadline.
 func (r *Runner) Read(ctx context.Context, a Argv) (Result, error) {
-	if err := a.Check(); err != nil {
+	if err := a.readable(); err != nil {
 		return Result{}, err
 	}
 	path, ok := r.tools.Path(a.Tool)
@@ -309,7 +321,7 @@ func (r *Runner) Read(ctx context.Context, a Argv) (Result, error) {
 // deadline, the output limit and the errors are Read's. If consume
 // returns an error, the command is stopped and that error returned.
 func (r *Runner) ReadTo(ctx context.Context, a Argv, consume func(io.Reader) error) error {
-	if err := a.Check(); err != nil {
+	if err := a.readable(); err != nil {
 		return err
 	}
 	path, ok := r.tools.Path(a.Tool)
@@ -337,7 +349,11 @@ func (r *Runner) ReadTo(ctx context.Context, a Argv, consume func(io.Reader) err
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("starting %s: %w", a, err)
 	}
-	limited := &limitedReader{r: out, left: maxReadOutput}
+	limit := maxReadOutput
+	if a.MaxOutput > 0 {
+		limit = min(a.MaxOutput, limit)
+	}
+	limited := &limitedReader{r: out, left: limit}
 	consumeErr := consume(limited)
 	if consumeErr == nil {
 		if _, err := io.Copy(io.Discard, limited); err != nil { // anything after what consume read
@@ -351,7 +367,7 @@ func (r *Runner) ReadTo(ctx context.Context, a Argv, consume func(io.Reader) err
 	var exitErr *exec.ExitError
 	switch {
 	case limited.over:
-		return fmt.Errorf("%s: %w (%d MiB)", a, ErrOutputTooLarge, maxReadOutput>>20)
+		return fmt.Errorf("%s: %w (%d KiB)", a, ErrOutputTooLarge, limit>>10)
 	case ctx.Err() != nil: // the deadline, or the caller cancelled
 		return fmt.Errorf("%s: %w after %s", a, ctx.Err(), time.Since(start).Round(time.Millisecond))
 	case consumeErr != nil:
@@ -401,7 +417,7 @@ const maxStderr = 64 << 10
 // returns nil, or until the command exits. line must not keep its
 // argument, which is reused.
 func (r *Runner) Stream(ctx context.Context, a Argv, line func([]byte)) error {
-	if err := a.Check(); err != nil {
+	if err := a.readable(); err != nil {
 		return err
 	}
 	path, ok := r.tools.Path(a.Tool)

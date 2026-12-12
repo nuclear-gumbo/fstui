@@ -130,7 +130,7 @@ func checkControlDir(dir string) error {
 // options, then one string the remote shell splits back into exactly
 // a's words, run with the same fixed environment as a local command.
 func (h Host) Wrap(a Argv) (Argv, error) {
-	if err := a.Check(); err != nil {
+	if err := a.readable(); err != nil { // a change as another user is wrapped in setpriv first
 		return Argv{}, err
 	}
 	path, ok := h.Paths[a.Tool]
@@ -194,6 +194,7 @@ func (h Host) options() ([]string, error) {
 		// refused, never added.
 		"-o", "BatchMode=yes",
 		"-o", "StrictHostKeyChecking=yes",
+		"-o", "UpdateHostKeys=no",
 		"-o", "ConnectTimeout=" + seconds(h.ConnectTimeout),
 		"-o", "ServerAliveInterval=" + seconds(h.AliveInterval),
 		"-o", "ControlMaster=auto",
