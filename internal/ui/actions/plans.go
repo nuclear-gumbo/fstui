@@ -49,9 +49,10 @@ type plansMsg struct {
 }
 
 type reappliedMsg struct {
-	sha  string
-	plan *mutate.Plan
-	err  error
+	sha   string
+	saved mutate.Saved
+	plan  *mutate.Plan
+	err   error
 }
 
 // Number implements ui.Numbered.
@@ -166,7 +167,7 @@ func (v *Plans) apply(e mutate.Entry) tea.Cmd {
 	rebuild := v.s.rebuild
 	return func() tea.Msg {
 		p, err := mutate.Reapply(context.Background(), e.SHA256, e.Saved, rebuild)
-		return reappliedMsg{sha: e.SHA256, plan: p, err: err}
+		return reappliedMsg{sha: e.SHA256, saved: e.Saved, plan: p, err: err}
 	}
 }
 
@@ -178,7 +179,7 @@ func (v *Plans) reapplied(msg reappliedMsg) tea.Cmd {
 	}
 	v.message = ""
 	sha, rebuild, s := msg.sha, v.s.rebuild, v.s
-	sv := v.list[v.cursor].Saved
+	sv := msg.saved // the list may have moved or reloaded meanwhile
 	// Planning again from the preview applies the same saved plan.
 	again := func(ctx context.Context) (*mutate.Plan, error) { return mutate.Reapply(ctx, sha, sv, rebuild) }
 	c := NewConfirm(msg.plan, savedRunner{s}, again, s.now)
