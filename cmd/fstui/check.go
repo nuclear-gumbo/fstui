@@ -16,6 +16,7 @@ import (
 
 	"github.com/nuclear-gumbo/fstui/internal/check"
 	"github.com/nuclear-gumbo/fstui/internal/config"
+	"github.com/nuclear-gumbo/fstui/internal/execute"
 	"github.com/nuclear-gumbo/fstui/internal/problem"
 	"github.com/nuclear-gumbo/fstui/internal/statedir"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
@@ -62,7 +63,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	if help, _ := fs.GetBool("help"); help {
 		return report(stdout, 0, "%s\nOptions:\n%s", checkUsage, optionList(fs))
 	}
-	runs, notices, err := checkRuns()
+	runs, local, notices, err := checkRuns()
 	for _, n := range notices {
 		_, _ = fmt.Fprintf(stderr, "fstui check: %s\n", n) // a failed write shows in the status below
 	}
@@ -76,7 +77,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		r.Keep = *onlyNew
 		res := r.Once(ctx)
 		text := resultText(r, res, *onlyNew)
-		if len(runs) > 1 && text != "" {
+		if (len(runs) > 1 || !local) && text != "" { // a report without a heading is this machine's
 			text = r.Host + ":\n" + text
 		}
 		if code := report(stdout, statusOf(res), "%s", text); code != statusOf(res) {
@@ -90,18 +91,21 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 // checkRuns builds the runs of a check, one per machine in check.hosts,
 // this machine first. Their connections to other hosts close by
 // themselves once unused (remote.persist).
-func checkRuns() (runs []check.Run, notices []string, err error) {
-	local, unchecked, notices, err := checkRun()
+// onHere reports whether this machine is one of them; its backends'
+// notices are given only then.
+func checkRuns() (runs []check.Run, onHere bool, notices []string, err error) {
+	local, unchecked, here, notices, err := checkRun()
 	if err != nil {
-		return nil, notices, err
+		return nil, false, notices, err
 	}
 	onHere, hosts, problems := local.Config.CheckedHosts()
 	notices = append(notices, problems...)
 	switch {
 	case onHere && unchecked == nil:
 		runs = append(runs, local)
+		notices = append(notices, here...)
 	case onHere && len(hosts) == 0:
-		return nil, notices, fmt.Errorf("%w; to check other hosts, list them in check.hosts", unchecked)
+		return nil, false, notices, fmt.Errorf("%w; to check other hosts, list them in check.hosts", unchecked)
 	case onHere:
 		notices = append(notices, "this machine is not checked: "+unchecked.Error())
 	}
@@ -110,18 +114,19 @@ func checkRuns() (runs []check.Run, notices []string, err error) {
 	runs = append(runs, remote...)
 	switch {
 	case len(runs) == 0 && len(hosts) > 0:
-		return nil, notices, errors.New("no host is left to check")
+		return nil, false, notices, errors.New("no host is left to check")
 	case len(runs) == 0:
-		return nil, notices, errors.New("check.hosts names no host to check")
+		return nil, false, notices, errors.New("check.hosts names no host to check")
 	}
-	return runs, notices, nil
+	return runs, onHere && unchecked == nil, notices, nil
 }
 
 // checkRun builds this machine's run from the configuration and the
 // backends. unchecked is why this machine has nothing to check (its
 // Source is then nil); its configuration and state directory still
-// serve the other hosts' runs.
-func checkRun() (r check.Run, unchecked error, notices []string, err error) {
+// serve the other hosts' runs. here are notices about this machine's
+// backends, for when it is checked.
+func checkRun() (r check.Run, unchecked error, here, notices []string, err error) {
 	user, err := config.UserFile()
 	if err != nil {
 		user = ""
@@ -132,9 +137,11 @@ func checkRun() (r check.Run, unchecked error, notices []string, err error) {
 	}
 	src, err := checkSource(cfg)
 	switch btr := btrfsCheckSource(cfg); {
+	case btr != nil && errors.Is(err, execute.ErrNotFound): // no ZFS here: nothing to say
+		src = btr
 	case btr != nil && err != nil: // Btrfs is checked without ZFS
 		first, _, _ := strings.Cut(err.Error(), "\n")
-		notices = append(notices, "ZFS is not checked: "+first)
+		here = append(here, "ZFS is not checked: "+first)
 		src = btr
 	case err != nil:
 		src, unchecked = nil, err
@@ -147,7 +154,7 @@ func checkRun() (r check.Run, unchecked error, notices []string, err error) {
 	}
 	dir, err := statedir.Dir()
 	if err != nil {
-		return check.Run{}, nil, notices, err
+		return check.Run{}, nil, nil, notices, err
 	}
 	host, _ := os.Hostname()
 	boot, _ := os.ReadFile(bootIDPath)
@@ -155,7 +162,7 @@ func checkRun() (r check.Run, unchecked error, notices []string, err error) {
 		Source: src, Config: cfg, StateDir: checkStateDir(filepath.Join(dir, "check")),
 		Host: host, Boot: strings.TrimSpace(string(boot)), ZED: check.DetectZED(procDir, check.ZEDConfig),
 		Now: time.Now,
-	}, unchecked, notices, nil
+	}, unchecked, here, notices, nil
 }
 
 // resultText is a run's report: one line per problem, worst first, and
