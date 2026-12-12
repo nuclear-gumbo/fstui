@@ -112,7 +112,8 @@ func TestPropertyInheritShowsTheParentValue(t *testing.T) {
 }
 
 func TestDatasetDestroy(t *testing.T) {
-	b := Builder{R: dsWorld()}
+	r := dsWorld()
+	b := Builder{R: r}
 	p, err := b.DatasetDestroy(t.Context(), "tank/a", false)
 	if err != nil || len(p.Blocked) != 1 || !strings.Contains(p.Blocked[0], "has children") {
 		t.Fatalf("without -r: %q, %v", p.Blocked, err)
@@ -131,7 +132,6 @@ func TestDatasetDestroy(t *testing.T) {
 	}
 	// A snapshot taken below since the preview would be destroyed too:
 	// the re-check sees it.
-	r := b.R.(*fakeReader)
 	r.dry["-r tank/a"] = zfs.DestroyPreview{Destroys: []string{"tank/a/x", "tank/a/x@auto", "tank/a@2", "tank/a"}}
 	now, err := p.Recheck(t.Context())
 	if err != nil || len(p.Baseline.Diff(now)) == 0 {

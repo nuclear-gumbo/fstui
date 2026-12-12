@@ -163,7 +163,7 @@ func TestModeLeft(t *testing.T) {
 	sw := new(execute.Switch)
 	sw.Set(execute.Write)
 	pl := &Pipeline{Mode: sw}
-	w := pl.modeLeft(execute.Write)
+	w := pl.writeLeft()
 	defer w.done()
 	sw.Set(execute.ReadOnly)
 	select {
@@ -171,11 +171,11 @@ func TestModeLeft(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("leaving write mode was not seen")
 	}
-	if idle := pl.modeLeft(execute.Write); idle.c != nil {
+	if idle := pl.writeLeft(); idle.c != nil {
 		t.Error("watching a mode the session is not in")
 	}
 	sw.Set(execute.Write)
-	w = pl.modeLeft(execute.Write)
+	w = pl.writeLeft()
 	w.done()
 	w.done()
 	if closed(w.c) {

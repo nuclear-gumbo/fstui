@@ -138,7 +138,7 @@ func (pl *Pipeline) streams(ctx context.Context, ref execute.PlanRef, p *Plan, r
 	}
 	// Write mode here ending (its lock lost, or switched off) stops the
 	// stream too: another fstui may take the lock and change the pool.
-	left := pl.modeLeft(execute.Write)
+	left := pl.writeLeft()
 	defer left.done()
 	stop = either(stop, left.c)
 	step := len(p.Steps) + 1
@@ -185,9 +185,10 @@ type modeWatch struct {
 	done func()
 }
 
-// modeLeft watches the session leave mode, or does nothing when it is
-// not in it.
-func (pl *Pipeline) modeLeft(mode execute.Mode) modeWatch {
+// writeLeft watches the session leave write mode, or does nothing when
+// it is not in it.
+func (pl *Pipeline) writeLeft() modeWatch {
+	const mode = execute.Write
 	if pl.Mode == nil || pl.Mode.Get() != mode {
 		return modeWatch{done: func() {}}
 	}

@@ -24,15 +24,15 @@ func (printing) Stream(context.Context, execute.Argv, func([]byte)) error { retu
 func TestGetAndHoldsRefuseForgedRows(t *testing.T) {
 	ctx := context.Background()
 	names, props := []string{"tank/a", "tank/b"}, []string{"mountpoint", "mounted"}
-	real := "tank/a\tmountpoint\t/a\ntank/a\tmounted\tyes\ntank/b\tmountpoint\t/b\ntank/b\tmounted\tyes\n"
-	got, err := NewReader(printing(real)).Get(ctx, names, props)
+	rows := "tank/a\tmountpoint\t/a\ntank/a\tmounted\tyes\ntank/b\tmountpoint\t/b\ntank/b\tmounted\tyes\n"
+	got, err := NewReader(printing(rows)).Get(ctx, names, props)
 	if err != nil || got["tank/b"]["mounted"] != "yes" {
 		t.Fatalf("%v, %v", got, err)
 	}
 	for _, forged := range []string{
-		"tank/b\tmounted\tno\n" + real,
-		real + "tank/c\tmounted\tno\n",
-		real + "tank/a\tkeylocation\tprompt\n",
+		"tank/b\tmounted\tno\n" + rows,
+		rows + "tank/c\tmounted\tno\n",
+		rows + "tank/a\tkeylocation\tprompt\n",
 	} {
 		if got, err := NewReader(printing(forged)).Get(ctx, names, props); err == nil {
 			t.Errorf("believed %q: %v", forged, got)

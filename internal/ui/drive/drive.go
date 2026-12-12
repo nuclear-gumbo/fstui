@@ -87,27 +87,34 @@ func (d *Driver) update(msg tea.Msg) {
 		for i := range cmds {
 			cmds[i] = v.Index(i).Interface().(tea.Cmd) //nolint:forcetypeassert // the element type was checked
 		}
-		if _, batch := msg.(tea.BatchMsg); batch {
-			for _, c := range cmds {
-				d.run(c)
-			}
-			return
-		}
-		go func() {
-			for _, c := range cmds {
-				if c == nil {
-					continue
-				}
-				if m := c(); m != nil {
-					d.msgs <- m
-				}
-			}
-		}()
+		_, batch := msg.(tea.BatchMsg)
+		d.runAll(cmds, batch)
 		return
 	}
 	next, cmd := d.m.Update(msg)
 	d.m = next.(ui.Model) //nolint:forcetypeassert // the root model returns itself
 	d.run(cmd)
+}
+
+// runAll runs a batch's commands at once, a sequence's one after
+// another.
+func (d *Driver) runAll(cmds []tea.Cmd, batch bool) {
+	if batch {
+		for _, c := range cmds {
+			d.run(c)
+		}
+		return
+	}
+	go func() {
+		for _, c := range cmds {
+			if c == nil {
+				continue
+			}
+			if m := c(); m != nil {
+				d.msgs <- m
+			}
+		}
+	}()
 }
 
 // until takes the program's messages until ok holds or maxWait has
