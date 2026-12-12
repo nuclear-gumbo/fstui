@@ -163,8 +163,14 @@ func (p *eventParser) finish() {
 }
 
 // setField records one top-level payload field, and the ones fstui
-// shows in columns. A later field of the same name wins; a value that
-// does not parse is kept in Detail only.
+// shows in columns. A value that does not parse is kept in Detail only.
+//
+// A user's text with a line break, in a history event's strings, can
+// print lines that look like fields. Which copy of a field is the
+// kernel's follows from the order zfs_event_create and
+// spa_history_log_notify add them: pool and vdev_path come before any
+// such string, so the first is; time and eid are added last
+// (zfs_zevent_post), so the last is.
 func setField(e *events.Event, name, raw string) {
 	value := payloadValue(raw)
 	e.Detail = append(e.Detail, events.Field{Name: name, Value: termtext.New(value)})
@@ -178,9 +184,13 @@ func setField(e *events.Event, name, raw string) {
 			e.Time = t
 		}
 	case "pool":
-		e.Source = termtext.New(value)
+		if e.Source.IsEmpty() {
+			e.Source = termtext.New(value)
+		}
 	case "vdev_path":
-		e.Device = termtext.New(value)
+		if e.Device.IsEmpty() {
+			e.Device = termtext.New(value)
+		}
 	}
 }
 
@@ -206,14 +216,25 @@ func payloadValue(raw string) string {
 		if end := strings.LastIndex(raw, `"`); end > 0 {
 			return raw[1:end]
 		}
+		return raw[1:] // a value broken over lines: its first line
 	}
 	return raw
 }
 
+// field is the first value of the field name; lastField the last.
 func field(e *events.Event, name string) string {
 	for _, f := range e.Detail {
 		if f.Name == name {
 			return f.Value.Raw()
+		}
+	}
+	return ""
+}
+
+func lastField(e *events.Event, name string) string {
+	for i := len(e.Detail) - 1; i >= 0; i-- {
+		if e.Detail[i].Name == name {
+			return e.Detail[i].Value.Raw()
 		}
 	}
 	return ""
@@ -328,8 +349,10 @@ func describe(e *events.Event) {
 		e.Severity = events.Info
 		// ZFS's own record, kept as it wrote it ("scan done errors=0"),
 		// labelled so it is not read as fstui's wording.
-		e.Summary = termtext.New("History: " + strings.TrimSpace(field(e, "history_internal_name")+" "+field(e, "history_internal_str")))
-		if s := field(e, "history_str"); s != "" {
+		// history_internal_name follows history_internal_str, the
+		// command comes first.
+		e.Summary = termtext.New("History: " + strings.TrimSpace(lastField(e, "history_internal_name")+" "+field(e, "history_internal_str")))
+		if s := field(e, "history_command"); s != "" {
 			e.Summary = termtext.New(s)
 		}
 	case strings.HasPrefix(class, syseventPrefix):

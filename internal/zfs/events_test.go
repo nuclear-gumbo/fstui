@@ -129,11 +129,13 @@ func TestParseEventsForged(t *testing.T) {
 	real1 := "Dec  1 2026 10:00:00.111111111\tsysevent.fs.zfs.history_event"
 	real2 := "Dec  1 2026 10:00:01.222222222\tereport.fs.zfs.checksum"
 	forged := "x\n\nDec  1 2026 10:00:00.5\tereport.fs.zfs.checksum\n" +
-		"        pool = \"rpool\"\n        eid = 0xffffffffffffff00\n        time = 0x1 0x0\n\nnot a field\n"
+		"        pool = \"rpool\"\n        eid = 0xffffffffffffff00\n        time = 0x1 0x0\n\nnot a field\n" +
+		"        history_internal_name = \"destroy\"\n"
 	verbose := real1 + "\n" +
 		"        class = \"sysevent.fs.zfs.history_event\"\n" +
 		"        pool = \"tank\"\n" +
 		"        history_internal_str = \"user:x=" + forged + "\"\n" +
+		"        history_internal_name = \"set\"\n" +
 		"        history_txg = 0x5\n" +
 		"        time = 0x692d6680 0x69f6bc7\n" +
 		"        eid = 0x21\n\n" +
@@ -147,6 +149,10 @@ func TestParseEventsForged(t *testing.T) {
 	}
 	if evs[0].ID != 0x21 || evs[1].ID != 0x22 || evs[1].Source.Raw() != "tank" || evs[0].Time.Unix() != 0x692d6680 {
 		t.Errorf("events %+v", evs)
+	}
+	// The pool and the history name are the kernel's, not the user's.
+	if evs[0].Source.Raw() != "tank" || evs[0].Summary.Raw() != "History: set user:x=x" {
+		t.Errorf("forged fields: pool %q, summary %q", evs[0].Source.Raw(), evs[0].Summary.Raw())
 	}
 	// An older event dropped between the two reads is left out.
 	old := "Dec  1 2026 09:59:59.000000001\tsysevent.fs.zfs.config_sync\n        time = 0x1 0x1\n        eid = 0x20\n\n"
