@@ -93,6 +93,7 @@ var registry = []Spec{
 	intSpec("dashboard.columns", "Dashboard columns; 0 chooses by the terminal's width", 0, dashboardColumnsMax, func(c *Config) *int { return &c.Dashboard.Columns }),
 	intSpec("dashboard.two_columns_from", "With columns 0, two columns from this terminal width", 80, 1000, func(c *Config) *int { return &c.Dashboard.TwoColumnsFrom }),
 	intSpec("dashboard.three_columns_from", "With columns 0, three columns from this terminal width", 80, 2000, func(c *Config) *int { return &c.Dashboard.ThreeColumnsFrom }),
+	intSpec("recovery.snapshots", "How many of a filesystem's newest snapshots file recovery reads for each folder; reading one mounts it", 1, 1000, func(c *Config) *int { return &c.Recovery.Snapshots }),
 	durationSpec("check.timeout", "A check that takes longer is stopped and reported", 30*time.Second, time.Hour, func(c *Config) *time.Duration { return &c.Check.Timeout }),
 	choiceSpec("schedules.check_every", "How often a schedule written by fstui runs fstui check", CheckEvery, func(c *Config) *string { return &c.Schedules.CheckEvery }),
 	stringSpec("schedules.cron_time", "When cron starts scrubs and trims fstui schedules", "HH:MM, 24-hour", clockTime, func(c *Config) *string { return &c.Schedules.CronTime }),
@@ -151,6 +152,7 @@ var custom = map[string]setter{
 	"dashboard.panels": setPanels,
 	"hosts":            setHosts,
 	"check.hosts":      setCheckHosts,
+	"recovery.hide":    setRecoveryHide,
 	"notifications":    retiredNotifications,
 }
 

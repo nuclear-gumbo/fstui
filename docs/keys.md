@@ -33,6 +33,7 @@
 | `s`, `S` | Snapshots, a dataset's Snapshots tab | Sort by the next column; reverse the order |
 | `m`, `M` | Datasets, Snapshots | Mark for one change to several; clear the marks |
 | `=` | Snapshots | What changed since the snapshot (`zfs diff`) |
+| `R` | Datasets | Recover deleted or changed files from the filesystem's snapshots ([recovery.md](recovery.md)) |
 | `e` | Snapshots | Estimate the size of a `zfs send` |
 | `/` | Events, audit log | Filter by text |
 | `P`, `v`, `c` | Events | Next pool, minimum severity, class |

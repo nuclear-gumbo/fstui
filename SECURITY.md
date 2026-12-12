@@ -18,6 +18,7 @@ In scope, for example:
 
 - Text from ZFS or Btrfs (pool, dataset and subvolume names, labels, mount points, property values, hold tags, error output), or from another host, reaching the terminal unsanitised: escape sequences, bidirectional text.
 - fstui running a program other than the system's tools it names (`zfs`, `zpool`, `btrfs`, and the others in `internal/execute`), found only in the system directories and owned by root, or passing them arguments it did not intend.
+- File recovery showing a user names or contents they could not read themselves, reading outside the filesystem, or a restore writing anywhere but the path it showed, replacing a file, or running as root through a folder someone else can change.
 - Btrfs read through the kernel's interfaces giving a wrong answer a user can steer: a forged subvolume entry, a path that leads to another filesystem than the one shown or changed, a buffer read past its end.
 - A user other than root gaining privileges through fstui: its lock, audit log, saved plans, configuration or theme files.
 - A change running without the confirmation it should ask for, or after the system changed since it was shown.

@@ -239,6 +239,25 @@ func TestUICheckSchedule(t *testing.T) {
 	d.Wait(2 * time.Second).Key("y").Key("enter").Shows("esc closes").Key("esc").Shows("fstui check    off")
 }
 
+// File recovery: browse tank/home and its snapshots with the mouse,
+// see what was deleted and changed, the temporary files hidden until
+// asked, a file's versions, and restore a deleted file and a deleted
+// folder, after which the window comes back with them restored.
+func TestUIRecoverFiles(t *testing.T) {
+	d := demoUI(t)
+	writeMode(d)
+	d.Key("2").Click("home").Key("R").Shows("Recover Files: tank/home").Shows("deleted  downloads/")
+	d.Click("documents/").Click("documents/").Shows("1 deleted, 1 changed").Shows("2 temporary files hidden").Lacks(".notes.txt.swp")
+	d.Key(".").Shows(".notes.txt.swp").Key(".").Lacks(".notes.txt.swp")
+	d.Click("plan.odt").Click("plan.odt").Shows("plan.odt: now").Shows("@daily-1").Key("esc").Shows("deleted  report.odt")
+	d.Click("report.odt").Key("a").Shows("Changes: documents/report.odt")
+	choose(d, "r  Restore")
+	d.Shows("cp --archive").Key("y").Key("enter").Shows("Recover Files").Lacks("deleted  report.odt").Shows("0 deleted, 1 changed")
+	d.Key("backspace").Shows("/tank/home").Click("downloads/").Key("a").Shows("Changes: downloads from")
+	choose(d, "r  Restore")
+	d.Key("y").Key("enter").Shows("Recover Files").Lacks("deleted  downloads/").Key("esc").Lacks("Recover Files")
+}
+
 // Snapshots marked with m get one change for all of them.
 func TestUIMarkedSnapshots(t *testing.T) {
 	d := demoUI(t)

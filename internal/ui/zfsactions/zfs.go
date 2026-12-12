@@ -128,6 +128,8 @@ func zfsOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []
 			return "ARC limits", arcOffers(b)
 		case "device":
 			return n + " in " + t.Parent, deviceOffers(b, t.Parent, n)
+		case "file":
+			return fileOffers(b, t, now)
 		}
 		return n, []actions.Offer{}
 	}

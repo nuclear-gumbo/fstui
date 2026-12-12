@@ -119,6 +119,10 @@ func schema() obj {
 			},
 		},
 	}
+	section("recovery")["hide"] = obj{
+		"description": "Names file recovery hides as temporary until . shows them: patterns with * ? and [abc]. A list in a later file replaces this one.",
+		"oneOf":       []any{obj{"type": "string"}, obj{"type": "array", "items": obj{"type": "string"}}},
+	}
 	section("check")["hosts"] = obj{
 		"description": "Machines fstui check looks at, by name from hosts:; local is this machine. Unset: this machine only.",
 		"oneOf":       []any{obj{"type": "string", "pattern": hostLabel.String()}, obj{"type": "array", "uniqueItems": true, "items": obj{"type": "string", "pattern": hostLabel.String()}}},

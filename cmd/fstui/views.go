@@ -29,6 +29,9 @@ type zfsSource struct {
 	remote  bool // the pools are on another host
 	arc     func() (zfs.ARCStats, error)
 	hosts   *ui.HostLister // for the dashboard's hosts panel
+	// fileRoot, if set, is where the filesystems' files are instead of
+	// /: the demo's.
+	fileRoot string
 }
 
 // zfsViews are the ZFS views over src, the dashboard first in the view
@@ -40,7 +43,13 @@ func zfsViews(cfg config.Config, src zfsSource) opened {
 		Interval: cfg.Refresh.Pools, DatasetInterval: cfg.Refresh.Datasets, Thresholds: cfg.Thresholds, Expert: cfg.Expert,
 		Version: src.version, Root: src.root, Remote: src.remote, Now: time.Now, Settings: settings,
 	})
-	datasets := zfsview.NewDatasets(reader, zfsview.DatasetsOptions{Interval: cfg.Refresh.Datasets, Now: time.Now, Settings: settings})
+	datasets := zfsview.NewDatasets(reader, zfsview.DatasetsOptions{
+		Interval: cfg.Refresh.Datasets, Now: time.Now, Settings: settings,
+		Recovery: &zfsview.RecoveryOptions{
+			Source: reader, Remote: src.remote, Limit: cfg.Recovery.Snapshots, Hide: cfg.Recovery.Hide,
+			CanRestore: writeBuilt, FileRoot: src.fileRoot,
+		},
+	})
 	snapshots := zfsview.NewSnapshots(reader, settings, time.Now)
 	volumes := zfsview.NewVolumes(reader, settings, time.Now)
 	arc := zfsview.NewARC(src.arc, settings, time.Now)

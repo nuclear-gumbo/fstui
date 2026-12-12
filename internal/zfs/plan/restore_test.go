@@ -77,8 +77,8 @@ func TestRestoreFile(t *testing.T) {
 		"mv " + mnt + "/docs/now.txt " + mnt + "/docs/now.txt.before-restore-20261212-093000",
 		"cp " + snap + "/docs/now.txt " + mnt + "/docs/now.txt",
 	}
-	if !slices.Equal(ops(p), want) || p.Op != mutate.FileRestoreReplace {
-		t.Errorf("replace: %q, op %v", ops(p), p.Op)
+	if !slices.Equal(ops(p), want) || p.Op != mutate.FileRestoreReplace || len(p.Blocked) > 0 {
+		t.Errorf("replace: %q, op %v, blocked %q", ops(p), p.Op, p.Blocked)
 	}
 	if _, err := (Builder{}).RestoreFile(ctx, FileRestore{Mountpoint: mnt, Snapshot: "s1", Rel: "docs/gone.txt", Replace: true}, restoreNow); err == nil {
 		t.Error("replacing what is not there was planned")

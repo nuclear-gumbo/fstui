@@ -125,6 +125,7 @@ type Config struct {
 	Refresh          Refresh
 	Events           Events
 	Check            Checking
+	Recovery         Recovery
 	Dashboard        Dashboard
 	Charts           Charts
 	Limits           Limits
@@ -208,6 +209,7 @@ func Default() Config {
 		Btrfs:     Btrfs{ScrubPriority: "idle", BalanceData: "0 5 10", BalanceMetadata: "0 5"},
 		Events:    Events{Retention: defaultRetention},
 		Check:     Checking{Timeout: 5 * time.Minute},
+		Recovery:  Recovery{Snapshots: 50, Hide: DefaultHide},
 		Dashboard: defaultDashboard(),
 	}
 }

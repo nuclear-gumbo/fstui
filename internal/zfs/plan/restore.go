@@ -5,6 +5,7 @@
 package plan
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -71,15 +72,17 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 	if err != nil || rel == "" {
 		return nil, fmt.Errorf("%s: %w", termtext.New(r.Rel).Display(), snapfiles.ErrBadPath)
 	}
+	// Files are looked at under fsMnt; the commands name r.Mountpoint.
+	fsMnt := filepath.Join(cmp.Or(b.FileRoot, "/"), r.Mountpoint)
 	tree := snapfiles.Tree{Mountpoint: r.Mountpoint}
 	src := filepath.Join(tree.SnapshotRoot(r.Snapshot), rel)
-	srcInfo, err := lstatIn(tree.SnapshotRoot(r.Snapshot), rel)
+	srcInfo, err := lstatIn(snapfiles.Tree{Mountpoint: fsMnt}.SnapshotRoot(r.Snapshot), rel)
 	if err != nil {
 		return nil, fmt.Errorf("%s is not in @%s: %w", termtext.New(rel).Display(), termtext.New(r.Snapshot).Display(), err)
 	}
 	dir, base := path.Split(rel)
 	dir = strings.TrimSuffix(dir, "/")
-	there, _ := lstatIn(r.Mountpoint, rel)
+	there, _ := lstatIn(fsMnt, rel)
 	dest, aside := rel, ""
 	switch {
 	case there != nil && r.Replace:
@@ -101,8 +104,8 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 		p.Preview.Affects = append(p.Preview.Affects, termtext.New("moves what is there now to "+abs(aside)))
 	}
 	p.Preview.Affects = append(p.Preview.Affects, termtext.New("creates "+abs(dest)))
-	b.restoreBlocks(ctx, p, r.Mountpoint, dir)
-	id := b.restoreAs(p, r.Mountpoint, dir)
+	b.restoreBlocks(ctx, p, fsMnt, dir)
+	id := b.restoreAs(p, fsMnt, dir)
 	if id != nil {
 		for i := range p.Steps {
 			p.Steps[i].As = id
@@ -111,14 +114,16 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 			p.Preview.Affects = append(p.Preview.Affects, termtext.New("the copy belongs to "+userName(id.UID)+", who owns the folder, not to "+userName(owner(srcInfo))))
 		}
 	}
+	// The names the restore creates must not be there; with Replace,
+	// that is the aside name, the current one being moved first.
 	names := []string{dest}
 	if aside != "" {
-		names = append(names, aside)
+		names = []string{aside}
 	}
 	p.Recheck = func(context.Context) (mutate.Fingerprint, error) {
-		return restoreFingerprint(r.Mountpoint, dir, rel, names), nil
+		return restoreFingerprint(fsMnt, dir, rel, names), nil
 	}
-	p.Baseline = restoreFingerprint(r.Mountpoint, dir, rel, names)
+	p.Baseline = restoreFingerprint(fsMnt, dir, rel, names)
 	for _, n := range names {
 		if p.Baseline["name "+n] != "absent" {
 			p.Blocked = append(p.Blocked, termtext.New(abs(n)).Display()+" already exists")

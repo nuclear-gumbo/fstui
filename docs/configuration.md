@@ -202,6 +202,12 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `dashboard.two_columns_from` | `120` | 80 to 1000 | With columns 0, two columns from this terminal width |
 | `dashboard.three_columns_from` | `200` | 80 to 2000 | With columns 0, three columns from this terminal width |
 
+#### `recovery:`
+
+| Setting | Default | Accepts | Meaning |
+|---|---|---|---|
+| `recovery.snapshots` | `50` | 1 to 1000 | How many of a filesystem's newest snapshots file recovery reads for each folder; reading one mounts it |
+
 #### `check:`
 
 | Setting | Default | Accepts | Meaning |

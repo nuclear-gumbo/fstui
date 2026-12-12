@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/nuclear-gumbo/fstui/internal/zfs/health"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/demo"
 	"github.com/nuclear-gumbo/fstui/internal/registry"
 	"github.com/nuclear-gumbo/fstui/internal/zfs"
+	"github.com/nuclear-gumbo/fstui/internal/zfs/name"
 )
 
 // The demo build (tag fstui_demo) shows recorded OpenZFS output instead
@@ -61,10 +63,13 @@ func zfsScreens(cfg config.Config) (opened, error) {
 	host := schedule.Detect(sched.Root)
 	cmds.UseSchedules(sched)
 	reader := zfs.NewReader(cmds)
-	reader.CronFile = ""                                                                                                      // the host's cron file is not part of the demo
-	reader.ReadFile = cmds.ReadFile                                                                                           // nor its module parameters or modprobe.d
-	reader.ReadDir = cmds.ReadDir                                                                                             // nor its kstat directories
-	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, arc: arc.Read, hosts: hostLister(config.LocalHost)}) // the recordings include pool history
+	reader.CronFile = ""            // the host's cron file is not part of the demo
+	reader.ReadFile = cmds.ReadFile // nor its module parameters or modprobe.d
+	reader.ReadDir = cmds.ReadDir   // nor its kstat directories
+	if err := demoFiles(reader, sched.Root); err != nil {
+		return opened{}, err
+	}
+	o := zfsViews(cfg, zfsSource{reader: reader, version: v, root: true, arc: arc.Read, hosts: hostLister(config.LocalHost), fileRoot: sched.Root}) // the recordings include pool history
 	o.write, o.scheduleHost, o.scheduleRun = demoWrite(cmds, reader, sched, "", ""), &host, sched
 	o.scheduleTasks = func(ctx context.Context) ([]schedule.Task, []schedule.Job, error) {
 		return reader.ScheduleTasks(ctx, "/usr/sbin/zpool")
@@ -96,3 +101,31 @@ func checkStateDir(string) string {
 // (node and dest set) on a node of its cluster: none, unless
 // module_demo_write.go, built with the write module, sets it.
 var demoWrite = func(*demo.Commands, *zfs.Reader, *demo.Schedules, string, string) writeHooks { return writeHooks{} }
+
+// demoHome is the filesystem the demo gives files to recover.
+const demoHome = "tank/home"
+
+// demoFiles makes demoHome's files, now and in its recorded snapshots,
+// under root, where file recovery reads them in the demo.
+func demoFiles(r *zfs.Reader, root string) error {
+	ctx := context.Background()
+	props, err := r.Get(ctx, []string{demoHome}, []string{"mountpoint"})
+	if err != nil {
+		return fmt.Errorf("demo files: %w", err)
+	}
+	ds, err := name.ParseDataset(demoHome)
+	if err != nil {
+		return fmt.Errorf("demo files: %w", err)
+	}
+	snaps, err := r.DatasetSnapshots(ctx, ds)
+	if err != nil {
+		return fmt.Errorf("demo files: %w", err)
+	}
+	var short []string
+	for _, s := range snaps {
+		_, n, _ := strings.Cut(s.Name, "@")
+		short = append(short, n)
+	}
+	_, err = demo.MakeFiles(root, props[demoHome]["mountpoint"], short)
+	return err
+}

@@ -474,6 +474,33 @@
       "description": "The wheel moves the content, as on a touchpad set to natural scrolling.",
       "type": "boolean"
     },
+    "recovery": {
+      "additionalProperties": false,
+      "properties": {
+        "hide": {
+          "description": "Names file recovery hides as temporary until . shows them: patterns with * ? and [abc]. A list in a later file replaces this one.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "snapshots": {
+          "default": 50,
+          "description": "How many of a filesystem's newest snapshots file recovery reads for each folder; reading one mounts it.",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "refresh": {
       "additionalProperties": false,
       "properties": {

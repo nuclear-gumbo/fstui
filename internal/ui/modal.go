@@ -34,6 +34,19 @@ type Modal interface {
 // OpenModalMsg shows a modal over the active screen.
 type OpenModalMsg struct{ Modal Modal }
 
+// OpenMenuMsg opens the change menu for Target from a window, which Back
+// opens again once the menu, or the change chosen in it, closes.
+type OpenMenuMsg struct {
+	Target Target
+	Back   func() (Modal, tea.Cmd)
+}
+
+// Returner is implemented by a modal that can return to the window it
+// was opened from when it closes.
+type Returner interface {
+	ReturnTo(back func() (Modal, tea.Cmd))
+}
+
 // ModeMsg changes the mode word in the status bar, e.g. "WRITE".
 type ModeMsg struct{ Mode string }
 
@@ -64,6 +77,9 @@ type Target struct {
 	// Label names the selection in the change menu where Names are IDs:
 	// a Btrfs filesystem's label (or UUID), its Names its UUID.
 	Label string
+	// Path is a file's path below its filesystem's mountpoint, for Kind
+	// "file", whose Names are the snapshot holding it.
+	Path string
 }
 
 // Selector is implemented by screens whose selection changes can act on.

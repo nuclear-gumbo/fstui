@@ -304,3 +304,16 @@ func TestNotificationsRetired(t *testing.T) {
 		t.Errorf("check.hosts %v", c.Check.Hosts)
 	}
 }
+
+// recovery.hide takes a pattern or a list; a broken pattern is reported
+// and the defaults stay.
+func TestRecoveryHide(t *testing.T) {
+	c, problems := Parse("c.yaml", []byte("recovery:\n  hide: [\"*.bak\", \"~*\"]\n  snapshots: 20\n"))
+	if len(problems) != 0 || !slices.Equal(c.Recovery.Hide, []string{"*.bak", "~*"}) || c.Recovery.Snapshots != 20 {
+		t.Errorf("hide %q, snapshots %d, problems %+v", c.Recovery.Hide, c.Recovery.Snapshots, problems)
+	}
+	c, problems = Parse("c.yaml", []byte("recovery:\n  hide: \"[x\"\n"))
+	if len(problems) != 1 || !strings.Contains(problems[0].Msg, "not a pattern") || len(c.Recovery.Hide) != len(DefaultHide) {
+		t.Errorf("bad pattern: hide %q, problems %+v", c.Recovery.Hide, problems)
+	}
+}

@@ -26,6 +26,9 @@ import (
 // with the fstui_nowrite tag uses module_nowrite.go instead and contains
 // none of it.
 
+// writeBuilt reports whether this build can change anything.
+const writeBuilt = true
+
 func registerWrite(r *registry.Registry) {
 	r.Add(registry.Module{Name: "write", Kind: registry.Feature})
 }

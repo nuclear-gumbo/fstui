@@ -83,6 +83,30 @@ type Menu struct {
 	checking bool            // permissions are being read
 	auto     string          // offer to choose once permissions are known
 	rows     []int           // the offer (position in order) on each line drawn, -1 for none
+	back     func() (ui.Modal, tea.Cmd)
+}
+
+// ReturnTo implements ui.Returner: closing the menu, or the form or
+// confirmation chosen in it, opens the window back opens.
+func (m *Menu) ReturnTo(back func() (ui.Modal, tea.Cmd)) {
+	m.back = back
+	inner := m.confirm
+	m.confirm = func(p *mutate.Plan, r Rebuild) ui.Modal {
+		md := inner(p, r)
+		if c, ok := md.(*Confirm); ok {
+			c.ReturnTo(back)
+		}
+		return md
+	}
+}
+
+// close is what closing the menu shows: the window it came from, or
+// nothing.
+func (m *Menu) close() (ui.Modal, tea.Cmd) {
+	if m.back != nil {
+		return m.back()
+	}
+	return nil, nil
 }
 
 // autoChoose makes the menu choose the offer with key k as soon as it
@@ -167,8 +191,9 @@ func needsValues(o Offer) bool { return o.Need(nil) == nil }
 func (m *Menu) Busy() bool { return false }
 
 // Dismissible implements ui.Dismissible: a click outside closes the
-// menu, but not a form it opened.
-func (m *Menu) Dismissible() bool { return m.form == nil }
+// menu, but not a form it opened, nor a menu opened from a window, which
+// esc returns to.
+func (m *Menu) Dismissible() bool { return m.form == nil && m.back == nil }
 
 // Keys implements ui.Modal.
 func (m *Menu) Keys() []key.Binding {
@@ -197,7 +222,7 @@ func (m *Menu) Update(msg tea.Msg) (ui.Modal, tea.Cmd) {
 	}
 	switch {
 	case k.String() == "esc" || key.Matches(k, keys.Get(keys.Back)):
-		return nil, nil
+		return m.close()
 	case key.Matches(k, keys.Get(keys.Down)):
 		m.cursor = min(m.cursor+1, len(m.offers)-1)
 	case key.Matches(k, keys.Get(keys.Up)):
@@ -261,6 +286,9 @@ func (m *Menu) choose(i int) (ui.Modal, tea.Cmd) {
 		return o.Open(m.confirm, m.perms)
 	}
 	f := NewForm(o.Name, o.Fields, o.Build, m.confirm)
+	if m.back != nil {
+		f.ReturnTo(m.back)
+	}
 	if o.BuildSecret != nil {
 		f.withSecret(o.BuildSecret)
 	}

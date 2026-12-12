@@ -17,6 +17,9 @@ import (
 
 func registerWrite(*registry.Registry) {}
 
+// writeBuilt reports whether this build can change anything.
+const writeBuilt = false
+
 const writeUsage = "\nThis build only reads; it cannot change anything.\n"
 
 type writeFlags struct{}

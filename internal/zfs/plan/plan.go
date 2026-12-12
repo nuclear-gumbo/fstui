@@ -70,6 +70,9 @@ type Builder struct {
 	Devices func(ctx context.Context) ([]disks.Device, error)
 	// NoDevices, if set, is why Devices is nil other than lsblk.
 	NoDevices string
+	// FileRoot, if set, is where files are read for a restore instead of
+	// /: the demo's. The commands still name the real paths.
+	FileRoot string
 	// CopyVersion reports whether cp refuses to replace a file (see
 	// CopyNoClobber), and its version; nil does not check.
 	CopyVersion func(ctx context.Context) (bool, string)

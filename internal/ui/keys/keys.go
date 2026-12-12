@@ -52,6 +52,8 @@ const (
 	NewSnapshot Action = "new_snapshot"
 	// Diff shows what changed since the selected snapshot (read only).
 	Diff Action = "diff"
+	// RecoverFiles browses a filesystem's snapshots for files to restore.
+	RecoverFiles Action = "recover_files"
 	// SendSize estimates a zfs send of the marked snapshots (read only).
 	SendSize Action = "send_size"
 	// MeasureFiles measures compression per file in the Tune tab.
@@ -112,6 +114,7 @@ var defaults = map[Action]def{
 	WriteMode:    {[]string{"W"}, "write mode on/off"},
 	NewSnapshot:  {[]string{"n"}, "new snapshot"},
 	Diff:         {[]string{"="}, "what changed since this snapshot"},
+	RecoverFiles: {[]string{"R"}, "recover deleted or changed files"},
 	SendSize:     {[]string{"e"}, "estimate the send size"},
 	MeasureFiles: {[]string{"c"}, "measure compression per file"},
 	TestHost:     {[]string{"t"}, "test the connection"},

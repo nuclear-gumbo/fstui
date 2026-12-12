@@ -400,6 +400,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.modal = msg.Modal
 		return m, nil
+	case OpenMenuMsg:
+		return m.openMenu(msg)
 	case SwitchHostMsg:
 		return m.switchHost(msg)
 	case ModeMsg:
@@ -737,4 +739,21 @@ func (m Model) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m Model) repaint() Model {
 	m.display.Palette = theme.Resolve(m.opts.Theme, m.dark, m.opts.Profile, m.opts.Overrides)
 	return m
+}
+
+// openMenu opens the change menu a window asked for, which returns to
+// that window when it closes; not while a change runs.
+func (m Model) openMenu(msg OpenMenuMsg) (tea.Model, tea.Cmd) {
+	if m.opts.Actions == nil || m.modal != nil && m.modal.Busy() {
+		return m, nil
+	}
+	md, cmd := m.opts.Actions.Menu(msg.Target)
+	if md == nil {
+		return m, nil
+	}
+	if r, ok := md.(Returner); ok && msg.Back != nil {
+		r.ReturnTo(msg.Back)
+	}
+	m.modal = md
+	return m, cmd
 }

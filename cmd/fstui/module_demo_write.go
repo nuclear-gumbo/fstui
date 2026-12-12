@@ -35,10 +35,14 @@ func demoChanges(cmds *demo.Commands, r *zfs.Reader, sched *demo.Schedules, node
 	// Pool creation lists the demo's made-up disks; it plans and previews
 	// a new pool, and the demo does not carry it out.
 	src := disks.Source{Run: cmds, PoolDevices: r.PoolDevices}
-	b := plan.Builder{R: r, Devices: src.Devices}
+	b := plan.Builder{R: r, Devices: src.Devices, FileRoot: sched.Root}
+	files := demo.Files{Root: sched.Root}
 	simulate := func(a execute.Argv, stdin []byte) (execute.Result, error) {
 		if sched.Handles(a) {
 			return sched.Apply(a, stdin)
+		}
+		if files.Handles(a) {
+			return files.Apply(a, stdin)
 		}
 		return cmds.Apply(a, stdin)
 	}

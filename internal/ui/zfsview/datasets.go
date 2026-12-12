@@ -36,6 +36,8 @@ type DatasetsOptions struct {
 	Interval time.Duration
 	Now      func() time.Time
 	Settings *config.Config // shared by the views; nil: defaults
+	// Recovery, if set, opens file recovery on a filesystem (R).
+	Recovery *RecoveryOptions
 }
 
 // Datasets is the tree of filesystems and volumes in every pool (view 2).
@@ -140,7 +142,11 @@ func (v *Datasets) Keys() []key.Binding {
 	if v.focus {
 		return v.detail.bindings()
 	}
-	return []key.Binding{keys.As(keys.Select, "open"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.Get(keys.Mark), keys.Get(keys.ClearMarks), keys.As(keys.Left, "collapse"), keys.As(keys.Right, "expand"), keys.Get(keys.Refresh), keys.Get(keys.First), keys.Get(keys.Last)}
+	out := []key.Binding{keys.As(keys.Select, "open"), keys.As(keys.Down, "next"), keys.As(keys.Up, "previous"), keys.Get(keys.Mark), keys.Get(keys.ClearMarks), keys.As(keys.Left, "collapse"), keys.As(keys.Right, "expand"), keys.Get(keys.Refresh), keys.Get(keys.First), keys.Get(keys.Last)}
+	if v.opts.Recovery != nil {
+		out = append([]key.Binding{keys.Get(keys.RecoverFiles)}, out...)
+	}
+	return out
 }
 
 // Nested implements ui.Screen.
@@ -232,6 +238,8 @@ func (v *Datasets) key(msg tea.KeyPressMsg) tea.Cmd {
 		delete(v.collapsed, cur.d.Name)
 	case key.Matches(msg, keys.Get(keys.Refresh)):
 		return v.poll.Refresh()
+	case key.Matches(msg, keys.Get(keys.RecoverFiles)) && v.opts.Recovery != nil:
+		return openRecover(v.opts.Recovery.Source, cur.d.Name, *v.opts.Recovery)
 	case key.Matches(msg, keys.Get(keys.Mark)):
 		v.marked.toggle(cur.d.Name)
 		i = min(i+1, len(rows)-1) // on to the next, as file managers do

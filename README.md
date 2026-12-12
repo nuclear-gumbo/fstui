@@ -24,6 +24,7 @@ fstui starts read-only. Changes need write mode (`W`), show the exact commands a
 ## What it changes
 
 - Snapshots: create, hold, release, bookmark, clone, rename, roll back, destroy.
+- Files: find what was deleted or changed since a filesystem's snapshots, and restore it without replacing anything.
 - Filesystems and volumes: create, rename, resize, set and inherit properties, mount, unmount, promote, destroy; encryption keys.
 - Pools: create, add devices, checkpoints, scrub, trim, initialize, clear errors, import, export, upgrade.
 - Devices: attach, replace, detach, remove, online, offline; RAIDZ expansion.
@@ -82,6 +83,7 @@ sudo fstui check      look at every pool once and print what is wrong, for cron 
 - [docs/usage.md](docs/usage.md): the views and what they show
 - [docs/keys.md](docs/keys.md): every key
 - [docs/changes.md](docs/changes.md): write mode, confirmations, saved plans, the audit log, changes without root
+- [docs/recovery.md](docs/recovery.md): recovering deleted or changed files from snapshots
 - [docs/check.md](docs/check.md): fstui check, for cron, systemd and monitoring systems
 - [docs/remote.md](docs/remote.md): other hosts over SSH and Proxmox VE clusters
 - [docs/configuration.md](docs/configuration.md): every setting, drop-in files, themes, keys, schedules
