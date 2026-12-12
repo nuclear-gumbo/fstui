@@ -121,6 +121,7 @@ With no pool imported, the Pools view offers `N` and `I` only.
 | Key | Change |
 |---|---|
 | `s` | Create Snapshot |
+| `f` | Recover Deleted or Changed Files |
 | `n` | Create Filesystem Below |
 | `E` | Create Encrypted Filesystem Below |
 | `v` | Create Volume Below |
@@ -153,6 +154,7 @@ With several filesystems marked, `s` creates one snapshot of each.
 
 | Key | Change |
 |---|---|
+| `f` | Recover Deleted or Changed Files |
 | `h` | Hold |
 | `u` | Release a Hold |
 | `b` | Create Bookmark |

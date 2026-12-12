@@ -35,7 +35,7 @@ Filesystems and volumes as a tree; `h` and `l` collapse and expand. A dataset ca
 - **Snapshots**: the dataset's snapshots; `s` and `S` sort.
 - **Permissions**: what `zfs allow` delegates on the dataset, and to whom.
 
-`R` on a filesystem opens **Recover Files**: what was deleted or changed since its snapshots, each file's versions, and restoring them ([recovery.md](recovery.md)).
+`R` on a filesystem, or Recover Deleted or Changed Files in its changes (`a`) or a snapshot's, opens **Recover Files**: what was deleted or changed since its snapshots, each file's versions, and restoring them ([recovery.md](recovery.md)).
 
 ## 3 Snapshots
 

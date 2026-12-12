@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nuclear-gumbo/fstui/internal/mutate"
 	"github.com/nuclear-gumbo/fstui/internal/termtext"
 	"github.com/nuclear-gumbo/fstui/internal/ui"
@@ -63,4 +65,15 @@ func mountpoint(ctx context.Context, b plan.Builder, ds string) (string, error) 
 		return "", errors.New(termtext.New(ds).Display() + " is not mounted")
 	}
 	return p["mountpoint"], nil
+}
+
+// recoverFiles opens file recovery on ds, from its menu or its
+// snapshot's: the window lists what was deleted or changed.
+func recoverFiles(ds string) actions.Offer {
+	return actions.Offer{
+		Key: "f", Op: mutate.FileRestore, Name: "Recover Deleted or Changed Files",
+		Open: func(func(*mutate.Plan, actions.Rebuild) ui.Modal, map[string]bool) (ui.Modal, tea.Cmd) {
+			return nil, func() tea.Msg { return ui.RecoverFilesMsg{Dataset: ds} }
+		},
+	}
 }

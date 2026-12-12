@@ -4,7 +4,7 @@ fstui finds files deleted or changed since a ZFS filesystem's snapshots, shows t
 
 ## Browsing
 
-In the Datasets view (`2`), select a filesystem and press `R`. The **Recover Files** window opens on its top folder and lists what is there now and what its snapshots hold:
+In the Datasets view (`2`), select a filesystem and press `R`, or open its changes with `a` and choose **Recover Deleted or Changed Files** (`f`). The same choice is in the changes of any of its snapshots, in the Snapshots view (`3`). The **Recover Files** window opens on the filesystem's top folder and lists what is there now and what its snapshots hold:
 
 - **deleted**: in a snapshot, not here now. The SNAPSHOT column names the newest snapshot holding it.
 - **changed**: here now, and a snapshot holds another version.

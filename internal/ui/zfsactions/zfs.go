@@ -113,13 +113,14 @@ func zfsOffers(b plan.Builder, now func() time.Time) func(ui.Target) (string, []
 		}
 		switch t.Kind {
 		case "filesystem":
-			offers := append([]actions.Offer{snapshotCreate(b, t.Names, now), createChild(b, n), createEncrypted(b, n), createVolume(b, n)},
+			offers := append([]actions.Offer{snapshotCreate(b, t.Names, now), recoverFiles(n), createChild(b, n), createEncrypted(b, n), createVolume(b, n)},
 				datasetOffers(b, n, true)...)
 			return n, append(offers, keyOffers(b, n)...)
 		case "volume":
 			return n, append([]actions.Offer{snapshotCreate(b, t.Names, now), resizeVolume(b, n)}, datasetOffers(b, n, false)...)
 		case "snapshot":
-			return n, snapshotOffers(b, n)
+			ds, _, _ := strings.Cut(n, "@")
+			return n, append(snapshotOffers(b, n), recoverFiles(ds))
 		case "pool":
 			return n, append(poolOffers(b, n), createPool(b), importPool(b))
 		case "pools": // no pool imported: a new one, or an import

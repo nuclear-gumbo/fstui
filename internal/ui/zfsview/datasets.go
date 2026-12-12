@@ -183,6 +183,9 @@ func (v *Datasets) Update(msg tea.Msg) (ui.Screen, tea.Cmd) {
 		clear(v.marked) // what they named may be gone
 		return v, v.changed()
 	}
+	if r, ok := msg.(ui.RecoverFilesMsg); ok && v.opts.Recovery != nil {
+		return v, openRecover(v.opts.Recovery.Source, r.Dataset, *v.opts.Recovery)
+	}
 	if k, ok := msg.(tea.KeyPressMsg); ok {
 		return v, v.keyPress(k)
 	}

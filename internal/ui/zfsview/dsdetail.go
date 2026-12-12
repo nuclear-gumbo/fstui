@@ -61,23 +61,24 @@ const (
 var sortNames = [numSorts]string{"created", "used", "referenced"}
 
 type dsDetail struct {
-	ds      name.Dataset
-	typ     zfs.DatasetType
-	tab     int
-	scroll  int
-	props   poller[dsProps]
-	snaps   poller[dsSnaps]
-	allow   poller[dsAllow]
-	sortBy  int
-	reverse bool
-	started bool // its reads have been started
-	order   derived[listKey, []zfs.SnapshotRow]
+	recovery bool // R opens file recovery on the dataset
+	ds       name.Dataset
+	typ      zfs.DatasetType
+	tab      int
+	scroll   int
+	props    poller[dsProps]
+	snaps    poller[dsSnaps]
+	allow    poller[dsAllow]
+	sortBy   int
+	reverse  bool
+	started  bool // its reads have been started
+	order    derived[listKey, []zfs.SnapshotRow]
 }
 
 func newDSDetail(src DatasetSource, ds name.Dataset, typ zfs.DatasetType, o DatasetsOptions) *dsDetail {
 	s := ds.String()
 	return &dsDetail{
-		ds: ds, typ: typ,
+		ds: ds, typ: typ, recovery: o.Recovery != nil,
 		props: poller[dsProps]{
 			Read: func(ctx context.Context) (dsProps, error) {
 				d, err := src.DatasetProperties(ctx, ds)
@@ -361,8 +362,11 @@ func (d *dsDetail) snapshotLines(disp ui.Display, now time.Time) []string {
 	}
 	lines := []string{
 		muted.Render(fmt.Sprintf("%d %s, sorted by %s, %s", len(list), format.Plural(len(list), "snapshot", "snapshots"), sortNames[d.sortBy], order)),
-		muted.Render(snapshotHeader(nameCol)),
 	}
+	if d.recovery && d.typ == zfs.Filesystem {
+		lines = append(lines, muted.Render("R recovers files deleted or changed since these snapshots."))
+	}
+	lines = append(lines, muted.Render(snapshotHeader(nameCol)))
 	for _, s := range list {
 		lines = append(lines, snapshotRow(disp, s, shortSnap(s.Name), nameCol, now))
 	}

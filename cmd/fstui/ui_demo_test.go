@@ -259,6 +259,18 @@ func TestUIRecoverFiles(t *testing.T) {
 	d.Key("y").Key("enter").Shows("Recover Files").Lacks("deleted  downloads/").Key("esc").Lacks("Recover Files")
 }
 
+// File recovery is in the changes of a filesystem and of a snapshot,
+// besides R: where someone looking for a deleted file goes.
+func TestUIRecoverFromMenus(t *testing.T) {
+	d := demoUI(t)
+	d.Key("2").Click("home").Key("a").Shows("f  Recover Deleted or Changed Files")
+	choose(d, "f  Recover Deleted or Changed Files")
+	d.Shows("Recover Files: tank/home").Key("esc").Lacks("Recover Files")
+	d.Key("3").Click("tank/home@").Key("a")
+	choose(d, "f  Recover Deleted or Changed Files")
+	d.Shows("Recover Files: tank/home")
+}
+
 // Snapshots marked with m get one change for all of them.
 func TestUIMarkedSnapshots(t *testing.T) {
 	d := demoUI(t)
