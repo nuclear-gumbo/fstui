@@ -14,6 +14,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ### Changed
 
+- Messages, hints and empty states are shorter. They state the fact or the action, without explanations, and no longer repeat the key bar.
 - `fstui check` reports problems and exits with the status monitoring systems expect: 0 nothing wrong, 1 a warning, 2 an error, 3 something could not be read.
 - The Schedules tab runs `fstui check --new` and keeps its output. Cron mails it, and the systemd unit fails while a problem is open.
 - `notifications.hosts` is now `check.hosts`. The key action `test_channel` is now `test_host`.

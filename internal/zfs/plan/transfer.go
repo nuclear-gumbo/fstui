@@ -191,13 +191,13 @@ func describeTransfer(p *mutate.Plan, rep zfs.TransferReport, o zfs.SendOptions)
 		affects(p, fmt.Sprintf("creates %s without mounting it (zfs receive -u); it takes its mountpoint from the dataset above", rep.Target.Name))
 	}
 	if len(rep.Steps) > 0 {
-		affects(p, "holds what it sends with tag "+TransferHold+" until it is received; a transfer stopped or failed keeps the holds, so it can be resumed")
+		affects(p, "holds what it sends with tag "+TransferHold+" until received; a stopped transfer keeps the holds to resume")
 		if !rep.Resumable {
 			affects(p, "a stream cut off cannot be resumed: the target pool's extensible_dataset feature is not enabled")
 		}
 	}
 	if rep.Abort {
-		p.Blocked = append(p.Blocked, "abort the partly received stream first (Abort a Partial Receive on "+show(rep.Target.Name)+"), which deletes what arrived of it")
+		p.Blocked = append(p.Blocked, "abort the partly received stream first (Abort a Partial Receive on "+show(rep.Target.Name)+"); it deletes what arrived")
 	}
 	if rep.RollbackTo != "" {
 		fix := "rolling " + show(rep.Target.Name) + " back to " + show(rep.RollbackTo) + " (its own change) would allow it"

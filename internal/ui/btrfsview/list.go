@@ -46,7 +46,7 @@ type Options struct {
 }
 
 // otherHostNote is what a view that needs the kernel says on another host.
-const otherHostNote = "fstui reads %s through the kernel's own interface, which it reaches only on the machine it runs on. Run fstui on that host to see them."
+const otherHostNote = "Not supported on remote hosts."
 
 // The view numbers, as the view bar shows them; 8 and 9 are the views
 // every backend shares, and the dashboard is on 0.

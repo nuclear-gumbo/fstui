@@ -284,7 +284,7 @@ func (s *Settings) value(path string) string {
 // noFile says why nothing can be saved, when the user's file is unknown.
 func (s *Settings) noFile() bool {
 	if s.file == "" {
-		s.message = "Changes cannot be saved: fstui could not find your config file (the notice at startup says why)."
+		s.message = "Cannot save: no config file found."
 		return true
 	}
 	return false
@@ -298,7 +298,7 @@ func (s *Settings) change(set config.Spec) tea.Cmd {
 		return nil
 	}
 	if s.cfg.Sources[set.Path] == config.FlagSource {
-		s.message = set.Path + " was given on the command line and stays as given for this session."
+		s.message = set.Path + " is set on the command line for this session."
 		return nil
 	}
 	if set.KeyFile {

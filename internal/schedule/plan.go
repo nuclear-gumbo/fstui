@@ -113,7 +113,7 @@ func (c *change) need(tools ...execute.Tool) {
 // script; the plan is blocked when there is none.
 func (c *change) binary() string {
 	if c.b.Binary == nil {
-		block(c.p, true, "fstui cannot find its own file, which the schedule must name; start it by its full path")
+		block(c.p, true, "cannot find the fstui binary; start fstui by its full path")
 		return ""
 	}
 	bin, err := c.b.Binary()

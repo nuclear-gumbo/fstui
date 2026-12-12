@@ -43,7 +43,7 @@ var minData = map[string]int{"": 1, "mirror": 2, "raidz1": 2, "raidz2": 3, "raid
 var parity = map[string]int{"raidz1": 1, "raidz2": 2, "raidz3": 3}
 
 // ErrNoInventory is returned where fstui cannot list devices.
-var ErrNoInventory = errors.New("creating a pool needs lsblk to list the devices, and fstui did not find it")
+var ErrNoInventory = errors.New("creating a pool needs lsblk")
 
 func (s PoolSpec) params() map[string]string {
 	return map[string]string{

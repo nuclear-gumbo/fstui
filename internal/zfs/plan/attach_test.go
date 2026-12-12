@@ -101,7 +101,7 @@ func TestDetach(t *testing.T) {
 		t.Errorf("last healthy side: %q", blocked(p))
 	}
 	p, _ = Builder{R: mirrorPool("raidz2")}.DeviceChange(t.Context(), mutate.DeviceDetach, "tank", "/dev/x1")
-	if !strings.Contains(blocked(p), "/dev/x1 is not a side of a mirror") {
+	if !strings.Contains(blocked(p), "/dev/x1 is not in a mirror") {
 		t.Errorf("raidz member: %q", blocked(p))
 	}
 }

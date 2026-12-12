@@ -141,7 +141,7 @@ var builtin = []rule{
 	},
 	{
 		Name: "checkpoint-held", Metric: "checkpoint_age", Op: ">", Value: "24h", Severity: "warning",
-		Text: "{pool} has held a checkpoint for {value}; remove, attach, detach, split and reguid are blocked until it is discarded",
+		Text: "{pool} has held a checkpoint for {value}; device changes are blocked until it is discarded",
 	},
 	{
 		Name: "slow-reads", Metric: "read_wait", Op: ">", Value: "50", Severity: "warning",
@@ -165,15 +165,15 @@ var builtin = []rule{
 	},
 	{
 		Name: "btrfs-low-unallocated", Metric: "btrfs_metadata_room", Op: "<", Value: "1G", Severity: "warning",
-		Text: "{name} is running out of room for new metadata: {value} unallocated per device (upstream asks for {threshold})",
+		Text: "{name} is low on unallocated space: {value} per device (needs {threshold})",
 	},
 	{
 		Name: "btrfs-raid56-metadata", Metric: "btrfs_parity_metadata", Op: ">", Value: "0", Severity: "error",
-		Text: "{name} keeps its metadata in RAID5 or RAID6; upstream says to use raid1 or raid1c3",
+		Text: "{name} has RAID5/6 metadata; use raid1 or raid1c3",
 	},
 	{
 		Name: "btrfs-unfinished-conversion", Metric: "btrfs_profiles", Op: ">", Value: "0", Severity: "warning",
-		Text: "{name} has two profiles for the same data: a conversion did not finish",
+		Text: "{name} has an unfinished profile conversion",
 	},
 	{
 		Name: "btrfs-scrub-errors", Metric: "btrfs_scrub_errors", Op: ">", Value: "0", Severity: "warning",

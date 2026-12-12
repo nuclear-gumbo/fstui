@@ -103,7 +103,7 @@ func removeDataPlan(p *mutate.Plan, st zfs.PoolStatus, pool string, top *zfs.Vde
 	for _, l := range DataLayouts(st) {
 		raidz = raidz || strings.HasPrefix(l, "raidz") || l == "draid"
 	}
-	blockIf(p, raidz, "zpool remove cannot take "+show(top.Name.Raw())+" out of "+show(pool)+", which has raidz or draid vdevs")
+	blockIf(p, raidz, "zpool remove cannot take "+show(top.Name.Raw())+" out of "+show(pool)+": it has raidz or draid vdevs")
 	var free uint64
 	others := 0
 	for _, v := range st.Data.Children {

@@ -155,7 +155,7 @@ func (r *Remote) Syslog(line string) error {
 
 // ErrLockOpenToOthers is returned for a lock file on a host that others
 // there can open: any of them could hold it and keep every fstui out.
-var ErrLockOpenToOthers = errors.New("other users there can open it, so any of them could hold it; remove it when no fstui is in write mode")
+var ErrLockOpenToOthers = errors.New("other users can open it; remove it when no fstui is in write mode")
 
 // privateLockFile makes sure the lock file at path is a regular file of
 // the login's that no one else can open, before flock uses it: flock(1)

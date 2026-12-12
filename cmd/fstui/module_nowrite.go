@@ -36,5 +36,5 @@ func startWrite(*writeFlags, writeHooks, int) (ui.Actions, []ui.Screen, string, 
 
 // withSchedules: without the write module, schedules are only shown.
 func withSchedules(h writeHooks, _ schedule.Reader) (writeHooks, string) {
-	return h, "Changing schedules needs the write module, which this build leaves out"
+	return h, "This build cannot change schedules"
 }

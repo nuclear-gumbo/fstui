@@ -120,7 +120,7 @@ func (w *diffWindow) Render(d ui.Display, width, height int) string {
 	case !w.err.IsEmpty():
 		lines = []string{
 			d.Palette.Style(theme.Error).Render(ansi.Truncate(w.err.FirstLine().Display(), iw, "…")),
-			muted.Render("Without root, this needs the delegated diff permission."),
+			muted.Render("Needs root or the diff permission."),
 		}
 	case len(w.entries) == 0:
 		lines = []string{"Nothing changed since " + termtext.New(w.snap).Display() + "."}

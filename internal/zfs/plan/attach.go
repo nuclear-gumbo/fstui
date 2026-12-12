@@ -155,7 +155,7 @@ func (b Builder) expandPlan(ctx context.Context, p *mutate.Plan, pool name.Pool,
 	}
 	affects(p,
 		fmt.Sprintf("%s grows from %d to %d devices: %s more, before parity padding", show(vdev.Name.Raw()), width, width+1, gain),
-		fmt.Sprintf("data already written keeps its ratio (%d data to %d parity) until it is rewritten, so free space grows by less than a new %d-wide vdev would give", width-parity, parity, width+1),
+		fmt.Sprintf("data already written keeps its %d data to %d parity ratio until rewritten; free space grows less than a new %d-wide vdev would give", width-parity, parity, width+1),
 		"every block of the vdev is copied across the devices in the background; the pool stays in use, and a scrub follows")
 	p.Irreversible = []string{"A raidz vdev never gets narrower: the device stays in it until the pool is destroyed."}
 	return nil
@@ -166,7 +166,7 @@ func (b Builder) expandPlan(ctx context.Context, p *mutate.Plan, pool name.Pool,
 func replacePlan(p *mutate.Plan, st zfs.PoolStatus, device, parent *zfs.Vdev, dev string) {
 	switch {
 	case isCacheOrSpare(st, dev):
-		blockIf(p, true, show(dev)+" is a cache device or a spare, which are not replaced: remove it and add the new one")
+		blockIf(p, true, show(dev)+" is a cache device or spare; remove it and add the new one")
 	case parent != nil && (parent.Type == "replacing" || parent.Type == "spare"):
 		blockIf(p, true, show(dev)+" is already being replaced, or a spare stands in for it: let the resilver finish, or detach first")
 	default:

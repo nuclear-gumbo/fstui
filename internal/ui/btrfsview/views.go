@@ -159,7 +159,7 @@ func problemLines(d ui.Display, rows []fsRow, width int, expert bool) []string {
 	muted := d.Palette.Style(theme.Muted)
 	for _, r := range rows {
 		if len(r.f.Missing) > 0 {
-			for _, l := range wrap(r.f.Name()+": not read here, so shown as ?: "+missingText(r.f.Missing), width) {
+			for _, l := range wrap(r.f.Name()+": ? is "+missingText(r.f.Missing), width) {
 				out = append(out, muted.Render(l))
 			}
 		}
@@ -174,7 +174,7 @@ func missingText(missing []string) string {
 	for _, m := range missing {
 		switch m {
 		case "device sizes":
-			out = append(out, "device sizes (read through the kernel on the machine fstui runs on)")
+			out = append(out, "device sizes (remote host)")
 		default:
 			out = append(out, m+" (not in this kernel's sysfs)")
 		}
@@ -354,7 +354,7 @@ func partialNote(d ui.Display, partial bool) []string {
 	if !partial {
 		return nil
 	}
-	return []string{d.Palette.Style(theme.Muted).Render("Some are not shown: fstui is not root, and lists only those below directories it may open.")}
+	return []string{d.Palette.Style(theme.Muted).Render("Some are hidden: without root, only those in readable directories are listed.")}
 }
 
 const dateWidth = len("2006-01-02 15:04")
@@ -380,7 +380,7 @@ func NewSubvolumes(src Source, o Options) ui.Screen {
 	return newList(&list[subRow]{
 		name: "Subvolumes", noun: "subvolume", nouns: "subvolumes", number: subvolumesView, interval: refreshSubs,
 		empty: "No subvolumes but the top level.",
-		next:  "Subvolumes made with btrfs subvolume create show here.",
+		next:  "btrfs subvolume create makes one.",
 		columns: []column{
 			{title: "PATH", path: true},
 			{title: "FILESYSTEM", width: 16},
@@ -394,7 +394,7 @@ func NewSubvolumes(src Source, o Options) ui.Screen {
 		below: func(d ui.Display, rows []subRow, _ int) []string {
 			return partialNote(d, slices.ContainsFunc(rows, func(r subRow) bool { return r.partial }))
 		},
-		unavailable: otherHost(o, "subvolumes"),
+		unavailable: otherHost(o),
 	}, read, o)
 }
 
@@ -412,7 +412,7 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 	return newList(&list[snapRow]{
 		name: "Snapshots", noun: "snapshot", nouns: "snapshots", number: snapshotsView, interval: refreshSubs,
 		empty: "No snapshots.",
-		next:  "Snapshots made with btrfs subvolume snapshot show here.",
+		next:  "btrfs subvolume snapshot makes one.",
 		columns: []column{
 			{title: "PATH", path: true},
 			{title: "OF", width: 24, path: true},
@@ -430,16 +430,16 @@ func NewSnapshots(src Source, o Options) ui.Screen {
 		below: func(d ui.Display, rows []snapRow, _ int) []string {
 			return partialNote(d, slices.ContainsFunc(rows, func(r snapRow) bool { return r.partial }))
 		},
-		unavailable: otherHost(o, "snapshots"),
+		unavailable: otherHost(o),
 	}, read, o)
 }
 
-// otherHost is otherHostNote for what, on another host; "" here.
-func otherHost(o Options, what string) string {
+// otherHost is otherHostNote on another host; "" here.
+func otherHost(o Options) string {
 	if !o.OtherHost {
 		return ""
 	}
-	return fmt.Sprintf(otherHostNote, what)
+	return otherHostNote
 }
 
 // Views are the Btrfs views in view-bar order, the dashboard first.

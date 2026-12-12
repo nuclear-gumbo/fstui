@@ -85,7 +85,7 @@ func viaSSH(name, dest string) string { return name + " via ssh to " + dest }
 
 // remoteNoDevices is why changes that pick disks are disabled on a host
 // shown over ssh.
-const remoteNoDevices = "needs the host's list of disks, which fstui does not read over ssh"
+const remoteNoDevices = "not supported on remote hosts"
 
 // withSchedules adds the Schedules tab's changes to the backend's, when
 // the backend runs the system's tools, or says why it did not.
@@ -96,12 +96,12 @@ func withSchedules(h writeHooks, r schedule.Reader) (writeHooks, string) {
 	}
 	switch {
 	case h.host != "":
-		return h, "fstui changes schedules only on this machine, not on a host it shows over ssh"
+		return h, "Schedules cannot be changed on remote hosts"
 	case h.simulate != nil: // the demo: its steps are carried out in its own system
 		b.Binary = func() (string, error) { return "/usr/bin/fstui", nil }
 		b.Unprivileged, b.Has = false, func(execute.Tool) bool { return true }
 	case h.offers == nil || h.tools == nil:
-		return h, "Changing schedules needs a storage backend, which this build leaves out"
+		return h, "This build cannot change schedules"
 	}
 	offers, rebuild := h.offers, h.rebuild
 	h.offers = actions.Either(actions.ScheduleOffers(b), offers)

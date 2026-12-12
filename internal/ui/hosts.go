@@ -186,7 +186,7 @@ func (h *hostList) Render(d Display, width, height int) string {
 		lines = append(lines, fit(line, iw))
 		h.rows = append(h.rows, i)
 	}
-	lines = append(lines, "", muted.Render(fit("Hosts are reached over SSH; the Config view's Hosts tab adds them.", iw)))
+	lines = append(lines, "", muted.Render(fit("Config (9), Hosts tab adds hosts.", iw)))
 	return Panel{Title: "Hosts", Focused: true}.Render(d, strings.Join(lines, "\n"), w, min(height, len(lines)+2))
 }
 

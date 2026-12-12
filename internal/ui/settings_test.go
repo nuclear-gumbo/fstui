@@ -337,7 +337,7 @@ func TestSettingsWithoutAUserFile(t *testing.T) {
 	cfg := config.Default()
 	s := NewSettings("", []string{config.SystemFile}, cfg, []string{"default"}, parseFiles, nil)
 	s.change(s.list[0])
-	if len(s.pending) != 0 || !strings.Contains(s.message, "cannot be saved") {
+	if len(s.pending) != 0 || !strings.Contains(s.message, "Cannot save") {
 		t.Errorf("pending %v, message %q", s.pending, s.message)
 	}
 	s.startReview()

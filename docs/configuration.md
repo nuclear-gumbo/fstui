@@ -186,7 +186,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `ui.storage` | `auto` | `auto`, `zfs`, `btrfs` | Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides; applies after a restart |
 | `ui.cursor_blink` | `true` | `true`, `false` | A typing cursor blinks |
 | `ui.split_from` | `120` | 80 to 1000 | Terminal width from which a list and the selected item's detail sit side by side |
-| `ui.text_width` | `110` | 60 to 1000 | The widest a line of text runs in the Config view before it wraps, so a wide terminal does not spread a sentence across it |
+| `ui.text_width` | `110` | 60 to 1000 | Widest line of text in the Config view before it wraps |
 
 #### `events:`
 
@@ -243,7 +243,7 @@ Durations are written like `30s`, `5m`, `24h`. Keys, colours, event filters, das
 | `tune.small_ratio` | `8` | 2 to 1024 | Records this many times the average request are too large for it |
 | `tune.large_ratio` | `4` | 2 to 1024 | Requests this many records long are too large for the records |
 | `tune.l2_headers_mib` | `64` | 1 to 1048576 | MiB of L2ARC headers worth weighing against its hits |
-| `tune.busy_write_mib` | `2` | 0 to 1.048576e+06 | MiB per second applications write below which ZFS's own bookkeeping can outweigh the data, so amplification is not called a mismatch |
+| `tune.busy_write_mib` | `2` | 0 to 1.048576e+06 | Below this write rate (MiB/s), write amplification is never called a mismatch |
 | `tune.amplification_fits` | `1.5` | 1 to 100 | Writes within this many times what the layout explains fit |
 | `tune.amplification_mismatch` | `3` | 1 to 1000 | Writes past this many times what the layout explains are a mismatch |
 | `tune.ghost_share` | `0.25` | 0 to 1 | Share of ARC misses just evicted that points at a larger ARC |

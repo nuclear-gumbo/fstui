@@ -177,7 +177,7 @@ func (b Builder) importChecks(ctx context.Context, p *mutate.Plan, pool zfs.Impo
 	text := strings.ToLower(joinTexts(pool.Status) + " " + joinTexts(pool.Action))
 	switch {
 	case strings.Contains(text, "another system"):
-		blockIf(p, true, "zpool says "+show(pool.Name.Raw())+" was last used by another system: importing it while that system still uses it destroys it, and fstui does not force it (-f)")
+		blockIf(p, true, show(pool.Name.Raw())+" was last used by another system; forced import (-f) is not supported")
 	case pool.State != "ONLINE" && pool.State != "DEGRADED":
 		blockIf(p, true, "zpool says "+show(pool.Name.Raw())+" cannot be imported ("+pool.State+"): "+joinTexts(pool.Action))
 	case pool.State == "DEGRADED":

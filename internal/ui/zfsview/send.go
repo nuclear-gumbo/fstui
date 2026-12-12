@@ -89,7 +89,7 @@ func (w *sendWindow) estimate() tea.Cmd {
 				msg.errs[i] = termtext.New("the key of " + ds + " is not loaded; only a raw send (w) works")
 				continue
 			case e.encrypted && !opts.Raw && s.From == "":
-				msg.warnings = append(msg.warnings, ds+" is encrypted: without w (raw) its stream carries the data decrypted")
+				msg.warnings = append(msg.warnings, ds+" is encrypted; without w (raw) it is sent decrypted")
 			}
 			est, err := src.EstimateSend(ctx, s, opts)
 			if err != nil {
@@ -285,7 +285,7 @@ func (w *sendWindow) Render(d ui.Display, width, height int) string {
 	switch {
 	case !w.err.IsEmpty():
 		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Truncate(w.err.Display(), iw, "…")),
-			muted.Render("Without root, this needs the delegated send permission."))
+			muted.Render("Needs root or the send permission."))
 	case w.loading && w.sizes == nil:
 		lines = append(lines, muted.Render("Asking zfs…"))
 	default:

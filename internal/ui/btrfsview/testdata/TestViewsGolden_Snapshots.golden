@@ -2,4 +2,4 @@
 > snaps/home-1                                   home                      fstuitest_capra…  2026-12-01 10:30  yes      
   snaps/old                                      (gone)                    fstuitest_capra…  2026-12-01 09:30  yes      
 
-Some are not shown: fstui is not root, and lists only those below directories it may open.
+Some are hidden: without root, only those in readable directories are listed.

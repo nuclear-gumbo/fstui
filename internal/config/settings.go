@@ -87,7 +87,7 @@ var registry = []Spec{
 	restart(choiceSpec("ui.storage", "Whose views fstui opens on when it has both ZFS and Btrfs: auto is the first with something to show, ZFS first; --storage overrides", []string{StorageAuto, StorageZFS, StorageBtrfs}, func(c *Config) *string { return &c.UI.Storage })),
 	boolSpec("ui.cursor_blink", "A typing cursor blinks", func(c *Config) *bool { return &c.UI.CursorBlink }),
 	intSpec("ui.split_from", "Terminal width from which a list and the selected item's detail sit side by side", 80, 1000, func(c *Config) *int { return &c.UI.SplitFrom }),
-	intSpec("ui.text_width", "The widest a line of text runs in the Config view before it wraps, so a wide terminal does not spread a sentence across it", 60, 1000, func(c *Config) *int { return &c.UI.TextWidth }),
+	intSpec("ui.text_width", "Widest line of text in the Config view before it wraps", 60, 1000, func(c *Config) *int { return &c.UI.TextWidth }),
 
 	intSpec("events.retention", "Events kept in memory", retentionMin, retentionMax, func(c *Config) *int { return &c.Events.Retention }),
 	intSpec("dashboard.columns", "Dashboard columns; 0 chooses by the terminal's width", 0, dashboardColumnsMax, func(c *Config) *int { return &c.Dashboard.Columns }),
@@ -116,7 +116,7 @@ var registry = []Spec{
 	intSpec("tune.small_ratio", "Records this many times the average request are too large for it", 2, 1024, func(c *Config) *int { return &c.Tune.SmallRatio }),
 	intSpec("tune.large_ratio", "Requests this many records long are too large for the records", 2, 1024, func(c *Config) *int { return &c.Tune.LargeRatio }),
 	intSpec("tune.l2_headers_mib", "MiB of L2ARC headers worth weighing against its hits", 1, 1<<20, func(c *Config) *int { return &c.Tune.L2HeadersMiB }),
-	floatSpec("tune.busy_write_mib", "MiB per second applications write below which ZFS's own bookkeeping can outweigh the data, so amplification is not called a mismatch", 0, 1<<20, func(c *Config) *float64 { return &c.Tune.BusyWriteMiB }),
+	floatSpec("tune.busy_write_mib", "Below this write rate (MiB/s), write amplification is never called a mismatch", 0, 1<<20, func(c *Config) *float64 { return &c.Tune.BusyWriteMiB }),
 	floatSpec("tune.amplification_fits", "Writes within this many times what the layout explains fit", 1, 100, func(c *Config) *float64 { return &c.Tune.AmplificationFits }),
 	floatSpec("tune.amplification_mismatch", "Writes past this many times what the layout explains are a mismatch", 1, 1000, func(c *Config) *float64 { return &c.Tune.AmplificationMismatch }),
 	floatSpec("tune.ghost_share", "Share of ARC misses just evicted that points at a larger ARC", 0, 1, func(c *Config) *float64 { return &c.Tune.GhostShare }),

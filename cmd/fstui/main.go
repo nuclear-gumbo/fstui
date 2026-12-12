@@ -283,7 +283,7 @@ func build(l launch, choice ui.HostEntry, wf *writeFlags, carried []string) (m u
 	local := choice.Name == "" || choice.Name == config.LocalHost
 	empty := local && len(backends.screens) == 0 && !backends.hasBtrfs
 	if empty && hosts == nil {
-		notices = append(notices, "Nothing to show on this machine: it has neither ZFS nor a mounted Btrfs.")
+		notices = append(notices, "No ZFS or Btrfs on this machine.")
 	}
 	schedules := newSchedules(files, cfg, &backends)
 	actions, writeScreens, mode, closeWrite, writeNotices := startWrite(wf, backends.write, cfg.Limits.AuditEntries)

@@ -144,7 +144,7 @@ func (r Run) newEvents(ctx context.Context, state State) (out []events.Event, la
 		// newest events, so a last ID beyond them was never the kernel's:
 		// start again from the newest, or no event would be reported
 		// until the next boot.
-		return nil, ring, "the last kernel event recorded was newer than any the kernel holds; starting again from the newest"
+		return nil, ring, "kernel event IDs reset; starting from the newest"
 	}
 	newest := last
 	for _, e := range evs {
@@ -155,9 +155,9 @@ func (r Run) newEvents(ctx context.Context, state State) (out []events.Event, la
 	}
 	switch {
 	case first && r.Keep:
-		return nil, newest, "first run: kernel events from before it are not reported"
+		return nil, newest, "first run: earlier kernel events not reported"
 	case first:
-		return nil, newest, "kernel events are reported after fstui check --new has run once"
+		return nil, newest, ""
 	}
 	return out, newest, ""
 }

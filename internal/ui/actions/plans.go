@@ -193,7 +193,7 @@ func (v *Plans) Render(d ui.Display, width, height int) string {
 	muted := d.Palette.Style(theme.Muted)
 	if len(v.list) == 0 {
 		lines := []string{"No saved plans.", ""}
-		lines = append(lines, wrapStyled(muted, "ctrl+s in a confirmation window saves the change here; enter here makes it.", width)...)
+		lines = append(lines, wrapStyled(muted, "ctrl+s in a confirmation saves a change here; enter applies it.", width)...)
 		if v.err != nil {
 			lines = append(lines, d.Palette.Style(theme.Error).Render(fitW(v.err.Error(), width)))
 		}
@@ -259,7 +259,7 @@ func (v *Plans) detail(d ui.Display, width int) []string {
 		}
 		out = append(out, field(label, termtext.New(strings.Join(st, " ")).Display()))
 	}
-	return append(out, "", muted.Render(fitW("Applying it checks the system first and works out the command again.", width)))
+	return append(out, "", muted.Render(fitW("Applying re-checks the system first.", width)))
 }
 
 func savedTime(rfc string) string {

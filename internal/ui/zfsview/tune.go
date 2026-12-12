@@ -268,10 +268,10 @@ func (p *Pools) tuneLines(disp ui.Display, width int) []string {
 	if w.Start.At.IsZero() {
 		return []string{muted.Render("Starting to measure " + p.detail.pool.String())}
 	}
-	head := fmt.Sprintf("Measured for %s. enter shows the figures behind each answer; r starts over.", format.Age(w.Now.At.Sub(w.Start.At)))
+	head := fmt.Sprintf("Measured for %s.", format.Age(w.Now.At.Sub(w.Start.At)))
 	lines := []string{muted.Render(ansi.Wrap(head, width, ""))}
 	if t.walking != nil {
-		lines = append(lines, muted.Render("Reading file metadata for the compression question; leaving the tab stops it."))
+		lines = append(lines, muted.Render("Measuring compression per file…"))
 	}
 	if w.Restarted {
 		lines = append(lines, muted.Render("Measuring started again: "+p.detail.pool.String()+"'s counters were reset (an export and import)."))

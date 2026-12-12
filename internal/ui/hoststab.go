@@ -207,7 +207,7 @@ func (h *Hosts) listKey(msg tea.KeyPressMsg) tea.Cmd {
 
 func (h *Hosts) openForm(x config.Host) {
 	if h.file == "" {
-		h.message = "Hosts cannot be changed: fstui could not find your config file (the notice at startup says why)."
+		h.message = "Cannot save: no config file found."
 		return
 	}
 	title := "New Host"
@@ -220,9 +220,9 @@ func (h *Hosts) openForm(x config.Host) {
 
 func hostFields(map[string]string) []formField {
 	return []formField{
-		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _, as --host and the host list show it: pve1"},
-		{key: "destination", label: "Destination", group: "Host", hint: "An alias from ~/.ssh/config, or user@host: root@pve1. ssh HOST must log in without a password prompt"},
-		{key: "identity_file", label: "Key file", group: "Host", placeholder: "remote.identity_file, or your ssh configuration", hint: "The private key to log in with, used alone. enter or a click lists the keys in ~/.ssh; you can also type a path."},
+		{key: "name", label: "Name", group: "Host", hint: "Lower-case letters, digits, - and _: pve1"},
+		{key: "destination", label: "Destination", group: "Host", hint: "user@host or an ~/.ssh/config alias; logs in without a password"},
+		{key: "identity_file", label: "Key file", group: "Host", placeholder: "default", hint: "Private key for this host. enter lists the keys in ~/.ssh."},
 	}
 }
 
@@ -273,7 +273,7 @@ func (h *Hosts) remove(name string) {
 // list keeps the rows' order, and at least one machine stays checked.
 func (h *Hosts) toggle(name string) {
 	if h.file == "" {
-		h.message = "This cannot be changed: fstui could not find your config file (the notice at startup says why)."
+		h.message = "Cannot save: no config file found."
 		return
 	}
 	if file := h.cfg.Target(h.file, "check.hosts"); file != h.cfg.Target(h.file, "hosts") {
@@ -282,7 +282,7 @@ func (h *Hosts) toggle(name string) {
 	}
 	on := slices.Contains(h.checked(), name)
 	if on && len(h.checked()) == 1 {
-		h.message = "fstui check needs a machine to look at; tick another first."
+		h.message = "At least one machine must be checked."
 		return
 	}
 	want := map[string]bool{name: !on}
@@ -339,7 +339,7 @@ func (h *Hosts) stage() *fileReview {
 	}
 	if string(next) == string(cur) {
 		h.dropEdit()
-		h.message = "No changes to save: " + file + " says this already. If its hosts are not listed here, the notice at startup says why fstui does not read it."
+		h.message = "No changes to save."
 		return nil
 	}
 	r, err := newFileReview(h.file, file, cur, next)
@@ -404,7 +404,7 @@ func (h *Hosts) render(d Display, width, height int) string {
 		lines = append(lines, ansi.Truncate(marker+box+"     "+pad(nameCol, n)+"  "+dest, width, "…"))
 	}
 	if len(h.hosts()) == 0 {
-		lines = append(lines, "", ansi.Wrap("No other hosts yet. "+keyName(keys.Actions)+" adds one; docs/remote.md says what a host needs.", width, ""))
+		lines = append(lines, "", ansi.Wrap("No other hosts. "+keyName(keys.Actions)+" adds one.", width, ""))
 	}
 	if h.edit != nil {
 		lines = append(lines, "", ansi.Wrap("Unsaved changes; "+keyName(keys.Save)+" reviews them.", width, ""))
@@ -441,7 +441,7 @@ func (h *Hosts) onKeyFile() bool {
 // (remote.identity_file or ssh's own choice).
 func (h *Hosts) pickKey() tea.Cmd {
 	home, _ := os.UserHomeDir() // without one, only none is offered
-	opts := []PickOption{{Label: "None", Note: "remote.identity_file, or your ssh configuration and agent"}}
+	opts := []PickOption{{Label: "None", Note: "remote.identity_file or ssh config"}}
 	for _, k := range config.PrivateKeys(home) {
 		opts = append(opts, PickOption{Label: k, Value: k})
 	}

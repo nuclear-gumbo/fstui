@@ -50,7 +50,7 @@ func TestScrubNotScheduled(t *testing.T) {
 	p := poolsWithSchedules(t, map[string]zfs.ScrubSchedule{})
 	pressKey(p, "enter")
 	out := render(p, 110, 30) + texts(p.visibleWarnings())
-	for _, want := range []string{"no scrub scheduled", "No scrub is scheduled", "; no scrub is scheduled"} {
+	for _, want := range []string{"no scrub scheduled", "No scrub scheduled", "; no scrub is scheduled"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("lacks %q:\n%s", want, out)
 		}

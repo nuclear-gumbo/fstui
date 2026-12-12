@@ -88,7 +88,7 @@ func checkpointLine(c zfs.Checkpoint, exact bool) string {
 	if c.State == "DISCARDING" {
 		return "Checkpoint being discarded."
 	}
-	return fmt.Sprintf("Checkpoint taken %s, holds %s. Remove, attach, detach, split and reguid are blocked until it is discarded.",
+	return fmt.Sprintf("Checkpoint taken %s, holds %s. Device changes are blocked until it is discarded.",
 		c.Taken.Local().Format("2006-01-02 15:04"), format.Size(c.Space, exact))
 }
 
@@ -233,7 +233,7 @@ func (p *Pools) scheduleLine(d ui.Display, o zfs.Overview) string {
 	case !known:
 		return ""
 	case !scheduled:
-		return muted.Render("No scrub is scheduled: no OpenZFS scrub timer or Debian cron job covers this pool.")
+		return muted.Render("No scrub scheduled.")
 	case s.Next.IsZero():
 		return muted.Render("Scrubbed by " + shown(s.By) + ".")
 	}

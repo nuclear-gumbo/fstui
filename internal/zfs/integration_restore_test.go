@@ -129,7 +129,7 @@ func TestIntegrationRestoreFile(t *testing.T) {
 	}
 
 	p = restore("etc/app.conf", false)
-	if len(p.Blocked) == 0 || !strings.Contains(strings.Join(p.Blocked, "\n"), "/var/tmp can be changed by users other than root") {
+	if len(p.Blocked) == 0 || !strings.Contains(strings.Join(p.Blocked, "\n"), "/var/tmp is writable by users other than root") {
 		t.Errorf("root through /var/tmp: blocked %q", p.Blocked)
 	}
 }

@@ -89,7 +89,7 @@ func TestUISnapshotByMouse(t *testing.T) {
 	choose(d.Key("a").Shows("Changes:"), "Create Snapshot")
 	d.Shows("See What It Does")
 	d.Click("See What It Does").Shows(" Cancel ").Wait(2 * time.Second)
-	d.Click(" Create ").Shows("Done.").Click("esc closes").Lacks("esc closes")
+	d.Click(" Create ").Shows("Done (demo).").Click("esc closes").Lacks("esc closes")
 }
 
 // A pool's detail tabs by click, and its windows: the change menu (a
@@ -192,11 +192,11 @@ func TestUIBtrfs(t *testing.T) {
 	writeMode(d)
 	choose(d.Key("a"), "s  Scrub")
 	d.Shows("See What It Does").Click("See What It Does").Wait(2 * time.Second)
-	d.Click(" Scrub ").Shows("Done.").Click("esc closes").Lacks("esc closes")
+	d.Click(" Scrub ").Shows("Done (demo).").Click("esc closes").Lacks("esc closes")
 	// Cancel the scrub again, which also leaves the demo as it was for the
 	// next test: its state lasts as long as the test binary.
 	choose(d.Key("a"), "c  Cancel the Scrub")
-	d.Shows(" Go Back ").Wait(2 * time.Second).Click(" Cancel ").Click(" Cancel ").Shows("Done.").Click("esc closes")
+	d.Shows(" Go Back ").Wait(2 * time.Second).Click(" Cancel ").Click(" Cancel ").Shows("Done (demo).").Click("esc closes")
 }
 
 // A change saved for later from its confirmation, then found in the

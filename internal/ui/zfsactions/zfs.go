@@ -78,7 +78,7 @@ func readOnly(b plan.Builder, pool string, offers []actions.Offer) []actions.Off
 		})
 		return ro
 	}
-	why := pool + " is imported read-only (perhaps a look at its checkpoint), so nothing in it can change; to return to the present, export it (x) and import it again (I)"
+	why := pool + " is imported read-only; export (x) and import (I) to change it"
 	for i := range offers {
 		switch offers[i].Op { //nolint:exhaustive // only these leave a read-only pool alone
 		case mutate.PoolExport, mutate.PoolImport, mutate.PoolCreate:
@@ -352,7 +352,7 @@ func inventoryMissing(b plan.Builder) string {
 	case b.Devices == nil && b.NoDevices != "":
 		return b.NoDevices
 	case b.Devices == nil:
-		return "needs lsblk to list the disks, and fstui did not find it"
+		return "needs lsblk"
 	}
 	return ""
 }

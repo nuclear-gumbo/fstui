@@ -126,7 +126,7 @@ func TestPropertiesFormAndInherit(t *testing.T) {
 	w, _ := propsWindow(t, nil)
 	pressProp(w, "j") // compression
 	pressProp(w, "i")
-	if !strings.Contains(w.note, "not set on tank/a itself") {
+	if !strings.Contains(w.note, "not set on tank/a; nothing to inherit") {
 		t.Errorf("note %q", w.note)
 	}
 	pressProp(w, "j") // quota

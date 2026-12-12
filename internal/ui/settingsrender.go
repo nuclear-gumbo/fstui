@@ -31,7 +31,7 @@ func (s *Settings) render(d Display, width, height int) string {
 	}
 	msg := s.message
 	if msg == "" {
-		msg = fmt.Sprintf("Nothing is written until you review your changes with %s and confirm.", keyName(keys.Save))
+		msg = "Changes apply after review and confirmation."
 	}
 	head := []string{ansi.Truncate(msg, width, "…"), ""}
 	if s.section < 0 {

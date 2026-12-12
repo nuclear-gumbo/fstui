@@ -49,7 +49,7 @@ func (v *Events) list(d ui.Display, width, height int) string {
 	muted := d.Palette.Style(theme.Muted)
 	switch {
 	case !v.opts.Root:
-		return "ZFS events need root: zpool events refuses other users.\n" +
+		return "ZFS events need root.\n" +
 			muted.Render("Run fstui as root to see them.")
 	case v.poll.Loaded.IsZero() && !v.poll.LastErr.IsEmpty():
 		return "Could not read events\n" + v.poll.LastErr.Display()

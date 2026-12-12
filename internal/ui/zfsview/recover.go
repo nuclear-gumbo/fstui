@@ -99,7 +99,7 @@ func openRecover(src RecoverSource, ds string, o RecoveryOptions) tea.Cmd {
 func (w *recoverWindow) start() tea.Msg {
 	ds := termtext.New(w.ds).Display()
 	if w.opts.Remote {
-		return recoverOpenMsg{w: w, problem: "File recovery reads the files themselves, so it works only on the machine fstui runs on, not on another host."}
+		return recoverOpenMsg{w: w, problem: "File recovery is not supported on remote hosts."}
 	}
 	ctx := context.Background()
 	n, err := name.ParseDataset(w.ds)
@@ -113,20 +113,20 @@ func (w *recoverWindow) start() tea.Msg {
 	p := props[w.ds]
 	switch {
 	case p["type"] != "filesystem":
-		return recoverOpenMsg{w: w, problem: ds + " is not a filesystem: only files can be recovered."}
+		return recoverOpenMsg{w: w, problem: ds + " is not a filesystem."}
 	case p["keystatus"] == "unavailable":
-		return recoverOpenMsg{w: w, problem: "The key of " + ds + " is not loaded, so its files cannot be read."}
+		return recoverOpenMsg{w: w, problem: "The key of " + ds + " is not loaded."}
 	case p["mounted"] != "yes" || !filepath.IsAbs(p["mountpoint"]):
-		return recoverOpenMsg{w: w, problem: ds + " is not mounted, so its snapshots cannot be opened. Mount it first."}
+		return recoverOpenMsg{w: w, problem: ds + " is not mounted."}
 	case p["snapdir"] == "disabled":
-		return recoverOpenMsg{w: w, problem: "snapdir is disabled on " + ds + ", so its snapshots cannot be opened. Set snapdir to hidden in its Properties to recover files."}
+		return recoverOpenMsg{w: w, problem: "snapdir is disabled on " + ds + "; set it to hidden to recover files."}
 	}
 	rows, err := w.src.DatasetSnapshots(ctx, n)
 	if err != nil {
 		return recoverOpenMsg{w: w, problem: "Could not list the snapshots of " + ds + ": " + err.Error()}
 	}
 	if len(rows) == 0 {
-		return recoverOpenMsg{w: w, problem: ds + " has no snapshots to recover from."}
+		return recoverOpenMsg{w: w, problem: ds + " has no snapshots."}
 	}
 	tree := snapfiles.Tree{Mountpoint: filepath.Join(cmp.Or(w.opts.FileRoot, "/"), p["mountpoint"]), Limit: w.opts.Limit, Hide: w.opts.Hide}
 	for _, r := range slices.Backward(rows) { // newest first
@@ -271,7 +271,7 @@ func (w *recoverWindow) key(msg tea.KeyPressMsg) (ui.Modal, tea.Cmd) {
 		if e, ok := w.selected(); ok && len(e.Versions) > 0 {
 			return w, w.restore(e, e.Versions[0].Snapshot)
 		}
-		w.note = "The snapshots hold no other version of this to restore."
+		w.note = "No other version in the snapshots."
 	case key.Matches(msg, keyShowHidden):
 		w.all = !w.all
 		w.filter()
@@ -325,7 +325,7 @@ func (w *recoverWindow) open() tea.Cmd {
 		w.loading = true
 		return w.read(path.Join(w.rel, e.Name), "")
 	case len(e.Versions) == 0:
-		w.note = "The snapshots hold no other version of " + termtext.New(e.Name).Display() + "."
+		w.note = "No other version in the snapshots."
 		return nil
 	}
 	w.versions, w.vcursor = &e, 0
@@ -343,7 +343,7 @@ func (w *recoverWindow) up() tea.Cmd {
 // comes back to this window, read again, when it closes.
 func (w *recoverWindow) restore(e snapfiles.Entry, snap string) tea.Cmd {
 	if !w.opts.CanRestore {
-		w.note = "This build only reads: restoring needs the write module."
+		w.note = "This build cannot restore files."
 		return nil
 	}
 	t := ui.Target{Backend: "zfs", Kind: "file", Names: []string{w.ds + "@" + snap}, Path: path.Join(w.rel, e.Name)}
@@ -383,25 +383,11 @@ func (w *recoverWindow) Render(d ui.Display, width, height int) string {
 			lines = append(lines, d.Palette.Style(theme.Warn).Render(ansi.Truncate(termtext.New(s).Display(), iw, "…")))
 		}
 	}
-	lines = append(lines, "", muted.Render(ansi.Truncate(w.hint(), iw, "…")))
+	if w.problem != "" {
+		lines = append(lines, "", muted.Render("esc closes"))
+	}
 	title := "Recover Files: " + termtext.New(w.ds).Display()
 	return ui.Panel{Title: ansi.Truncate(title, iw-2, "…"), Focused: true}.Render(d, strings.Join(lines, "\n"), width, min(height, len(lines)+2))
-}
-
-func (w *recoverWindow) hint() string {
-	switch {
-	case w.problem != "":
-		return "esc closes"
-	case w.versions != nil && w.opts.CanRestore:
-		return "enter restores the version selected · esc back to the folder"
-	case w.versions != nil:
-		return "esc back to the folder"
-	}
-	h := "enter opens · . temporary files · d deleted only · esc back"
-	if w.opts.CanRestore {
-		h = "enter opens · a restores · . temporary files · d deleted only · esc back"
-	}
-	return h
 }
 
 // summary counts what the folder holds and says what is left out.
@@ -440,7 +426,7 @@ func (w *recoverWindow) rowLines(d ui.Display, iw, ih int) []string {
 		if w.deleted {
 			return []string{muted.Render("Nothing was deleted here.")}
 		}
-		return []string{muted.Render("This folder is empty, now and in the snapshots.")}
+		return []string{muted.Render("Empty folder.")}
 	}
 	shown := max(ih-6, 3)
 	if w.cursor < w.top {

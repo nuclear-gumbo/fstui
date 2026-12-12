@@ -174,7 +174,7 @@ func addIrreversible(st zfs.PoolStatus, s AddSpec) []string {
 	if raidz {
 		return []string{"The new vdev can never be removed: zpool remove does not work on a pool with raidz vdevs. Only destroying the pool takes it out."}
 	}
-	return []string{"The new vdev stays until removed with zpool remove, which copies its data to the other vdevs and leaves a mapping behind."}
+	return []string{"The new vdev stays until removed with zpool remove."}
 }
 
 // watchAdd fingerprints the pool's vdevs and checkpoint and the chosen

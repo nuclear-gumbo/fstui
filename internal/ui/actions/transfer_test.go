@@ -58,7 +58,7 @@ func TestConfirmStopsATransfer(t *testing.T) {
 	if !strings.Contains(render(m), "zfs send -- tank/a@1 | zfs receive -u -s -- tank/b") {
 		t.Errorf("the stream is not among the commands:\n%s", render(m))
 	}
-	if !m.Busy() || !strings.Contains(render(m), "Stream 1 of 1: 512 MiB of about 2.0 GiB") || !strings.Contains(render(m), "s stops it") {
+	if !m.Busy() || !strings.Contains(render(m), "Stream 1 of 1: 512 MiB of about 2.0 GiB") || !strings.Contains(render(m), "s stops") {
 		t.Fatalf("running:\n%s", render(m))
 	}
 	m, _ = m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
@@ -82,7 +82,7 @@ func TestConfirmCannotStopAPlainChange(t *testing.T) {
 	m := ui.Modal(NewConfirm(testPlan(mutate.Rollback, "tank/a@1"), &fakeRunner{mode: execute.Write}, nil, clk.now))
 	clk.wait(graceQuiet)
 	m, _ = press(t, m, "y", "enter", "s")
-	if !strings.Contains(render(m), "cannot be stopped part way") || len(m.Keys()) != 0 && m.Keys()[0].Help().Key == "s" {
+	if !strings.Contains(render(m), "Wait for the result") || len(m.Keys()) != 0 && m.Keys()[0].Help().Key == "s" {
 		t.Errorf("%s", render(m))
 	}
 }

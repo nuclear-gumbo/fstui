@@ -146,12 +146,12 @@ func NewRemoteMutator(r *Remote, mode *Switch, audit Recorder) *Mutator {
 // ErrModeEnded is returned when the mode changed while a plan ran: on
 // another host, write mode ends when the connection holding its lock
 // does, and from then on another fstui may change that host.
-var ErrModeEnded = errors.New("write mode ended while the plan ran, so nothing more was run")
+var ErrModeEnded = errors.New("write mode ended; the remaining steps were not run")
 
 // ErrOutcomeUnknown is returned for a step on another host whose ssh
 // connection ended while it ran: the change may or may not have been
 // made. Like every failure it stops the plan and is never retried.
-var ErrOutcomeUnknown = errors.New("the connection ended while the change ran, so whether it was made is unknown; nothing was retried, and fstui reads the pools again")
+var ErrOutcomeUnknown = errors.New("the connection ended during the change; whether it was made is unknown")
 
 // NewSimulatedMutator returns a Mutator that never starts a process: each
 // step is handed to simulate, after the same mode checks and audit

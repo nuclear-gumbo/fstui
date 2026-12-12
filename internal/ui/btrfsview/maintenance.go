@@ -65,7 +65,7 @@ func NewMaintenance(src Source, status StatusSource, o Options) ui.Screen {
 		},
 		cells:       maintCells,
 		target:      func(r maintRow) ui.Target { return filesystemTarget(r.f) },
-		unavailable: otherHost(o, "scrub and balance status"),
+		unavailable: otherHost(o),
 	}, read, o)
 }
 

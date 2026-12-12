@@ -59,7 +59,7 @@ func (c *peerHosts) get(ctx context.Context, name string) (*peerHost, error) {
 			}
 		}
 		if len(names) == 0 {
-			return nil, fmt.Errorf("no host is listed under hosts: in config.yaml, so %q cannot be reached", name)
+			return nil, fmt.Errorf("no host %q: no hosts in config.yaml", name)
 		}
 		return nil, fmt.Errorf("no host %q under hosts: in config.yaml (listed: %s)", name, strings.Join(names, ", "))
 	}

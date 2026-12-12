@@ -77,7 +77,7 @@ func (s *Schedules) noChangeReason() string {
 	}
 	switch j := s.jobs[s.cursor]; {
 	case j.ID == "":
-		return j.What + " (" + j.By + ") was not written by fstui, so it is not changed here"
+		return j.What + " (" + j.By + ") is not managed by fstui"
 	case j.Choices == nil:
 		return j.What + " cannot be scheduled here: " + j.Note
 	}
@@ -135,8 +135,8 @@ func (s *Schedules) Update(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-// top is the line of the first row, below the intro and the header.
-func (s *Schedules) top() int { return 3 }
+// top is the line of the first row, below the header.
+func (s *Schedules) top() int { return 1 }
 
 // Render draws the tab.
 func (s *Schedules) Render(d Display, width, _ int) string {
@@ -145,7 +145,7 @@ func (s *Schedules) Render(d Display, width, _ int) string {
 
 func (s *Schedules) render(d Display, width int) string {
 	muted := d.Palette.Style(theme.Muted)
-	lines := []string{ansi.Truncate("Scrubs, trims and fstui check on a schedule, and what runs them.", width, "…"), ""}
+	var lines []string
 	switch {
 	case s.read == nil:
 		return strings.Join(append(lines, "Schedules are not available in this build."), "\n")
@@ -161,7 +161,7 @@ func (s *Schedules) render(d Display, width int) string {
 		lines = append(lines, "")
 		switch {
 		case j.ID == "":
-			lines = append(lines, ansi.Wrap("Not written by fstui, so not changed here.", width, ""))
+			lines = append(lines, ansi.Wrap("Not managed by fstui.", width, ""))
 		case j.Choices == nil:
 			lines = append(lines, ansi.Wrap("Cannot be scheduled here: "+j.Note+".", width, ""))
 		case s.cannot != "":

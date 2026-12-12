@@ -147,7 +147,7 @@ func TestEventsAfterAnImpossibleLast(t *testing.T) {
 	src.evs = append(src.evs, ev(0xffffffffffffff00))
 	run(t, src, dir, "b1")
 	src.evs = []events.Event{ev(1), ev(2)}
-	if res := run(t, src, dir, "b1"); !strings.Contains(res.EventsNote, "starting again") {
+	if res := run(t, src, dir, "b1"); !strings.Contains(res.EventsNote, "starting from the newest") {
 		t.Fatalf("recovery: %q", res.EventsNote)
 	}
 	src.evs = append(src.evs, ev(3))

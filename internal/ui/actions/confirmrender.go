@@ -131,17 +131,17 @@ func (c *Confirm) result(d ui.Display, w int) []string {
 	var sc *mutate.StateChangedError
 	switch {
 	case errors.As(c.err, &sc):
-		out := []string{d.Palette.Style(theme.Warn).Render(fit("Nothing was done: this changed since you looked.", w))}
+		out := []string{d.Palette.Style(theme.Warn).Render(fit("Nothing done: the system changed since this was shown.", w))}
 		for _, l := range sc.Changes {
 			out = append(out, fit("  "+safe(l), w))
 		}
 		return out
 	case errors.Is(c.err, execute.ErrStopped):
-		return wrapStyled(d.Palette.Style(theme.Warn), "Stopped. What arrived is kept where the receiving pool allows it, and the snapshots stay held: sending the same snapshots to the same target again resumes it.", w)
+		return wrapStyled(d.Palette.Style(theme.Warn), "Stopped. What arrived is kept and the snapshots stay held; sending again resumes it.", w)
 	case c.err == nil && r.DryRun:
 		return []string{ok.Render(fit("Dry run: written to the audit log, nothing changed.", w))}
 	case c.err == nil && r.Simulated:
-		return []string{ok.Render(fit("Done. This is the demo: only its own copy of the pools changed.", w))}
+		return []string{ok.Render(fit("Done (demo).", w))}
 	case c.err == nil:
 		out := []string{ok.Render("Done.")}
 		for _, s := range r.Ran { // what the tool said although it worked, unless expected
@@ -214,7 +214,7 @@ func (c *Confirm) progress(d ui.Display, w int) []string {
 	if c.stopping {
 		return append(out, d.Palette.Style(theme.Warn).Render(fit("Stopping. What arrived is kept and can be resumed.", w)))
 	}
-	return append(out, muted.Render(fit("s stops it, as quitting does; what arrived is kept, and sending again resumes it", w)))
+	return append(out, muted.Render(fit("s stops; sending again resumes", w)))
 }
 
 // footer is the fixed part: the mode, and how to confirm.
@@ -225,7 +225,7 @@ func (c *Confirm) footer(d ui.Display, w int) []string {
 		if c.stop != nil {
 			return c.progress(d, w)
 		}
-		return []string{warn.Render("Running. This cannot be stopped part way; wait for the result.")}
+		return []string{warn.Render("Running. Wait for the result.")}
 	case finished:
 		if c.changed && c.rebuild != nil {
 			return []string{c.hint(muted, 0, "r looks again at the system as it is now.", "r", " esc closes.", "esc")}
@@ -319,7 +319,7 @@ func (c *Confirm) highFooter(d ui.Display, w, line int) []string {
 // mode blocks the plan and says so there.
 func modeLine(mode execute.Mode) string {
 	if mode == execute.DryRun {
-		return "Dry run: nothing will change. The command goes in the audit log."
+		return "Dry run: recorded in the audit log only."
 	}
 	return ""
 }

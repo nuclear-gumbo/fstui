@@ -77,7 +77,7 @@ func openHost(cfg config.Config, choice ui.HostEntry) (remoteHost, error) {
 		first, _, _ := strings.Cut(zfsErr.Error(), "\n")
 		o = opened{notices: []string{"ZFS is not shown on " + h.name + ": " + first}}
 	case len(o.screens) == 0 && btr == nil:
-		return remoteHost{}, fmt.Errorf("host %s (%s): this build of fstui shows neither of its filesystems", h.name, h.Destination)
+		return remoteHost{}, fmt.Errorf("host %s (%s): this build supports neither of its filesystems", h.name, h.Destination)
 	}
 	o.btrfs, o.hasBtrfs = btr, hasBtrfs
 	return remoteHost{opened: o, name: h.name, privilege: remotePrivilege(p.UID)}, nil
@@ -259,7 +259,7 @@ func remotePrivilege(uid int) string {
 
 func unknownHost(cfg config.Config, name string) error {
 	if len(cfg.Hosts) == 0 {
-		return fmt.Errorf("no host %q: config.yaml lists no hosts; add them under hosts: with a name and a destination", termtext.New(name).Display())
+		return fmt.Errorf("no host %q: no hosts in config.yaml", termtext.New(name).Display())
 	}
 	names := make([]string, len(cfg.Hosts))
 	for i, h := range cfg.Hosts {
@@ -322,7 +322,7 @@ func hostSource(cfg config.Config, rem *execute.Remote) (check.Source, string, c
 	case zfsErr != nil || src == nil && btr != nil: // Btrfs alone
 		return btr, bootID, check.ZED{}
 	case src == nil:
-		return failedSource{errors.New("this build of fstui checks neither of its filesystems")}, "", check.ZED{}
+		return failedSource{errors.New("this build supports neither of its filesystems")}, "", check.ZED{}
 	case btr != nil:
 		return check.Combined{src, btr}, bootID, zed
 	}

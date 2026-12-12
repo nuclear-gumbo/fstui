@@ -427,7 +427,7 @@ func (d *Dashboard) scansPanel(disp ui.Display) string {
 		}
 	}
 	if len(lines) == 0 {
-		return disp.Palette.Style(theme.Muted).Render("Nothing running: no scrub, resilver, expansion or removal.")
+		return disp.Palette.Style(theme.Muted).Render("Nothing running.")
 	}
 	return strings.Join(lines, "\n")
 }

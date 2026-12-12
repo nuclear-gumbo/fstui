@@ -766,7 +766,7 @@
         },
         "busy_write_mib": {
           "default": 2,
-          "description": "MiB per second applications write below which ZFS's own bookkeeping can outweigh the data, so amplification is not called a mismatch.",
+          "description": "Below this write rate (MiB/s), write amplification is never called a mismatch.",
           "maximum": 1048576,
           "minimum": 0,
           "type": "number"
@@ -967,7 +967,7 @@
         },
         "text_width": {
           "default": 110,
-          "description": "The widest a line of text runs in the Config view before it wraps, so a wide terminal does not spread a sentence across it.",
+          "description": "Widest line of text in the Config view before it wraps.",
           "maximum": 1000,
           "minimum": 60,
           "type": "integer"

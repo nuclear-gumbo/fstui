@@ -138,7 +138,7 @@ func TestOtherHost(t *testing.T) {
 		out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 100, 10)), "\n", " ")
 		switch s.Name() {
 		case "Subvolumes", "Snapshots", "Maintenance":
-			if s.Init() != nil || !strings.Contains(out, "only on the machine it runs on") || !s.Status().Static {
+			if s.Init() != nil || !strings.Contains(out, "Not supported on remote hosts.") || !s.Status().Static {
 				t.Errorf("%s: %q", s.Name(), out)
 			}
 		}
@@ -151,7 +151,7 @@ func TestMissingSaid(t *testing.T) {
 	r.Devices = nil // as on another host
 	s := load(t, NewFilesystems(r, Options{Now: time.Now}))
 	out := strings.ReplaceAll(ansi.Strip(s.Render(display(), 200, 30)), "\n", " ")
-	if !strings.Contains(out, "fstuitest_capraid1: not read here, so shown as ?: device sizes") {
+	if !strings.Contains(out, "fstuitest_capraid1: ? is device sizes (remote host)") {
 		t.Errorf("%s", out)
 	}
 }

@@ -125,7 +125,7 @@ func (p *Pools) historyLines(disp ui.Display) []string {
 	switch {
 	case !p.opts.Root:
 		return []string{
-			"History needs root: zpool history refuses other users (permission denied).",
+			"History needs root.",
 			muted.Render("Run fstui as root to see this pool's command history."),
 		}
 	case !d.historyRead:

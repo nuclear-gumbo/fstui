@@ -46,7 +46,7 @@ func (b Builder) Checkpoint(ctx context.Context, op mutate.Op, pool string) (*mu
 		return nil, err
 	}
 	blockIf(p, props.Properties["readonly"].Text.Raw() == "on",
-		show(pool)+" is imported read-only (perhaps a look at its checkpoint), so nothing can change; to return to the present, export it (x) and import it again (I)")
+		show(pool)+" is imported read-only; export (x) and import (I) to change it")
 	blockIf(p, b.Unprivileged, "checkpoints need root")
 	read := func(ctx context.Context) (mutate.Fingerprint, error) {
 		st, err := b.R.PoolTopology(ctx, pool)

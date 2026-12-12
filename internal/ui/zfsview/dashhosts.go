@@ -90,7 +90,7 @@ func (h *hostsPanel) update(msg tea.Msg, cfg config.Config) (tea.Cmd, bool) {
 
 func (h *hostsPanel) render(d ui.Display, width int) string {
 	if h.lister == nil {
-		return d.Palette.Style(theme.Muted).Render("No other hosts: this build leaves out the remote module.")
+		return d.Palette.Style(theme.Muted).Render("No remote module in this build.")
 	}
 	muted := d.Palette.Style(theme.Muted)
 	nameCol := 0

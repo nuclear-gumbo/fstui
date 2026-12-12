@@ -129,7 +129,7 @@ func TestRestoreAsRoot(t *testing.T) {
 	if id := (Builder{}).restoreAs(p, "/tmp", ""); id != nil {
 		t.Fatalf("copies into /tmp as %+v", id)
 	}
-	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "/tmp can be changed by users other than root") {
+	if len(p.Blocked) == 0 || !strings.Contains(p.Blocked[0], "/tmp is writable by users other than root") {
 		t.Errorf("blocked: %q", p.Blocked)
 	}
 	p = &mutate.Plan{}

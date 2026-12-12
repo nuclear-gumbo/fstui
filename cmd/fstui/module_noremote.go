@@ -38,7 +38,7 @@ func hostsNotice(cfg config.Config) string {
 	if len(cfg.Hosts) == 0 {
 		return ""
 	}
-	return "hosts: in config.yaml is ignored: this build of fstui leaves out the remote module"
+	return "hosts: ignored: this build has no remote module"
 }
 
 // remoteRuns checks no other host in this build.
@@ -46,7 +46,7 @@ func remoteRuns(_ check.Run, hosts []config.Host) ([]check.Run, []string) {
 	if len(hosts) == 0 {
 		return nil, nil
 	}
-	return nil, []string{"notifications.hosts names other hosts, which this build of fstui does not check: it leaves out the remote module"}
+	return nil, []string{"check.hosts: other hosts ignored: this build has no remote module"}
 }
 
 // hostLister lists no hosts: H does nothing in this build.

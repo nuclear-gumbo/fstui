@@ -113,9 +113,6 @@ var (
 // maxField bounds a typed value.
 const maxField = 512
 
-// formHelp is the line under every form.
-var formHelp = keyMark("enter") + " goes to the next field and, on the last, finishes the form; " + keyMark("tab") + " and " + keyMark("shift+tab") + " move; " + keyMark("esc") + " drops the form."
-
 // render draws the form: a row per field, the focused one's label in the
 // accent colour with the typing cursor, its hint, the keys and the
 // buttons.
@@ -143,7 +140,6 @@ func (f *fieldForm) render(d Display, width int) string {
 	if f.problem != "" {
 		lines = append(lines, "", pal.Style(theme.Error).Render(ansi.Wrap("Cannot finish: "+f.problem, width, "")))
 	}
-	lines = append(lines, "", pal.Style(theme.Muted).Render(ansi.Wrap(formHelp, width, "")))
 	row, spans := Buttons(d, "Cancel", "Done")
 	text := strings.Join(append(lines, "", row), "\n")
 	f.buttons, f.buttonLine = spans, lipgloss.Height(text)-1

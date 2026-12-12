@@ -164,7 +164,7 @@ func poolDeviceFacts(st zfs.PoolStatus, pool, dev string) mutate.Fingerprint {
 func detachPlan(p *mutate.Plan, st zfs.PoolStatus, pool string, device, parent *zfs.Vdev, dev string) {
 	blockIf(p, st.Checkpoint != nil, show(pool)+" has a checkpoint: discard it first (zpool refuses to detach while one exists)")
 	if parent == nil || (parent.Type != "mirror" && parent.Type != "replacing" && parent.Type != "spare") {
-		blockIf(p, true, show(dev)+" is not a side of a mirror, and only those can be detached; to take a whole vdev out, remove it")
+		blockIf(p, true, show(dev)+" is not in a mirror; remove its vdev instead")
 		return
 	}
 	healthy := 0

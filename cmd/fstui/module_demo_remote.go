@@ -107,7 +107,7 @@ func remoteRuns(_ check.Run, hosts []config.Host) ([]check.Run, []string) {
 	if len(hosts) == 0 {
 		return nil, nil
 	}
-	return nil, []string{"the demo checks its own pools only; notifications.hosts is not used"}
+	return nil, []string{"the demo checks its own pools only; check.hosts is ignored"}
 }
 
 // hostsNotice is nothing: H lists the demo's cluster.

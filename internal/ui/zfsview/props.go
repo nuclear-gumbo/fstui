@@ -97,9 +97,9 @@ func (t propTable) helpBlock(disp ui.Display, name string, width int) []string {
 			parts = append(parts, muted.Render(e))
 		}
 	case strings.Contains(name, ":"):
-		parts = append(parts, label+"User property: set by an administrator or a tool, not interpreted by ZFS.")
+		parts = append(parts, label+"User property; ZFS does not use it.")
 	default:
-		parts = append(parts, label+"No description: zfsprops(7) does not document this property.")
+		parts = append(parts, label+"Not documented in zfsprops(7).")
 	}
 	out := []string{""}
 	for _, p := range parts {

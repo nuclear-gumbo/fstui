@@ -86,7 +86,7 @@ var poolChanges = map[mutate.Op]poolChange{
 	},
 	mutate.TrimStart: {
 		summary: "Trim %s", opts: []string{"trim"},
-		outcome: []string{"the devices of %[1]s are told which blocks are free, so SSDs and thin storage can reuse them"},
+		outcome: []string{"the devices of %[1]s are told which blocks are free"},
 		check: func(a zfs.Activity) string {
 			switch {
 			case a.AnyDevice(func(d zfs.DeviceActivity) bool { return d.Trim == "ACTIVE" }):
@@ -100,7 +100,7 @@ var poolChanges = map[mutate.Op]poolChange{
 	mutate.InitializeStart: {
 		summary: "Initialize %s", opts: []string{"initialize"},
 		outcome: []string{
-			"a pattern is written to all free space on every device of %[1]s, so later writes are not slowed by first-touch costs (thin disks, cloud volumes)",
+			"a pattern is written to all free space on every device of %[1]s",
 			"other I/O on %[1]s is slower until initializing finishes",
 		},
 		check: func(a zfs.Activity) string {

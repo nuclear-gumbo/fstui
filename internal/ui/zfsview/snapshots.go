@@ -141,7 +141,7 @@ func (v *Snapshots) Render(disp ui.Display, width, height int) string {
 	muted := disp.Palette.Style(theme.Muted)
 	switch {
 	case v.poll.Loaded.IsZero() && v.poll.LastErr.IsEmpty():
-		return muted.Render("Reading every snapshot: zfs takes about half a second per thousand")
+		return muted.Render("Reading snapshots…")
 	case v.poll.Loaded.IsZero():
 		return "Could not read snapshots\n" + v.poll.LastErr.Display() + "\n" + muted.Render("r retries.")
 	case len(v.poll.Data) == 0:

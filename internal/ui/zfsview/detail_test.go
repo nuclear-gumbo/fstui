@@ -100,7 +100,7 @@ func TestTopologyProblemsCheckpointAndScan(t *testing.T) {
 	if out := render(opened(t, "degraded"), 120, 30); !strings.Contains(out, "taken offline") || !strings.Contains(out, "OFFLINE") {
 		t.Errorf("degraded pool: explanation or OFFLINE member missing:\n%s", out)
 	}
-	if out := render(opened(t, "checkpoint"), 110, 30); !strings.Contains(out, "holds 32.1 MiB") || !strings.Contains(out, "reguid are blocked") {
+	if out := render(opened(t, "checkpoint"), 110, 30); !strings.Contains(out, "holds 32.1 MiB") || !strings.Contains(out, "Device changes are blocked") {
 		t.Errorf("checkpoint line missing:\n%s", out)
 	}
 	if out := render(opened(t, "checksum-repaired"), 120, 30); !strings.Contains(out, "Scrub finished 7d ago") || !strings.Contains(out, "771") {

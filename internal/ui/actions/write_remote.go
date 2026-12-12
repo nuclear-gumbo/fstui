@@ -59,8 +59,7 @@ func (s *Session) watchLock(l *execute.RemoteLock) {
 	host := termtext.New(s.remote.Destination()).Display()
 	select {
 	case s.events <- tea.Batch(modeCmd(s.ModeWord()), open(NewMessage("Write Mode Ended",
-		"The ssh connection that held the write-mode lock on "+host+" ended, so fstui is read-only again: "+
-			"another fstui may now change that host. Press W to switch back."))):
+		"The ssh connection to "+host+" ended; read-only again. W switches back."))):
 	default: // one report is waiting already
 	}
 }

@@ -283,7 +283,7 @@ func (w *Properties) edit(r propRow) (ui.Modal, tea.Cmd) {
 // inherit plans zfs inherit for a value set on this dataset.
 func (w *Properties) inherit(r propRow) (ui.Modal, tea.Cmd) {
 	if r.source.Kind != zfs.SourceLocal && r.source.Kind != zfs.SourceReceived {
-		w.note = r.name + " is not set on " + w.ds + " itself, so there is nothing to inherit"
+		w.note = r.name + " is not set on " + w.ds + "; nothing to inherit"
 		return w, nil
 	}
 	if why := w.cannot(r.name); why != "" {
@@ -439,7 +439,7 @@ func (w *Properties) about(r propRow, iw int) []string {
 		takes = "one of " + strings.Join(r.choices, ", ")
 	}
 	plain := lipgloss.NewStyle()
-	out := wrapStyled(plain, cmp.Or(text, "A property of your own, kept with the dataset."), iw)
+	out := wrapStyled(plain, cmp.Or(text, "Custom property (module:name)."), iw)
 	return append(out, wrapStyled(plain, "Takes "+takes+".", iw)...)
 }
 

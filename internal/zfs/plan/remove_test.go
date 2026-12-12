@@ -58,7 +58,7 @@ func TestVdevRemoveRefusals(t *testing.T) {
 		dev  string
 		want string
 	}{
-		{"raidz", mirrorPool("raidz2"), "/dev/x1", "out of tank, which has raidz"},
+		{"raidz", mirrorPool("raidz2"), "/dev/x1", "out of tank: it has raidz"},
 		{"only vdev", only, "/dev/x1", "mirror-0 is the only data vdev of tank"},
 		{"no room", full, "/dev/x1", "4 TiB and the other data vdevs have 0 B free"},
 		{"one at a time", removing, "/dev/x1", "mirror-1 is being removed"},

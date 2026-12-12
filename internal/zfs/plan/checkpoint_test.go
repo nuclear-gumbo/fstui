@@ -150,7 +150,7 @@ func TestCheckpointLook(t *testing.T) {
 	f.poolProps = map[string]string{"readonly": "on"}
 	for _, op := range []mutate.Op{mutate.CheckpointTake, mutate.CheckpointDiscard, mutate.CheckpointRewind, mutate.CheckpointLook} {
 		p, _ := Builder{R: f}.Checkpoint(t.Context(), op, "tank")
-		if !strings.Contains(blocked(p), "export it (x) and import it again (I)") {
+		if !strings.Contains(blocked(p), "export (x) and import (I)") {
 			t.Errorf("%s on a read-only pool: %q", op, blocked(p))
 		}
 	}

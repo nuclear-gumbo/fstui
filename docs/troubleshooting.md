@@ -40,7 +40,7 @@ The reason is next to it: a scrub to pause when none runs, a checkpoint that blo
 
 Only one fstui can be in write mode at a time. The other one holds `/run/fstui.lock` (`$XDG_RUNTIME_DIR/fstui.lock` for other users). Leave write mode there with `W`, or quit it.
 
-## `other users can open it, so any of them could hold it`
+## `other users can open it`
 
 The write-mode lock file (`/run/fstui.lock`, or `fstui.lock` in your runtime directory) can be opened by other users, so one of them could hold the lock and keep every fstui out of write mode. fstui 0.9.3 left such a file on hosts it changed over SSH. Once no fstui is in write mode, remove it (`rm /run/fstui.lock` as root on that host); fstui creates a private one. A local fstui replaces it by itself when no one holds it.
 
@@ -48,11 +48,11 @@ The write-mode lock file (`/run/fstui.lock`, or `fstui.lock` in your runtime dir
 
 The host's lock is held by an fstui running there, or by another one reaching it over SSH. As above: leave write mode in that one, or quit it ([remote.md](remote.md#changes-on-another-host)).
 
-## `write mode ended`: the SSH connection that held the lock ended
+## `The ssh connection to HOST ended; read-only again`
 
-The network dropped or the host restarted while fstui held its lock, so another fstui could now take it and fstui went back to read-only. A change that was running stopped before its next step ("write mode ended while the plan ran"). `W` switches back once the host can be reached.
+The network dropped or the host restarted while fstui held its lock, so another fstui could now take it and fstui went back to read-only. A change that was running stopped before its next step ("write mode ended; the remaining steps were not run"). `W` switches back once the host can be reached.
 
-## `the connection ended while the change ran`
+## `the connection ended during the change`
 
 The step had started on the host when the SSH connection ended, so fstui cannot tell whether it was done. Nothing more of the plan ran and nothing was retried. Look at the host (fstui reads it again) and run the change again only if it is still needed. The record in the audit log, and in the host's syslog when it got there, shows the step.
 
@@ -60,7 +60,7 @@ The step had started on the host when the SSH connection ended, so fstui cannot 
 
 Write mode on another host uses `flock` for its lock and `logger` for its syslog record, from the same system directories as `zfs`, owned by root. Install util-linux there.
 
-## `Something changed since you looked, so nothing was done`
+## `Nothing done: the system changed since this was shown`
 
 Just before running, fstui reads the system again. Something the change depends on differed from what the confirmation showed: a snapshot taken or destroyed, a property set by someone else, a device that changed state, a scrub that finished. The message lists what. Nothing ran; `r` in the window plans the change again against the system as it is.
 
@@ -70,7 +70,7 @@ A configuration file, or a directory above it, can be written by someone other t
 
 Some systems create home directories as mode 0775, writable by your group. Then every file in `~/.config/fstui` is ignored, and a host or setting saved in the Config view has no effect; fstui says so when it saves. `chmod go-w ~` fixes it.
 
-## `notifications: is no longer read`
+## `notifications: is ignored since 0.12`
 
 fstui 0.12 sends no messages itself. Run `fstui check --new` from cron or a systemd timer instead (the Schedules tab sets that up), or from a monitoring system: [check.md](check.md). Move `notifications.hosts` to `check.hosts` and remove the rest of `notifications:`; `secrets.yaml` can go too.
 

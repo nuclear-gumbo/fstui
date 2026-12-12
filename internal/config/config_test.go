@@ -297,7 +297,7 @@ func TestSuperuserIsUnknown(t *testing.T) {
 // and changes nothing.
 func TestNotificationsRetired(t *testing.T) {
 	c, problems := Parse("c.yaml", []byte("notifications:\n  hosts: [local]\n  channels: [{name: phone, type: ntfy}]\ncheck: {hosts: [local]}\n"))
-	if len(problems) != 1 || !strings.Contains(problems[0].Msg, "no longer read") || !strings.Contains(problems[0].Msg, "check.hosts") {
+	if len(problems) != 1 || !strings.Contains(problems[0].Msg, "is ignored since 0.12") || !strings.Contains(problems[0].Msg, "check.hosts") {
 		t.Fatalf("problems %+v", problems)
 	}
 	if strings.Join(c.Check.Hosts, ",") != "local" {

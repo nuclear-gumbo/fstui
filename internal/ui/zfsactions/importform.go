@@ -264,7 +264,7 @@ func (f *importForm) Render(d ui.Display, width, height int) string {
 	case f.err != "":
 		lines = append(lines, d.Palette.Style(theme.Error).Render(ansi.Wrap(actions.Sentence(safe(f.err)), iw, " ")))
 	default:
-		lines = append(lines, muted.Render("Looking reads only the disks' labels. Nothing changes yet."))
+		lines = append(lines, muted.Render("Reads disk labels only; changes nothing."))
 	}
 	row, spans := ui.Buttons(d, "Cancel", "See What It Does")
 	lines = append(lines, "", row)

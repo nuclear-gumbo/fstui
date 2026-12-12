@@ -132,7 +132,7 @@ func (b Builder) Rollback(ctx context.Context, snap string, destroyNewer bool) (
 		names = append(names, pt.Name)
 		p.Preview.Destroys = append(p.Preview.Destroys, termtext.New(pt.Name))
 		for _, c := range pt.Clones {
-			p.Blocked = append(p.Blocked, show(pt.Name)+" has the clone "+show(c)+"; fstui does not roll back past clones (zfs rollback -R)")
+			p.Blocked = append(p.Blocked, show(pt.Name)+" has the clone "+show(c)+"; rolling back past clones (zfs rollback -R) is not supported")
 		}
 	}
 	if len(newer) > 0 && !destroyNewer {

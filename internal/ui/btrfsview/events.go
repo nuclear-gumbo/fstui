@@ -81,7 +81,7 @@ func newEvents(src Source, o Options) *list[eventRow] {
 	return newList(&list[eventRow]{
 		name: "Events", noun: "change", nouns: "changes", number: eventsView, interval: refreshFS,
 		empty: "Nothing has changed since fstui started.",
-		next:  "Devices going missing, error counts rising and operations starting or ending are listed here.",
+		next:  "Device, error and operation events appear here.",
 		columns: []column{
 			{title: "TIME", width: len("12-31 23:59:59")},
 			{title: "LEVEL", width: len("warning")},

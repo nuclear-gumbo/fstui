@@ -90,7 +90,7 @@ func (b Builder) RestoreFile(ctx context.Context, r FileRestore, now time.Time) 
 	case there != nil:
 		dest = path.Join(dir, base+".restored-"+r.Snapshot)
 	case r.Replace:
-		return nil, errors.New("there is nothing to replace: restore it to its place")
+		return nil, errors.New("nothing to replace")
 	}
 	abs := func(p string) string { return filepath.Join(r.Mountpoint, p) }
 	p := &mutate.Plan{
@@ -177,7 +177,7 @@ func (b Builder) restoreAs(p *mutate.Plan, mountpoint, dir string) *execute.Iden
 		case fi.Mode()&fs.ModeSymlink != 0:
 			p.Blocked = append(p.Blocked, termtext.New(d).Display()+" is a symbolic link")
 		case owner(fi) != 0 || fi.Mode().Perm()&0o022 != 0:
-			p.Blocked = append(p.Blocked, termtext.New(d).Display()+" can be changed by users other than root, so root does not restore through it")
+			p.Blocked = append(p.Blocked, termtext.New(d).Display()+" is writable by users other than root; restore refused")
 		}
 		if d == "/" || d == "." {
 			return nil

@@ -63,7 +63,7 @@ func DefaultPaths() (Paths, error) {
 	}
 	run := os.Getenv("XDG_RUNTIME_DIR")
 	if run == "" {
-		return Paths{}, errors.New("XDG_RUNTIME_DIR is not set, so there is nowhere for the write-mode lock")
+		return Paths{}, errors.New("XDG_RUNTIME_DIR is not set; write mode needs it")
 	}
 	return Paths{Lock: filepath.Join(run, "fstui.lock"), AuditDir: state, Plans: filepath.Join(state, "plans")}, nil
 }
@@ -256,16 +256,16 @@ func (s *Session) ToggleWrite() tea.Cmd {
 		s.DisableWrite()
 		return modeCmd(s.ModeWord())
 	case execute.DryRun:
-		return open(NewMessage("Dry Run", "fstui was started with --dry-run, which lasts for the whole session. Restart without it for write mode."))
+		return open(NewMessage("Dry Run", "Started with --dry-run. Restart without it for write mode."))
 	case execute.ReadOnly:
 	}
-	affects := []termtext.Text{termtext.New("fstui can make changes. Each change applies following confirmation.")}
+	affects := []termtext.Text{termtext.New("Changes apply after confirmation.")}
 	audited := "Every change is written to " + filepath.Join(s.paths.AuditDir, audit.DefaultFile) + "."
-	others := "Any other fstui stays read-only until you switch back with W."
+	others := "Other fstui sessions stay read-only until W switches back."
 	if s.on != "" {
 		affects = append(affects, termtext.New("Changes are made on "+termtext.New(s.on).Display()+" over ssh."))
 		audited = strings.TrimSuffix(audited, ".") + " and to that host's syslog."
-		others = "Any other fstui on that host stays read-only until you switch back with W."
+		others = "Other fstui sessions on that host stay read-only until W switches back."
 	}
 	affects = append(affects, termtext.New(audited), termtext.New(others))
 	p := &mutate.Plan{
@@ -348,7 +348,7 @@ func (s *Session) NoChanges(view string, empty bool, reason string) ui.Modal {
 		return NewMessage("Nothing Selected", "Select an item in "+view+", then press "+act+".")
 	}
 	return NewMessage("No Changes in "+view,
-		view+" has nothing to change. Changes are in Pools (1), Datasets (2), Snapshots (3), Volumes (4), ARC (5) and the Schedules tab of Config (9): select an item there and press "+act+".")
+		"Changes are made in Pools (1), Datasets (2), Snapshots (3), Volumes (4), ARC (5) and Config (9), Schedules: select an item and press "+act+".")
 }
 
 // Confirm opens the preview of p, run through the pipeline; the plan
