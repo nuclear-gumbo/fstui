@@ -21,8 +21,8 @@ const stateVersion = 1
 
 // State is what fstui check remembers between runs: the last kernel
 // event it looked at and the boot it belongs to, and the problems open
-// at the last run, by key, for --new. State files of fstui before 0.12
-// also hold what was told to channels; that is ignored.
+// at the last run, by key, for --new. Unknown fields are ignored, so an
+// older version's state file still loads.
 type State struct {
 	Version int `json:"version"`
 	// Boot is the kernel's boot ID: event IDs start again after a reboot.

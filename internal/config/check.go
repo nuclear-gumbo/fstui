@@ -19,9 +19,8 @@ type Checking struct {
 	Timeout time.Duration
 }
 
-// retiredNotifications reads a notifications: section left from fstui
-// before 0.12, which sent messages itself: it says what took its place,
-// once, and applies nothing.
+// retiredNotifications accepts a notifications: section, which sets
+// nothing: it says once what replaced it, and applies nothing.
 func retiredNotifications(a *applier, _ *Config, n *yaml.Node) error {
 	a.report(n, "notifications: is no longer read: fstui does not send messages since 0.12. fstui check reports problems for cron mail, a systemd unit or a monitoring system (docs/check.md); notifications.hosts is now check.hosts")
 	return nil

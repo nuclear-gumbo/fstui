@@ -283,9 +283,9 @@ func TestDropIns(t *testing.T) {
 	}
 }
 
-// The old name of expert mode is gone: like any unknown key, it is
+// superuser: is not a setting (expert: is): like any unknown key, it is
 // reported and changes nothing.
-func TestSuperuserIsGone(t *testing.T) {
+func TestSuperuserIsUnknown(t *testing.T) {
 	c := Default()
 	ps := applyData(&c, "old", []byte("superuser: true\n"))
 	if c.Expert || len(ps) != 1 || !strings.Contains(ps[0].Msg, "superuser") {

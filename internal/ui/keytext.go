@@ -12,12 +12,12 @@ import (
 	"github.com/nuclear-gumbo/fstui/internal/ui/keys"
 )
 
-// Keys named in sentences ("space turns one on or off") are drawn as in
-// the key bar, in the theme's key colour, which is none of the others, so
-// a key stands apart from the words, headings and selection around it. Text marks a key with keyName or keyMark when it is
-// built, often far from a Display; styleKeys colours the marks when the
-// view is drawn. The marks are control characters, which take no width,
-// so wrapping and truncating before styleKeys stay right.
+// Keys named in sentences ("space turns one on or off") are drawn in the
+// theme's key colour, as in the key bar. Text marks a key with keyName or
+// keyMark when it is built, often far from a Display; styleKeys colours
+// the marks when the view is drawn. The marks are control characters,
+// which take no width, so wrapping and truncating before styleKeys stay
+// right.
 const (
 	keyOpen  = "\x1e"
 	keyClose = "\x1f"

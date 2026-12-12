@@ -344,9 +344,9 @@ func (r Reader) checkJob(s state) Job {
 	return j
 }
 
-// watchJob is the fstui watch service an fstui before 0.12 installed,
-// listed only while it is still on, so it can be turned off: fstui watch
-// is gone, and the service fails at every start. ok is false when there
+// watchJob is a fstui watch service an older fstui installed, listed
+// only while it is on, so it can be turned off: this fstui has no watch
+// command, so the service fails at every start. ok is false when there
 // is none.
 func (r Reader) watchJob(s state) (j Job, ok bool) {
 	j = Job{ID: WatchID, What: "fstui watch", When: On, Choices: []string{Off}, Note: "fstui 0.12 has no fstui watch; turn this off"}

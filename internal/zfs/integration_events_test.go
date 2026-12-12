@@ -22,8 +22,7 @@ func TestIntegrationEvents(t *testing.T) {
 	// Where ZFS puts the data on the device is its choice. The test
 	// writes 128 MiB, makes sure it is on disk, and overwrites 192 MiB of
 	// one side after its front labels, so the scrub must meet bad blocks
-	// whatever the layout (a fixed 32 MiB range passed here and missed
-	// the data on one test machine).
+	// whatever the layout; a smaller range can miss the data.
 	file := filepath.Join(testpool.Dir, "mnt", tp.Name, "data")
 	if err := os.WriteFile(file, bytes.Repeat([]byte("fstui events "), 10<<20), 0o600); err != nil { // 130 MiB
 		t.Fatal(err)

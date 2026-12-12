@@ -116,8 +116,8 @@ const (
 
 // DebianCronSchedule reads the cron file: whether it runs the scrub
 // script at all, and whether at the shipped time, which NextDebianScrub
-// computes. A changed line is reported without a time rather than
-// parsed: cron syntax is not worth guessing at.
+// computes. A changed line is reported without a time: any other line
+// may mean any time, and fstui does not parse cron syntax.
 func DebianCronSchedule(cron []byte) (runs, shipped bool) {
 	for _, line := range strings.Split(string(cron), "\n") {
 		line = strings.TrimSpace(line)
