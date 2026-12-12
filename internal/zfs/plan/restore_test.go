@@ -158,15 +158,18 @@ func (h lsHost) Read(_ context.Context, a execute.Argv) (execute.Result, error) 
 	return execute.Result{Stdout: []byte("7 " + mode + " 2 " + uid + " " + gid + " 4096 1797102571.0 " + p + "\n")}, nil
 }
 
-// A restore into a folder someone else owns runs as them, with its
-// group. Into one root owns it runs as root only when no folder on the
+// A restore into a folder someone else owns runs as them, with their
+// own primary group, not the folder's. Into one root owns it runs as root only when no folder on the
 // way can be changed by anyone else.
 func TestRestoreAs(t *testing.T) {
 	host := snapfiles.Remote{Run: lsHost{
 		"/": "drwxr-xr-x 0 0", "/srv": "drwxrwxrwt 0 0", "/srv/a": "drwxr-xr-x 0 0",
 		"/data": "drwxr-xr-x 0 0", "/data/b": "drwxr-x--- 1000 100", "/data/c": "drwxr-xr-x 0 0",
-		"/link": "lrwxrwxrwx 0 0", "/link/d": "drwxr-xr-x 0 0",
+		"/link": "lrwxrwxrwx 0 0", "/link/d": "drwxr-xr-x 0 0", "/data/e": "drwxr-xr-x 2000 2000",
 	}}
+	passwd := func(context.Context) ([]byte, error) {
+		return []byte("root:x:0:0:root:/root:/bin/sh\nalice:x:1000:1000::/home/alice:/bin/sh\n"), nil
+	}
 	ctx := context.Background()
 	for _, c := range []struct {
 		dir     string
@@ -174,12 +177,13 @@ func TestRestoreAs(t *testing.T) {
 		blocked string
 	}{
 		{"/srv/a", nil, "/srv is writable by users other than root"},
-		{"/data/b", &execute.Identity{UID: 1000, GID: 100}, ""},
+		{"/data/b", &execute.Identity{UID: 1000, GID: 1000}, ""},
+		{"/data/e", nil, "belongs to user 2000, who has no account here"},
 		{"/data/c", nil, ""},
 		{"/link/d", nil, "/link is a symbolic link"},
 	} {
 		p := &mutate.Plan{}
-		id := Builder{Files: host}.restoreAs(ctx, p, "/", c.dir, "")
+		id := Builder{Files: host, Passwd: passwd}.restoreAs(ctx, p, "/", c.dir, "")
 		blocked := strings.Join(p.Blocked, "; ")
 		sameAs := id == nil && c.as == nil || id != nil && c.as != nil && *id == *c.as
 		if !sameAs || c.blocked == "" && blocked != "" || !strings.Contains(blocked, c.blocked) {
@@ -189,6 +193,16 @@ func TestRestoreAs(t *testing.T) {
 	p := &mutate.Plan{}
 	if id := (Builder{Files: host, Unprivileged: true}).restoreAs(ctx, p, "/", "/srv/a", ""); id != nil || len(p.Blocked) > 0 {
 		t.Errorf("unprivileged: %+v, %q", id, p.Blocked)
+	}
+}
+
+func TestPasswdGroup(t *testing.T) {
+	passwd := []byte("root:x:0:0:root:/root:/bin/sh\nbad:x:7\nbob:x:1001:1001::/home/bob:/bin/sh\nodd:x:1002:x::/:/bin/sh")
+	for uid, want := range map[uint32]int{0: 0, 1001: 1001, 1002: -1, 7: -1, 4242: -1} {
+		gid, ok := PasswdGroup(passwd, uid)
+		if want < 0 && ok || want >= 0 && (!ok || gid != uint32(want)) {
+			t.Errorf("uid %d: %d, %v", uid, gid, ok)
+		}
 	}
 }
 

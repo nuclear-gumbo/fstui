@@ -61,7 +61,7 @@ setpriv --reuid=1000 --regid=1000 --init-groups -- cp --archive --no-target-dire
 ```
 
 - `cp --archive` keeps owners, modes, times, links and ACLs. `--update=none-fail` fails rather than replace anything that appeared since you looked. This needs GNU coreutils 9.5 or later (Debian 13, Proxmox VE 9). With an older `cp` the restore is listed as unavailable, with the version found.
-- **Who copies.** The folder restored into decides. When someone other than root owns it, the copy runs as that user, through `setpriv`. They can then write only where they could anyway, so a symbolic link they put on the way leads nowhere new. A file restored this way belongs to them, and the preview says so when it was someone else's. When root owns the folder, every folder from `/` down must belong to root and be writable by no one else, or the restore is refused.
+- **Who copies.** The folder restored into decides. When someone other than root owns it, the copy runs as that user, with their own groups, through `setpriv`. A folder whose owner has no account on the machine (in `/etc/passwd`, for another host) is refused. They can then write only where they could anyway, so a symbolic link they put on the way leads nowhere new. A file restored this way belongs to them, and the preview says so when it was someone else's. When root owns the folder, every folder from `/` down must belong to root and be writable by no one else, or the restore is refused.
 - Just before the copy, fstui reads those folders and the names it creates again, and stops if anything changed.
 
 ## When it cannot

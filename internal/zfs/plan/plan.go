@@ -79,6 +79,9 @@ type Builder struct {
 	// CopyVersion reports whether cp refuses to replace a file (see
 	// CopyNoClobber), and its version; nil does not check.
 	CopyVersion func(ctx context.Context) (bool, string)
+	// Passwd reads the host's /etc/passwd, for the primary group of a
+	// folder's owner; nil looks the user up here.
+	Passwd func(ctx context.Context) ([]byte, error)
 	// Hosts reads another host, by its name under hosts:, as the
 	// receiving side of a transfer; nil reaches none.
 	Hosts func(ctx context.Context, name string) (zfs.TransferTarget, error)

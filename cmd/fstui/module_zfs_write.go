@@ -112,6 +112,7 @@ func remoteChanges(r *zfs.Reader, rem *execute.Remote, p execute.Probe, name str
 	b := plan.Builder{
 		R: r, Unprivileged: p.UID != 0, NoDevices: remoteNoDevices, Hosts: peers.reader,
 		Files: snapfiles.Remote{Run: rem}, CopyVersion: copyVersion(rem),
+		Passwd: func(context.Context) ([]byte, error) { return rem.ReadFile("/etc/passwd") },
 	}
 	if b.Unprivileged {
 		b.Permits = permits(r, as)

@@ -198,13 +198,14 @@ func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, top, mountpoint,
 		return nil // blocked already
 	}
 	if st.UID != 0 {
-		if _, remote := files.(snapfiles.Remote); !remote {
-			if _, err := user.LookupId(strconv.FormatUint(uint64(st.UID), 10)); err != nil {
-				p.Blocked = append(p.Blocked, termtext.New(target).Display()+" belongs to user "+strconv.FormatUint(uint64(st.UID), 10)+", who has no account here")
-				return nil
-			}
+		// The owner's own primary group, not the folder's: they may not
+		// be in that one.
+		gid, ok := b.primaryGroup(ctx, st.UID)
+		if !ok {
+			p.Blocked = append(p.Blocked, termtext.New(target).Display()+" belongs to user "+strconv.FormatUint(uint64(st.UID), 10)+", who has no account here")
+			return nil
 		}
-		return &execute.Identity{UID: st.UID, GID: st.GID}
+		return &execute.Identity{UID: st.UID, GID: gid}
 	}
 	for d := target; ; d = path.Dir(d) {
 		st, err := files.Stat(ctx, d)
@@ -220,6 +221,39 @@ func (b Builder) restoreAs(ctx context.Context, p *mutate.Plan, top, mountpoint,
 			return nil
 		}
 	}
+}
+
+// primaryGroup is uid's primary group: from the host's /etc/passwd
+// (b.Passwd), or as this machine knows the user.
+func (b Builder) primaryGroup(ctx context.Context, uid uint32) (uint32, bool) {
+	id := strconv.FormatUint(uint64(uid), 10)
+	if b.Passwd == nil {
+		u, err := user.LookupId(id)
+		if err != nil {
+			return 0, false
+		}
+		gid, err := strconv.ParseUint(u.Gid, 10, 32)
+		return uint32(gid), err == nil
+	}
+	data, err := b.Passwd(ctx)
+	if err != nil {
+		return 0, false
+	}
+	return PasswdGroup(data, uid)
+}
+
+// PasswdGroup finds uid in passwd(5) text and returns its group ID.
+func PasswdGroup(passwd []byte, uid uint32) (uint32, bool) {
+	want := strconv.FormatUint(uint64(uid), 10)
+	for line := range strings.Lines(string(passwd)) {
+		f := strings.Split(strings.TrimRight(line, "\n"), ":")
+		if len(f) < 4 || f[2] != want {
+			continue
+		}
+		gid, err := strconv.ParseUint(f[3], 10, 32)
+		return uint32(gid), err == nil
+	}
+	return 0, false
 }
 
 // restoreFingerprint is what a restore depends on: every directory from
