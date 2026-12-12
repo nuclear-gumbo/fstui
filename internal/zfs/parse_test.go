@@ -505,3 +505,15 @@ func TestAvailableLimit(t *testing.T) {
 		}
 	}
 }
+
+// A host that nests vdevs thousands deep is refused, not parsed.
+func TestPoolStatusDeepVdevs(t *testing.T) {
+	inner := `{}`
+	for range 40 {
+		inner = `{"x":{"name":"x","vdev_type":"mirror","state":"ONLINE","vdevs":` + inner + `}}`
+	}
+	doc := `{"output_version":{"command":"zpool status","vers_major":0,"vers_minor":1},"pools":{"tank":{"name":"tank","state":"ONLINE","vdevs":{"tank":{"name":"tank","vdev_type":"root","state":"ONLINE","vdevs":` + inner + `}}}}}`
+	if _, err := ParsePoolStatus([]byte(doc)); err == nil || !strings.Contains(err.Error(), "nested") {
+		t.Errorf("err = %v", err)
+	}
+}

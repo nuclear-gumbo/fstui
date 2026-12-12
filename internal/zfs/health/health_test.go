@@ -73,3 +73,13 @@ func TestCheck(t *testing.T) {
 		t.Errorf("%d problems: %v", len(got), got)
 	}
 }
+
+// Pools past 2^64/100 bytes (184 PB) do not wrap around.
+func TestCapacityPctHuge(t *testing.T) {
+	if got := CapacityPct(zfs.Overview{Used: 1 << 62, Available: 1 << 62}); got != 50 {
+		t.Errorf("half of 2^63: %d%%", got)
+	}
+	if got := CapacityPct(zfs.Overview{Used: 3, Available: 1}); got != 75 {
+		t.Errorf("3 of 4: %d%%", got)
+	}
+}

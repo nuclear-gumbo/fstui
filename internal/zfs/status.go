@@ -224,7 +224,7 @@ func (jp jsonPoolStatus) parse() (PoolStatus, error) {
 			p.Removal.End = unixTime(r.EndTime)
 		}
 	}
-	data, err := parseVdevs(jp.Vdevs)
+	data, err := parseVdevs(jp.Vdevs, 0)
 	if err != nil {
 		return PoolStatus{}, fmt.Errorf("zpool status: pool %s: %w", pool, err)
 	}
@@ -236,7 +236,7 @@ func (jp jsonPoolStatus) parse() (PoolStatus, error) {
 		dst *[]Vdev
 		raw json.RawMessage
 	}{{&p.Special, jp.Special}, {&p.Dedup, jp.Dedup}, {&p.Logs, jp.Logs}, {&p.Cache, jp.Cache}, {&p.Spares, jp.Spares}} {
-		if *g.dst, err = parseVdevs(g.raw); err != nil {
+		if *g.dst, err = parseVdevs(g.raw, 0); err != nil {
 			return PoolStatus{}, fmt.Errorf("zpool status: pool %s: %w", pool, err)
 		}
 	}
@@ -256,8 +256,16 @@ func (s jsonScan) parse() *Scan {
 	return sc
 }
 
-// parseVdevs parses a vdev object, keeping document order.
-func parseVdevs(raw json.RawMessage) ([]Vdev, error) {
+// maxVdevDepth bounds how deep vdevs nest. A real tree is a few levels
+// (root, raidz or mirror, replacing or spare, disk); each level is read
+// again whole, so a host sending thousands would cost seconds.
+const maxVdevDepth = 16
+
+// parseVdevs parses a vdev object at depth, keeping document order.
+func parseVdevs(raw json.RawMessage, depth int) ([]Vdev, error) {
+	if depth > maxVdevDepth {
+		return nil, fmt.Errorf("vdevs nested more than %d deep", maxVdevDepth)
+	}
 	members, err := orderedObject(raw)
 	if err != nil {
 		return nil, err
@@ -268,7 +276,7 @@ func parseVdevs(raw json.RawMessage) ([]Vdev, error) {
 		if err := json.Unmarshal(m.Value, &jv); err != nil {
 			return nil, fmt.Errorf("vdev %s: %w", termtext.New(m.Key), err)
 		}
-		children, err := parseVdevs(jv.Vdevs)
+		children, err := parseVdevs(jv.Vdevs, depth+1)
 		if err != nil {
 			return nil, err
 		}

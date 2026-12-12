@@ -9,6 +9,7 @@ package health
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -89,11 +90,12 @@ func poolProblems(o zfs.Overview, opt Options) []problem.Problem {
 // CapacityPct is how full the pool is for writers: the root dataset's
 // used share of used plus available.
 func CapacityPct(o zfs.Overview) int {
-	total := o.Used + o.Available
+	// In floating point: used times 100 passes 2^64 bytes above 184 PB.
+	total := float64(o.Used) + float64(o.Available)
 	if total == 0 {
 		return 0
 	}
-	return int((o.Used*100 + total/2) / total) //nolint:gosec // at most 100
+	return int(math.Round(float64(o.Used) / total * 100))
 }
 
 // deviceProblems summarises the devices that are not ONLINE, e.g.
@@ -199,7 +201,7 @@ func poolMeasure(o zfs.Overview, now time.Time) problem.Measure {
 		case sc.Function == "RESILVER" && sc.State == "SCANNING":
 			m.Numbers["resilvering"] = 1
 			if sc.ToExamine > 0 {
-				m.Details["resilvering"] = fmt.Sprintf(", %d%% done", sc.Examined*100/sc.ToExamine)
+				m.Details["resilvering"] = fmt.Sprintf(", %d%% done", int(float64(sc.Examined)/float64(sc.ToExamine)*100))
 			}
 		}
 	}
