@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 	"testing"
 )
 
@@ -38,5 +39,34 @@ func TestPrivateKeys(t *testing.T) {
 	}
 	if PrivateKeys(t.TempDir()) != nil {
 		t.Error("keys found without ~/.ssh")
+	}
+}
+
+// A link is not followed, even to a private key, and a FIFO is not
+// waited on.
+func TestPrivateKeysLinksAndFIFOs(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, ".ssh")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	key := filepath.Join(home, "elsewhere")
+	if err := os.WriteFile(key, []byte("-----BEGIN OPENSSH PRIVATE KEY-----\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(key, filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(filepath.Join(dir, "fifo"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !isPrivateKey(key) || isPrivateKey(filepath.Join(dir, "linked")) || isPrivateKey(filepath.Join(dir, "fifo")) {
+		t.Error("a link was followed or a FIFO read")
+	}
+	if got := PrivateKeys(home); len(got) != 0 {
+		t.Errorf("keys %q", got)
+	}
+	if PrivateKeys("") != nil {
+		t.Error("keys found without a home")
 	}
 }

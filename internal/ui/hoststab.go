@@ -4,7 +4,6 @@ package ui
 
 import (
 	"context"
-	"os"
 	"slices"
 	"strings"
 
@@ -440,9 +439,8 @@ func (h *Hosts) onKeyFile() bool {
 // pickKey lists the keys in ~/.ssh for the host's key file, and none
 // (remote.identity_file or ssh's own choice).
 func (h *Hosts) pickKey() tea.Cmd {
-	home, _ := os.UserHomeDir() // without one, only none is offered
 	opts := []PickOption{{Label: "None", Note: "remote.identity_file or ssh config"}}
-	for _, k := range config.PrivateKeys(home) {
+	for _, k := range config.PrivateKeys(config.KeyHome()) {
 		opts = append(opts, PickOption{Label: k, Value: k})
 	}
 	typing := PickOption{Label: "Type a Path…", Value: "\x00type"}

@@ -326,9 +326,8 @@ type keyPickedMsg struct {
 // pickKey opens the list of keys for a key file: none (ssh's own
 // choice), the private keys in ~/.ssh, or a path typed.
 func (s *Settings) pickKey(set config.Spec) tea.Cmd {
-	home, _ := os.UserHomeDir() // without one, only typing is offered besides none
 	opts := []PickOption{{Label: "None", Note: "your ssh configuration and agent choose"}}
-	for _, k := range config.PrivateKeys(home) {
+	for _, k := range config.PrivateKeys(config.KeyHome()) {
 		opts = append(opts, PickOption{Label: k, Value: k})
 	}
 	typing := PickOption{Label: "Type a Path…", Value: "\x00type"}
