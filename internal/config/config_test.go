@@ -317,3 +317,39 @@ func TestRecoveryHide(t *testing.T) {
 		t.Errorf("bad pattern: hide %q, problems %+v", c.Recovery.Hide, problems)
 	}
 }
+
+// A key file ending in .pub is the public key, which cannot log in.
+func TestPublicKeyRefused(t *testing.T) {
+	c, problems := Parse("c.yaml", []byte("remote:\n  identity_file: ~/.ssh/id_ed25519.pub\nhosts:\n  - {name: pve1, destination: root@pve1, identity_file: ~/.ssh/k.pub}\n"))
+	if c.Remote.IdentityFile != "" || len(c.Hosts) != 0 || len(problems) != 2 {
+		t.Fatalf("identity file %q, hosts %+v, problems %+v", c.Remote.IdentityFile, c.Hosts, problems)
+	}
+	for _, p := range problems {
+		if !strings.Contains(p.Msg, "public key") {
+			t.Errorf("problem %q", p.Msg)
+		}
+	}
+}
+
+// A file in a folder the user owns and others can write to is not read,
+// and the reason says how to fix it.
+func TestUnreadSaysTheFix(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "home")
+	if err := os.Mkdir(dir, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o775); err != nil { // past the umask
+		t.Fatal(err)
+	}
+	f := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(f, []byte("theme: nord\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := trust{euid: uint32(os.Geteuid()), top: dir}.checkDirs(dir)
+	if err == nil || !strings.Contains(err.Error(), "chmod go-w "+dir+" fixes it") {
+		t.Errorf("err %v", err)
+	}
+	if Unread(f) == nil {
+		t.Error("Unread said a file below a group-writable folder is read")
+	}
+}

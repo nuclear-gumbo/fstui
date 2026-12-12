@@ -66,7 +66,9 @@ Just before running, fstui reads the system again. Something the change depends 
 
 ## `ignored: writable by group or others`
 
-A configuration file, or a directory above it, can be written by someone other than you or root, so fstui does not read it. Fix the mode, for example `chmod 644 ~/.config/fstui/config.yaml` and `chmod 755` on its directories.
+A configuration file, or a directory above it, can be written by someone other than you or root, so fstui does not read it. The message names the file or directory, and for one of yours says the fix: `chmod go-w` on it.
+
+Some systems create home directories as mode 0775, writable by your group. Then every file in `~/.config/fstui` is ignored, and a host or setting saved in the Config view has no effect; fstui says so when it saves. `chmod go-w ~` fixes it.
 
 ## `notifications: is no longer read`
 

@@ -90,6 +90,9 @@ func (r *fileReview) key(msg tea.KeyPressMsg, message *string) (cmd tea.Cmd, don
 			return nil, true
 		}
 		*message = "Saved " + r.file + "; the previous version is " + config.Backup(r.file) + "."
+		if err := config.Unread(r.file); err != nil {
+			*message = "Saved " + r.file + ", but fstui does not read it: " + err.Error() + ". Until then these settings have no effect."
+		}
 		return func() tea.Msg { return savedMsg{} }, true
 	case key.Matches(msg, keys.Get(keys.Cancel)) || key.Matches(msg, keys.Get(keys.Back)):
 		if err := config.Discard(r.staged); err != nil {

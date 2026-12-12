@@ -240,13 +240,21 @@ func (h Host) keyOptions() ([]string, error) {
 	return out, nil
 }
 
+// ErrPublicKey is returned for a key file that is the public half: ssh
+// logs in with the private key, the same name without .pub.
+var ErrPublicKey = errors.New("is a public key; name the private key, the same file without .pub")
+
 // CheckKeyPath accepts a key file as ssh_config(5) reads IdentityFile:
 // an absolute path, or one under the home directory written ~/...; no
-// % token, quote or whitespace, which ssh would read as something else.
+// % token, quote or whitespace, which ssh would read as something else;
+// not a public key.
 func CheckKeyPath(p string) error {
 	rest, home := strings.CutPrefix(p, "~/")
 	if (!home && !filepath.IsAbs(p)) || rest == "" || strings.ContainsAny(rest, optionPathBad) {
 		return fmt.Errorf("key file %q %w", p, ErrOptionPath)
+	}
+	if strings.HasSuffix(p, ".pub") {
+		return fmt.Errorf("key file %q %w", p, ErrPublicKey)
 	}
 	return nil
 }

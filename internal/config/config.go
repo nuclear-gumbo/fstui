@@ -15,6 +15,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/theme"
@@ -235,6 +236,10 @@ func (c *Config) check() []Problem {
 	d := Default()
 	report := func(format string, args ...any) {
 		out = append(out, Problem{File: "config", Msg: fmt.Sprintf(format, args...)})
+	}
+	if k := c.Remote.IdentityFile; strings.HasSuffix(k, ".pub") {
+		report("remote.identity_file %q is a public key; name the private key, the same file without .pub; using none", k)
+		c.Remote.IdentityFile = ""
 	}
 	if t := &c.Thresholds; t.CapacityWarn >= t.CapacityError {
 		report("thresholds.capacity_warn (%d) must be below capacity_error (%d); using %d and %d",

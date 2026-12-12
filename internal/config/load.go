@@ -126,6 +126,13 @@ func (t trust) load(files []string) (Config, []Problem) {
 	return c, append(problems, c.check()...)
 }
 
+// Unread says why fstui does not read file, a config file it just
+// wrote, or nil when it does.
+func Unread(file string) error {
+	_, err := trust{euid: uint32(os.Geteuid()), top: "/"}.read(file) //nolint:gosec // uids are non-negative
+	return err
+}
+
 func (t trust) loadFile(c *Config, file string) []Problem {
 	data, err := t.read(file)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -234,7 +241,10 @@ func (t trust) check(path string, info fs.FileInfo) error {
 		return fmt.Errorf("%s is owned by uid %d, not by uid %d or root", path, st.Uid, t.euid)
 	}
 	if info.Mode().Perm()&0o022 != 0 {
-		return fmt.Errorf("%s is writable by group or others (mode %v)", path, info.Mode().Perm())
+		if st.Uid != t.euid { // root's or shared, such as /tmp: not the user's to change
+			return fmt.Errorf("%s is writable by group or others (mode %v)", path, info.Mode().Perm())
+		}
+		return fmt.Errorf("%s is writable by group or others (mode %v); chmod go-w %s fixes it", path, info.Mode().Perm(), path)
 	}
 	return nil
 }

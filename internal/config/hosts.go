@@ -88,7 +88,9 @@ func hostOf(n *yaml.Node) (Host, error) {
 		return h, fmt.Errorf("destination: %w; give an alias from ~/.ssh/config or user@host", err)
 	}
 	if h.IdentityFile != "" {
-		if err := execute.CheckKeyPath(h.IdentityFile); err != nil {
+		if err := execute.CheckKeyPath(h.IdentityFile); errors.Is(err, execute.ErrPublicKey) {
+			return h, fmt.Errorf("identity_file: %w", err)
+		} else if err != nil {
 			return h, fmt.Errorf("identity_file: %w; give an absolute path, or one under ~/", err)
 		}
 	}
