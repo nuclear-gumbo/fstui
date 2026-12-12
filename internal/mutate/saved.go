@@ -185,14 +185,14 @@ func (s Store) Load(sha string) (Saved, error) {
 
 // List returns the saved plans, newest first.
 func (s Store) List() ([]Entry, error) {
-	files, err := os.ReadDir(s.Dir)
-	if errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(s.Dir); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	if err != nil {
+	if err := statedir.Check(s.Dir); err != nil {
 		return nil, fmt.Errorf("saved plans: %w", err)
 	}
-	if err := statedir.Check(s.Dir); err != nil {
+	files, err := os.ReadDir(s.Dir)
+	if err != nil {
 		return nil, fmt.Errorf("saved plans: %w", err)
 	}
 	var out []Entry
@@ -229,6 +229,9 @@ func (s Store) Mark(sha, state, reason string) error {
 	if !validSHA(sha) {
 		return fmt.Errorf("%q is not a plan's SHA-256", sha)
 	}
+	if err := statedir.Check(s.Dir); err != nil {
+		return fmt.Errorf("saved plans: %w", err)
+	}
 	data, err := json.Marshal(SavedState{State: state, Time: s.Now().UTC().Format(time.RFC3339), Reason: reason})
 	if err != nil {
 		return fmt.Errorf("saved plan state: %w", err)
@@ -240,6 +243,9 @@ func (s Store) Mark(sha, state, reason string) error {
 func (s Store) Delete(sha string) error {
 	if !validSHA(sha) {
 		return fmt.Errorf("%q is not a plan's SHA-256", sha)
+	}
+	if err := statedir.Check(s.Dir); err != nil {
+		return fmt.Errorf("saved plans: %w", err)
 	}
 	_ = os.Remove(filepath.Join(s.Dir, sha+".state"))
 	if err := os.Remove(filepath.Join(s.Dir, sha+".json")); err != nil {
