@@ -181,6 +181,11 @@ func (c *change) task(ctx context.Context) error {
 	return nil
 }
 
+// hasControl reports whether s holds a control character.
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
+}
+
 // cron rewrites fstui's cron file with entry id set to when (removed
 // for Off), its line made by line.
 func (c *change) cron(id, when string, line func() string) {
@@ -188,7 +193,12 @@ func (c *change) cron(id, when string, line func() string) {
 	if when == Off {
 		delete(entries, id)
 	} else {
-		entries[id] = cronEntry{when: when, line: line()}
+		l := line()
+		if hasControl(l) { // a line break would add a line of its own
+			c.p.Blocked = append(c.p.Blocked, "the cron line would hold a control character")
+			return
+		}
+		entries[id] = cronEntry{when: when, line: l}
 	}
 	if old, ok := c.s.cron[id]; ok && when != Off && old == entries[id] {
 		return // already so
@@ -221,6 +231,10 @@ func (c *change) check() {
 		return
 	}
 	bin := c.binary()
+	if hasControl(bin) {
+		c.p.Blocked = append(c.p.Blocked, "the path of fstui holds a control character")
+		return
+	}
 	service, timer := checkUnits(bin, every)
 	svcChanged := c.unit(CheckService, service) // both written: || would skip the timer
 	changed := c.unit(CheckTimer, timer) || svcChanged

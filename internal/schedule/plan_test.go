@@ -120,3 +120,18 @@ func TestPlanOpenRC(t *testing.T) {
 		t.Errorf("blocked %v; steps:\n%s", blocked, got)
 	}
 }
+
+// A control character in what a cron line or unit names blocks the
+// change: a line break would add a line of its own.
+func TestPlanRefusesControlCharacters(t *testing.T) {
+	root := fakeRoot(t, map[string]string{"/usr/sbin/cron": "", "/etc/cron.d/": ""})
+	r := Reader{Host: Detect(root), Tasks: zfsTasks("tank")}
+	b := builder(r)
+	b.Binary = func() (string, error) { return "/usr/bin/fstui\n* * * * * root /tmp/x", nil }
+	if _, blocked, _ := steps(t, b, CheckID, On); !strings.Contains(strings.Join(blocked, ";"), "control character") {
+		t.Error("cron: a line break in the binary's path was written")
+	}
+	if !hasControl("a\tb") || hasControl("/usr/bin/fstui") {
+		t.Error("hasControl")
+	}
+}
