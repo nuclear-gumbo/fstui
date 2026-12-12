@@ -12,6 +12,7 @@ import (
 	"hash/fnv"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/nuclear-gumbo/fstui/internal/execute"
@@ -72,7 +73,8 @@ func (s *Schedules) Close() error {
 }
 
 // Read answers systemctl list-timers for the enabled timers, each next
-// due a few days from now.
+// due within its OnUnitActiveSec= (fstui check's), or a few days from
+// now (the scrubs and trims, weekly or monthly).
 func (s *Schedules) Read(_ context.Context, a execute.Argv) (execute.Result, error) {
 	if a.Tool != execute.Systemctl || len(a.Options) == 0 || a.Options[0] != "list-timers" {
 		return execute.Result{}, fmt.Errorf("the demo answers only systemctl list-timers, not %s", a)
@@ -88,6 +90,9 @@ func (s *Schedules) Read(_ context.Context, a execute.Argv) (execute.Result, err
 		h := fnv.New32a()
 		_, _ = h.Write([]byte(e.Name()))
 		next := s.now().Add(time.Duration(h.Sum32()%(7*24)) * time.Hour)
+		if every := s.interval(e.Name()); every >= time.Minute {
+			next = s.now().Add(time.Duration(int64(h.Sum32())%int64(every/time.Minute)+1) * time.Minute)
+		}
 		out = append(out, timer{Next: uint64(next.UnixMicro()), Unit: e.Name()}) // a time after 1970
 	}
 	b, err := json.Marshal(out)
@@ -95,4 +100,26 @@ func (s *Schedules) Read(_ context.Context, a execute.Argv) (execute.Result, err
 		return execute.Result{}, fmt.Errorf("demo timers: %w", err)
 	}
 	return execute.Result{Stdout: b}, nil
+}
+
+// interval is the OnUnitActiveSec= of the timer unit, read from the
+// demo's /etc/systemd/system; 0 if it has none.
+func (s *Schedules) interval(unit string) time.Duration {
+	root, err := os.OpenRoot(filepath.Join(s.Root, "etc/systemd/system"))
+	if err != nil {
+		return 0
+	}
+	defer func() { _ = root.Close() }() // read only
+	b, err := root.ReadFile(unit)
+	if err != nil {
+		return 0 // OpenZFS's own timers are not written here
+	}
+	for line := range strings.Lines(string(b)) {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "OnUnitActiveSec="); ok {
+			if d, err := time.ParseDuration(v); err == nil {
+				return d
+			}
+		}
+	}
+	return 0
 }

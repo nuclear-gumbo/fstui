@@ -24,6 +24,7 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 - Cancelling a scrub or a balance asked with two buttons both named Cancel. The one that closes the window is now Go Back.
 - In the Config view, a click on another tab did nothing while a group of settings was open.
+- The demo showed fstui check's next run days away; it now follows the timer's interval.
 
 ## [0.11.4] - 2026-12-11
 
