@@ -197,3 +197,58 @@ func TestUIBtrfs(t *testing.T) {
 	choose(d.Key("a"), "c  Cancel the Scrub")
 	d.Shows(" Go Back ").Wait(2 * time.Second).Click(" Cancel ").Click(" Cancel ").Shows("Done.").Click("esc closes")
 }
+
+// A change saved for later from its confirmation, then found in the
+// Plans view and in the audit log's tab.
+func TestUIPlans(t *testing.T) {
+	d := demoUI(t)
+	d.Key("2")
+	writeMode(d)
+	choose(d.Key("a"), "Create Snapshot")
+	d.Click("See What It Does").Wait(2 * time.Second).Key("ctrl+s").Shows("Saved in Plans").Key("esc")
+	d.Key("8").Shows("╭─Plans", "saved", "Create snapshot archive@")
+	d.Click("Audit Log").Shows("Audit Log")
+}
+
+// A schedule's menu, the ARC's and a volume's, each opened and closed
+// by mouse; a form from each closed with Cancel.
+func TestUIMenus(t *testing.T) {
+	d := demoUI(t)
+	d.Key("9").Click("Schedules").Shows("scrub tank")
+	writeMode(d)
+	d.Key("9").Key("a").Shows("Changes:").ClickAt(1, 38).Lacks("Changes:")
+	d.Key("5")
+	choose(d.Key("a"), "s  Set ARC Limits Now")
+	d.Shows("See What It Does").Click(" Cancel ").Lacks("See What It Does")
+	d.Key("4")
+	choose(d.Key("a"), "z  Resize")
+	d.Shows("See What It Does").Click(" Cancel ").Lacks("See What It Does")
+}
+
+// Snapshots marked with m get one change for all of them.
+func TestUIMarkedSnapshots(t *testing.T) {
+	d := demoUI(t)
+	d.Key("3")
+	writeMode(d)
+	d.Key("m").Key("j").Key("m").Key("a").Shows("Changes: 2 snapshots")
+	choose(d, "h  Hold All")
+	d.Shows("See What It Does").Click(" Cancel ").Lacks("See What It Does")
+}
+
+// Below the least size, fstui says so instead of drawing; at 80x24 every
+// view, in both sets, takes the wheel and clicks on each row.
+func TestUISizes(t *testing.T) {
+	drive.New(t, demoUI(t).Model(), 40, 10).Shows("fstui needs at least")
+	d := drive.New(t, demoUI(t).Model(), 80, 24)
+	for _, set := range []string{"Z", "B"} {
+		d.Key(set)
+		for _, v := range []string{"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"} {
+			d.Key(v).Wheel(true).Wheel(true).Wheel(false)
+			for y := 1; y < 22; y += 3 {
+				d.ClickAt(10, y)
+			}
+			d.Key("esc")
+		}
+	}
+	d.Lacks("panic")
+}
