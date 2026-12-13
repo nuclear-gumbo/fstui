@@ -4,6 +4,10 @@ All notable changes to fstui are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-12
+
+Security and bug fixes from a review of the whole program.
+
 ### Changed
 
 - Creating a filesystem with a mountpoint, quota or reservation asks `y` then `enter`, as setting one does.
@@ -523,7 +527,8 @@ First public release. Earlier versions were not published.
 - A demo container that runs on recorded output without ZFS.
 - `fstui --version` reports the module version for binaries built with `go install`.
 
-[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/nuclear-gumbo/fstui/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/nuclear-gumbo/fstui/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.4...v0.12.0
 [0.11.4]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/nuclear-gumbo/fstui/compare/v0.11.2...v0.11.3
